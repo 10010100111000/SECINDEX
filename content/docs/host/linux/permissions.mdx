@@ -1,0 +1,33 @@
+---
+title: Linux 权限与安全配置
+description: 用户身份、Sudo、文件权限、SUID 与 Capabilities 检查。
+---
+
+## 当前身份
+
+```bash
+id
+groups
+sudo -l
+```
+
+## SUID / SGID
+
+```bash
+find / -type f -perm -4000 -o -type f -perm -2000 2>/dev/null
+```
+
+## Capabilities
+
+```bash
+getcap -r / 2>/dev/null
+```
+
+## 文件与目录权限
+
+```bash
+find / -writable -type d 2>/dev/null
+getfacl PATH
+```
+
+将发现的权限条件与具体执行上下文结合判断。单独发现 SUID 或 capability 并不意味着存在可用提权路径。
