@@ -1,4 +1,1 @@
-{
-  "title": "权限、委派与攻击路径",
-  "pages": ["acl", "delegation", "bloodhound"]
-}
+{"title":"权限、委派与攻击路径","pages":["acl"]}
