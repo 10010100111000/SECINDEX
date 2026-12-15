@@ -1,0 +1,58 @@
+---
+title: FTP
+description: FTP 控制连接、数据连接、匿名访问与文件操作检查。
+aliases: [File Transfer Protocol, FTPS]
+ports:
+  - number: 21
+    transport: tcp
+    status: default
+  - number: 20
+    transport: tcp
+    status: default
+    label: FTP-DATA
+  - number: 990
+    transport: tcp
+    status: common-alternate
+    label: Implicit FTPS
+family: file-sharing
+priority: core
+---
+
+## 服务识别
+
+~~~bash
+nmap -p20,21,990 -sV TARGET
+nmap -p21 --script ftp-anon,ftp-syst TARGET
+~~~
+
+## 匿名访问
+
+~~~bash
+ftp TARGET
+~~~
+
+匿名访问是否允许取决于服务端配置。连接成功不等于允许读取或写入。
+
+## 文件与目录操作
+
+~~~text
+ls
+pwd
+get FILE
+put FILE
+~~~
+
+使用客户端时，区分本地目录和远程工作目录。写入能力需要单独验证。
+
+## 主动与被动模式
+
+FTP 控制连接与数据连接分离。主动/被动模式会影响数据连接的建立方向及防火墙要求；排查连接问题时应结合服务端 PASV 响应和实际数据通道。
+
+## FTPS 与 SFTP
+
+- FTPS 是 FTP 加 TLS，常见显式 TLS 使用 TCP/21，隐式 FTPS 常见 TCP/990。
+- SFTP 是 SSH 文件传输子系统，不是 FTP/FTPS；见 [SSH](/docs/services/remote-access/ssh)。
+
+## 相关工具
+
+[Nmap](/docs/tools/scanning/nmap) · [curl](https://curl.se/docs/)
