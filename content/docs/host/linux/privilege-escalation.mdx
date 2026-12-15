@@ -1,0 +1,32 @@
+---
+title: Linux 本地权限提升
+description: Sudo、SUID、Capabilities、服务配置与内核漏洞检查。
+---
+
+## Sudo 配置
+
+```bash
+sudo -l
+```
+
+检查允许执行的程序、参数限制、环境变量处理和运行身份。
+
+## 特殊权限
+
+```bash
+find / -type f -perm -4000 2>/dev/null
+getcap -r / 2>/dev/null
+```
+
+## 服务与计划任务
+
+检查服务可执行文件、配置文件、启动脚本及 Cron/systemd timer 的写入权限。
+
+## 内核与软件版本
+
+```bash
+uname -r
+cat /etc/os-release
+```
+
+版本信息只用于缩小排查范围。需要结合发行版补丁状态、配置和漏洞前提验证。
