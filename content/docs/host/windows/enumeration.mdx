@@ -1,0 +1,42 @@
+---
+title: Windows 主机枚举
+description: 获得 Windows Shell 后的系统、网络、用户、进程与服务检查。
+---
+
+## 系统信息
+
+```powershell
+systeminfo
+hostname
+Get-ComputerInfo
+```
+
+## 网络配置
+
+```powershell
+ipconfig /all
+Get-NetIPConfiguration
+Get-NetRoute
+Get-NetTCPConnection -State Listen
+```
+
+## 用户与组
+
+```powershell
+whoami /all
+Get-LocalUser
+Get-LocalGroup
+```
+
+## 进程与服务
+
+```powershell
+Get-Process
+Get-Service
+Get-CimInstance Win32_Service
+```
+
+## 相关检查
+
+- [Windows 权限与安全配置](/docs/host/windows/permissions)
+- [Windows 本地提权](/docs/host/windows/privilege-escalation)
