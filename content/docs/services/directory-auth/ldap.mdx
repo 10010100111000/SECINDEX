@@ -1,6 +1,21 @@
 ---
 title: LDAP
 description: LDAP 服务识别、绑定方式与目录查询入口。
+aliases: [LDAPS, CLDAP, Lightweight Directory Access Protocol]
+ports:
+  - number: 389
+    transport: tcp
+    status: default
+  - number: 389
+    transport: udp
+    status: product-specific
+    label: CLDAP
+  - number: 636
+    transport: tcp
+    status: default
+    label: LDAPS
+family: directory-auth
+priority: core
 ---
 
 ## 服务识别
