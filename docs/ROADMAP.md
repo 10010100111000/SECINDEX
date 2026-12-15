@@ -89,3 +89,15 @@ Expand only after representative pages and navigation are accepted. Re-check ups
 - [ ] Approve Web Core / Extended / Specialized tiers and first page batch.
 
 See [Web Taxonomy](../taxonomy/web.md), [Web Priorities](../taxonomy/web-priorities.md), [Web Page Plan](../taxonomy/web-page-plan.md) and [Upstream Structure Review](UPSTREAM-STRUCTURE-REVIEW.md).
+
+
+## Host Security taxonomy review update (2026-12-15)
+
+- [x] Inspect HackTricks Linux navigation and Windows Hardening / local privilege escalation / AD / lateral movement boundaries.
+- [x] Reorganize Host Security around host-assessment tasks rather than mirroring HackTricks folders.
+- [x] Separate Linux and Windows platform-specific checks.
+- [x] Separate host-local checks from AD domain attacks and internal-network pivoting.
+- [x] Add host content priorities and representative page plan.
+- [ ] Review host taxonomy boundaries and approve the first page batch.
+
+See [Host Taxonomy](../taxonomy/hosts.md), [Host Priorities](../taxonomy/host-priorities.md) and [Host Page Plan](../taxonomy/host-page-plan.md).
