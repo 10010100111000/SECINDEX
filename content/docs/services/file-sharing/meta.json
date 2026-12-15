@@ -1,4 +1,1 @@
-{
-  "title": "文件传输与共享",
-  "pages": ["smb", "ftp", "nfs"]
-}
+{"title":"文件传输与共享","pages":["smb"]}
