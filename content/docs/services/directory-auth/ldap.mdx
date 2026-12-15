@@ -1,0 +1,36 @@
+---
+title: LDAP
+description: LDAP 服务识别、绑定方式与目录查询入口。
+---
+
+## 服务识别
+
+常见端口：TCP/389；LDAPS 常见端口：TCP/636。CLDAP 使用 UDP/389。
+
+```bash
+nmap -p389,636 -sV TARGET
+```
+
+## RootDSE 查询
+
+```bash
+ldapsearch -x -H ldap://TARGET -s base -b "" namingContexts defaultNamingContext
+```
+
+## 匿名绑定检查
+
+```bash
+ldapsearch -x -H ldap://TARGET -b "BASE_DN" "(objectClass=*)"
+```
+
+匿名查询是否可用取决于目录服务配置。域对象枚举和 AD 专用查询见 [Active Directory](/docs/active-directory)。
+
+## 认证查询
+
+```bash
+ldapsearch -x -H ldap://TARGET -D "USER@DOMAIN" -W -b "BASE_DN" "(objectClass=user)"
+```
+
+## 相关工具
+
+[NetExec](/docs/tools/services/netexec) · [Impacket](/docs/tools/active-directory/impacket)
