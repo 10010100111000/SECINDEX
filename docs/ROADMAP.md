@@ -75,3 +75,17 @@ Expand only after representative pages and navigation are accepted. Re-check ups
 - Database-backed CMS.
 - Copying upstream content wholesale.
 - Authoring every listed topic before the information architecture is validated.
+
+
+## Web taxonomy review update (2026-12-15)
+
+- [x] Compare current PortSwigger Web Security Academy topic index.
+- [x] Compare OWASP WSTG v4.2 and v5.0 category changes.
+- [x] Inspect current HackTricks Web navigation tree.
+- [x] Inspect PayloadsAllTheThings topic directory structure.
+- [x] Expand Web taxonomy with identity, authentication, authorization, session, configuration, error handling, cryptography, injection, file handling, business logic, client-side, APIs and emerging topics.
+- [x] Add Web priority tiers and an initial page plan.
+- [ ] Review canonical placement for cross-cutting topics.
+- [ ] Approve Web Core / Extended / Specialized tiers and first page batch.
+
+See [Web Taxonomy](../taxonomy/web.md), [Web Priorities](../taxonomy/web-priorities.md), [Web Page Plan](../taxonomy/web-page-plan.md) and [Upstream Structure Review](UPSTREAM-STRUCTURE-REVIEW.md).
