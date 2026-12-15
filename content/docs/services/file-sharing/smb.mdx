@@ -1,6 +1,16 @@
 ---
 title: SMB
 description: SMB 服务识别、匿名访问、共享枚举与认证后检查。
+aliases: [CIFS, Microsoft-DS, Server Message Block]
+ports:
+  - number: 445
+    transport: tcp
+    status: default
+  - number: 139
+    transport: tcp
+    status: common-alternate
+family: file-sharing
+priority: core
 ---
 
 ## 服务识别
