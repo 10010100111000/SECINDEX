@@ -251,3 +251,60 @@ The revised AD taxonomy separates:
 - domain access and lateral movement.
 
 It explicitly distinguishes generic LDAP/Kerberos/SMB service references from AD-specific domain operations, and local Windows host checks from domain security topics.
+
+
+# Internal Network Source Review Findings
+
+Research date: 2026-12-15
+
+This review inspected the current HackTricks navigation, InternalAllTheThings network discovery and pivoting Markdown, and The Hacker Recipes infrastructure pivoting pages. It compares topic organization and coverage; it is not a verification of every command or tool capability.
+
+## HackTricks
+
+The current navigation has a dedicated Tunneling and Port Forwarding topic. SOCKS is also present in Network Services Pentesting, while Windows lateral movement is kept under Windows/AD-related material.
+
+SECINDEX adaptation:
+- Make tunneling and port forwarding directly discoverable under Internal Network.
+- Keep SOCKS proxy as a network-access technique, while retaining the generic SOCKS service/protocol facts in Services & Ports if needed.
+- Keep service enumeration and AD-specific remote execution in their canonical domains.
+
+Source: https://github.com/HackTricks-wiki/hacktricks/blob/master/src/SUMMARY.md
+
+## InternalAllTheThings
+
+Relevant files:
+- https://github.com/swisskyrepo/InternalAllTheThings/blob/main/docs/cheatsheets/network-discovery.md
+- https://github.com/swisskyrepo/InternalAllTheThings/blob/main/docs/redteam/pivoting/network-pivoting-techniques.md
+- https://github.com/swisskyrepo/InternalAllTheThings/blob/main/docs/redteam/pivoting/network-pivoting-tools.md
+
+The network discovery cheat sheet combines interface/neighbor information, DHCP/DNS/NBT-NS/mDNS discovery, ARP and host discovery, and port scanning. Its pivoting material separates SOCKS proxy use from port forwarding and includes proxychains, SSH, Netsh, Chisel, Ligolo-ng and other implementations.
+
+SECINDEX adaptation:
+- Keep network discovery as a user-facing task group.
+- Distinguish pivoting techniques from the tool catalog.
+- Do not reproduce the upstream tool comparison table as the main navigation.
+
+## The Hacker Recipes
+
+Relevant files:
+- https://github.com/The-Hacker-Recipes/The-Hacker-Recipes/blob/main/docs/src/infra/pivoting/port-forwarding.md
+- https://github.com/The-Hacker-Recipes/The-Hacker-Recipes/blob/main/docs/src/infra/pivoting/socks-proxy.md
+
+Its pivoting section has separate Port Forwarding and SOCKS Proxy pages. Port forwarding distinguishes local, remote and dynamic forwarding, with SSH, Chisel, Meterpreter and other implementations. SOCKS Proxy explains dynamic/reverse dynamic forwarding, proxy clients and chaining.
+
+SECINDEX adaptation:
+- Preserve the distinction between port forwarding and SOCKS.
+- Keep practical setup and usage in the relevant technique page.
+- Use original diagrams to explain chained paths.
+- Do not assume every listed tunneling tool deserves an independent navigation page.
+
+## Internal Network taxonomy decisions
+
+The revised taxonomy separates:
+- Network & Host Discovery;
+- Network Reachability & Segmentation;
+- Pivoting & Network Tunneling;
+- Port Forwarding & Proxies;
+- Traffic Path Validation & Troubleshooting.
+
+It explicitly excludes generic service enumeration, local host privilege escalation and AD-specific lateral movement.
