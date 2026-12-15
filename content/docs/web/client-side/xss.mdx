@@ -1,0 +1,24 @@
+---
+title: Cross-Site Scripting (XSS)
+description: Reflected、Stored 与 DOM-based XSS 的测试入口。
+---
+
+## 定位输入与输出位置
+
+跟踪用户可控输入是否进入 HTML、属性、JavaScript、URL 或 DOM sink。编码上下文决定验证方法。
+
+## 反射型与存储型
+
+对输入点提交无害标记，确认响应或后续页面如何处理。测试时区分即时反射与持久化存储。
+
+## DOM-based XSS
+
+检查客户端脚本是否将可控数据传入危险 DOM sink，并确认来源与执行上下文。
+
+## 浏览器端验证
+
+使用浏览器开发者工具和 [Burp Suite](/docs/tools/web-testing/burp-suite) 对请求、响应和 DOM 变化进行关联验证。
+
+## 关联专题
+
+[SQL Injection](/docs/web/injection/sql-injection) · [CSP 与浏览器策略](/docs/web)
