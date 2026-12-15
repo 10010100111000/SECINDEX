@@ -1,6 +1,16 @@
 ---
 title: DNS
 description: DNS 服务识别、记录查询与区域传送检查。
+aliases: [Domain Name System]
+ports:
+  - number: 53
+    transport: udp
+    status: default
+  - number: 53
+    transport: tcp
+    status: default
+family: network-infrastructure
+priority: core
 ---
 
 ## 服务识别
