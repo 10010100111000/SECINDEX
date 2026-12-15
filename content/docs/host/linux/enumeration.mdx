@@ -1,0 +1,41 @@
+---
+title: Linux 主机枚举
+description: 获得 Shell 后的系统、网络、用户、进程与服务快速检查。
+---
+
+## 系统信息
+
+```bash
+id
+hostname
+uname -a
+cat /etc/os-release
+```
+
+## 网络配置
+
+```bash
+ip -br addr
+ip route
+ss -lntup
+```
+
+## 进程与服务
+
+```bash
+ps auxww
+systemctl --type=service --state=running
+```
+
+## 软件与计划任务
+
+```bash
+dpkg -l
+crontab -l
+systemctl list-timers --all
+```
+
+## 相关检查
+
+- [Linux 权限与安全配置](/docs/host/linux/permissions)
+- [Linux 本地提权](/docs/host/linux/privilege-escalation)
