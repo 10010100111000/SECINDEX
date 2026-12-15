@@ -1,0 +1,49 @@
+---
+title: Nmap
+description: 主机发现、端口扫描、服务识别与 NSE 速查。
+---
+
+## 主机发现
+
+```bash
+nmap -sn 10.10.10.0/24
+```
+
+## 扫描指定端口
+
+```bash
+nmap -p 22,80,443 TARGET
+```
+
+## 扫描全部 TCP 端口
+
+```bash
+nmap -p- -T4 TARGET
+```
+
+## 服务与版本识别
+
+```bash
+nmap -sV -sC -p 22,80,443 TARGET
+```
+
+## NSE 脚本
+
+```bash
+nmap --script smb-protocols -p445 TARGET
+nmap --script vuln TARGET
+```
+
+NSE 脚本类别与具体脚本的作用、风险和适用条件不同。运行前先查看脚本说明，不要把 `vuln` 类扫描结果直接当作漏洞确认。
+
+## 输出文件
+
+```bash
+nmap -oA scan/TARGET TARGET
+```
+
+## 关联专题
+
+- [服务与端口](/docs/services)
+- [SMB](/docs/services/file-sharing/smb)
+- [内网发现](/docs/internal-network/discovery/network-discovery)
