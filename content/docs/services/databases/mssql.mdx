@@ -1,0 +1,27 @@
+---
+title: MSSQL
+description: Microsoft SQL Server 服务识别、实例发现与认证检查。
+---
+
+## 服务识别
+
+数据库引擎常见 TCP/1433；SQL Server Browser 常见 UDP/1434。
+
+```bash
+nmap -p1433 -sV TARGET
+nmap -sU -p1434 TARGET
+```
+
+## 实例发现
+
+```bash
+nmap -sU -p1434 --script ms-sql-info TARGET
+```
+
+## 认证与枚举
+
+在授权范围内检查可用凭据、数据库权限和可访问对象。AD 集成认证与域账户关系另见 [Active Directory](/docs/active-directory)。
+
+## 相关工具
+
+[Impacket](/docs/tools/active-directory/impacket) · [NetExec](/docs/tools/services/netexec)
