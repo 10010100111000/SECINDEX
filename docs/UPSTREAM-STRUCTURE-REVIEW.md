@@ -130,3 +130,66 @@ This is an initial structural review, not a complete audit. Before finalizing ea
 5. verify technical commands against official tool/vendor documentation separately.
 
 Upstream taxonomy can guide coverage, but SECINDEX's own quick-lookup goals determine the final navigation.
+
+
+# Web Source Review Findings
+
+Research date: 2026-12-15
+
+This is a first-pass comparison of current upstream topic structures, not technical validation of individual procedures.
+
+## PortSwigger Web Security Academy
+
+Current topic index: https://portswigger.net/web-security/all-topics
+
+The current index separates Server-side, Client-side and Advanced topics. It includes SQL injection, authentication, path traversal, command injection, business logic, information disclosure, access control, file upload, race conditions, SSRF, XXE, NoSQL injection, API testing, web cache deception, XSS, CSRF, CORS, clickjacking, DOM-based vulnerabilities, WebSockets, insecure deserialization, GraphQL, SSTI, web cache poisoning, HTTP Host header attacks, request smuggling, OAuth, JWT, prototype pollution, Web LLM attacks and MCP server vulnerabilities.
+
+SECINDEX adaptation:
+- Use server/client as a useful lens, not the only taxonomy.
+- Put a dense vulnerability-name index near the top of the Web homepage.
+- Keep identity, authentication, authorization and session management distinct.
+- Prioritize advanced topics by lookup value, not merely by their upstream “Advanced” label.
+
+## OWASP WSTG
+
+WSTG v4.2 separates Information Gathering, Configuration and Deployment Management, Identity Management, Authentication, Authorization, Session Management, Input Validation, Error Handling, Weak Cryptography, Business Logic, Client-side and API Testing.
+
+The OWASP repository's v4.2-to-v5.0 comparison shows that v5.0 makes Injection a named category separate from the older Input Validation grouping, retains identity/authentication/authorization/session management as distinct categories, and adds WebAssembly Testing.
+
+SECINDEX adaptation:
+- Preserve the distinction among identity, authentication, authorization and session management.
+- Give Injection an explicit category.
+- Do not lose Error Handling or Weak Cryptography.
+- Add WebAssembly to emerging/specialized coverage.
+
+Sources: https://owasp.org/www-project-web-security-testing-guide/ and https://github.com/OWASP/wstg
+
+## HackTricks Web taxonomy
+
+Current source: https://github.com/HackTricks-wiki/hacktricks/blob/master/src/SUMMARY.md
+
+The Web section includes API testing (Swagger/OpenAPI, GraphQL, Firebase), authorization bypasses, special HTTP headers, information disclosure, referrer leakage, Burp/session testing, MFA/account takeover, business logic, payment-flow bypass, cache poisoning/deception, clickjacking, CSP, CORS, CSRF, deserialization, file inclusion/upload, request smuggling, IDOR, JWT, LDAP/NoSQL injection, OAuth/SAML, SQLi, SSRF, SSTI, WebSockets, XPath, XXE, XSS and many implementation-specific topics.
+
+SECINDEX adaptation:
+- Use HackTricks as long-tail coverage discovery.
+- Do not replicate its long flat list in the sidebar.
+- Promote topics to independent pages only when they have independent quick-reference value.
+- Group framework-specific details under canonical vulnerability/product topics unless they have a distinct attack surface.
+
+## PayloadsAllTheThings
+
+Current repository: https://github.com/swisskyrepo/PayloadsAllTheThings
+
+Its directories include SQL Injection, Command Injection, SSRF, SSTI, File Inclusion, Directory Traversal, Account Takeover, Brute Force Rate Limit, Business Logic Errors, CORS, CSRF, GraphQL Injection, OAuth Misconfiguration, Race Condition, NoSQL Injection, Deserialization and Upload Insecure Files.
+
+SECINDEX adaptation:
+- Use it to discover payload variants and bypass cases inside canonical topics.
+- Do not let its folder tree dictate Web navigation.
+- Keep payloads linked to parent vulnerability topics until the Payloads domain is designed.
+
+## Remaining Web review
+
+- Review canonical placement for JWT, OAuth, CSRF, CORS, WebSockets, request smuggling, cache poisoning and prototype pollution.
+- Decide Core / Extended / Specialized tiers.
+- Approve the first standalone page batch.
+- Only then build the Fumadocs Page Tree and Web homepage.
