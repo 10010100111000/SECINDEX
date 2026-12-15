@@ -1,18 +1,20 @@
 # Service Coverage Priority Tiers
 
-Status: proposed initial scope for review. Priority is based on general pentest/lab frequency and usefulness as a quick-reference topic, not severity.
+Status: proposed initial scope for review. Priority is based on general pentest/lab frequency and usefulness as a quick-reference topic, not severity. This file decides content priority; port mappings are maintained separately in port-index.md.
 
-## Core
+## Core — first dedicated service topics
 
-These services should receive dedicated, early-stage pages and prominent homepage access.
-
-### File transfer and remote access
-- FTP
+### File transfer and sharing
+- FTP / FTPS
 - SSH (include SFTP as an SSH subsystem)
 - SMB / CIFS
+- NFS
+- Rsync (borderline Core/Extended; promote if initial content includes practical enumeration cases)
+
+### Remote access and management
 - RDP
 - WinRM
-- NFS
+- VNC
 
 ### Name resolution, directory and authentication
 - DNS
@@ -23,11 +25,10 @@ These services should receive dedicated, early-stage pages and prominent homepag
 - RPCBind / Portmapper
 - SNMP
 
-### Web and common middleware
-- HTTP / HTTPS
+### Web protocol and backend interfaces
+- HTTP / HTTPS (protocol-level service checks; application vulnerabilities belong in Web Security)
 - AJP
-- Tomcat (product-specific page linked from Web)
-- FastCGI (distinct backend interface)
+- FastCGI (only if there is enough distinct backend-interface testing content)
 
 ### Databases and caches
 - MSSQL
@@ -39,35 +40,29 @@ These services should receive dedicated, early-stage pages and prominent homepag
 - Elasticsearch
 - Memcached
 
-### Mail and messaging
+### Mail
 - SMTP
 - POP3
 - IMAP
 
-### Infrastructure and management
-- Docker API / Registry
-- VNC
-- IPMI
-- Jenkins (product-specific page linked from Web)
-- Java RMI / JDWP
+### Infrastructure interfaces
+- Docker API (2375/2376)
+- Java RMI / Registry
+- JDWP (debug interface; may be grouped with Java remote interfaces if content is limited)
 
-Core means early content priority. Some entries (e.g. Docker API, JDWP) are not necessarily common in every environment, but have distinct security-testing value and recurring lab relevance.
+Core means early authoring priority. It does not mean all items are equally common in every environment. A borderline entry may be moved to Extended if the content does not justify an independent quick-reference page.
 
-## Extended
-
-Create dedicated pages as content is researched; show these in family indexes but do not let them dominate the first-screen common-port index.
+## Extended — second wave
 
 - TFTP
 - Telnet
-- Rsync
 - WebDAV
 - RADIUS
 - TACACS+
 - NTP
 - DHCP
 - IPsec / IKE
-- SOCKS / HTTP proxy (Squid)
-- SMTP submission variants
+- SOCKS and HTTP proxy (Squid)
 - IRC
 - MQTT
 - AMQP / RabbitMQ
@@ -78,10 +73,11 @@ Create dedicated pages as content is researched; show these in family indexes bu
 - Subversion
 - Git services
 - Kubernetes API
+- etcd
 - Prometheus
 - Grafana
 - Zabbix
-- Splunk
+- Splunk / Splunkd
 - ADB
 - X11
 - RTSP
@@ -90,11 +86,11 @@ Create dedicated pages as content is researched; show these in family indexes bu
 - IPP / LPD / JetDirect
 - EPMD
 - distcc
-- Docker Registry (if not combined with Docker API page)
+- Docker Registry (may be a subsection of Docker API/registry exposure if distinct content is limited)
+- MSSQL Browser / SQL Server discovery (link from MSSQL; decide separate page only if content warrants it)
+- WBEM / WS-Man adjacent management interfaces
 
-## Specialized
-
-Keep discoverable in a specialized family. Author dedicated pages when a realistic user/test scenario and sufficient technical material exist.
+## Specialized — discoverable, not first-wave
 
 ### OT / ICS
 - Modbus
@@ -107,32 +103,40 @@ Keep discoverable in a specialized family. Author dedicated pages when a realist
 - PROFINET
 
 ### Enterprise/vendor-specific and niche
-- SAPRouter
-- SAP services
+- SAPRouter and SAP services
 - IBM MQ
 - NDMP
 - GlusterFS
 - Bitcoin/P2P services
-- TiDB and other less common database services
+- TiDB and less common database services
 - Vendor-specific backup, storage, firewall and management interfaces
-- Printer and device-specific management protocols
+- Printer/device-specific management protocols
+- Legacy Apple Filing Protocol (AFP)
+- Legacy r-services and Finger/Ident where practical testing material exists
 
-## Exclusions / separate domains
-
-Do not make these generic service pages just because they have a port or HTTP interface:
+## Separate domains or linked topics — not generic service pages
 
 - Individual web applications/CMS/frameworks (WordPress, Drupal, Grafana UI, Jenkins UI, etc.) belong in Web Security or product-specific Web topics, linked from HTTP.
 - AD attack techniques belong in Active Directory; generic LDAP/Kerberos protocol facts remain in Services & Ports.
 - SFTP is not a separate FTP service/port; it is an SSH subsystem.
 - Dynamic RPC endpoints should not be represented as one fixed port.
 - Port numbers alone do not justify a dedicated article.
+- Generic HTTP-based admin interfaces should not each become service-family categories; create product pages only when distinct security-testing content exists.
 
-## Promotion/demotion rules
+## Dedicated-page decision rule
 
-A topic may move between tiers when:
-- repeated appearance in labs and real-world assessments is demonstrated;
-- there are enough distinct enumeration/testing steps to justify a standalone page;
-- official protocol/vendor documentation and maintained tools provide enough reliable material;
-- it is frequently searched or repeatedly encountered by the target audience.
+Create a dedicated page when at least one applies:
 
-A topic should remain grouped when it has little standalone testing content or merely duplicates another canonical page.
+- commonly encountered service with meaningful enumeration/testing steps;
+- distinct protocol behavior, authentication or access-control checks;
+- recognizable attack surface and useful tools/commands;
+- specialized protocol with meaningful security-testing material;
+- users are likely to search for it by service/port name.
+
+Otherwise keep it as a section, related link or grouped index entry until sufficient content exists.
+
+## Promotion/demotion
+
+Promote a topic when repeated appearance in labs/assessments, independent testing workflows, authoritative references and user lookup value justify it.
+
+Keep a topic grouped when it has little standalone testing content or duplicates another canonical page. Priority can change as actual usage and content coverage become clearer.
