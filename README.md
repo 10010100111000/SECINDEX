@@ -35,6 +35,8 @@ Payloads and Decision Trees remain intentionally open until their user tasks and
 
 ## Design principles
 
+The detailed reference model is documented in [UX & Retrieval Model](docs/UX-AND-RETRIEVAL-MODEL.md).
+
 1. Fast lookup first; avoid promotional homepages and verbose descriptions.
 2. Support both known-name lookup and guided task/category discovery.
 3. Left navigation is a retrieval taxonomy; right TOC is the current article outline.
@@ -45,6 +47,8 @@ Payloads and Decision Trees remain intentionally open until their user tasks and
 8. Tool pages are quick references, not full manuals.
 9. Preserve useful technical depth from strong references; reorganize for better retrieval rather than copying upstream navigation.
 10. Verify commands and claims against authoritative documentation; distinguish source-checked from tested content.
+11. Classify content by the target and testing objective, not by the OS where a command happens to execute.
+12. Show native and external-tool commands in context; link external tools to their canonical Tools reference.
 
 ## Status
 
