@@ -5,6 +5,7 @@ import { DocsLayout } from 'fumadocs-ui/layouts/docs';
 import type * as PageTree from 'fumadocs-core/page-tree';
 import type { ReactNode } from 'react';
 import { baseOptions } from '@/lib/layout.shared';
+import { GlobalHeader } from '@/components/global-header';
 
 const domains = [
   { prefix: '/docs/services', key: 'services' },
@@ -56,6 +57,7 @@ export function DomainDocsLayout({
       {...baseOptions()}
       tree={localTree}
       tabs={false}
+      slots={{ header: GlobalHeader }}
       sidebar={{
         collapsible: true,
         defaultOpenLevel: 2,
