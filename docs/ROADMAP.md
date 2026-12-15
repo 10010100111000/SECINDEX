@@ -101,3 +101,16 @@ See [Web Taxonomy](../taxonomy/web.md), [Web Priorities](../taxonomy/web-priorit
 - [ ] Review host taxonomy boundaries and approve the first page batch.
 
 See [Host Taxonomy](../taxonomy/hosts.md), [Host Priorities](../taxonomy/host-priorities.md) and [Host Page Plan](../taxonomy/host-page-plan.md).
+
+
+## UX and retrieval model update (2026-12-15)
+
+- [x] Define the distinct roles of HackIndex, HackTricks, WADComs, The Hacker Recipes, PortSwigger, WSTG and ATT&CK as references.
+- [x] Define content ownership by target/testing objective rather than command execution platform.
+- [x] Define optional command-level execution context metadata.
+- [x] Clarify that native and external-tool commands both appear in context within technical topics.
+- [ ] Apply the retrieval model while reviewing Active Directory taxonomy.
+- [ ] Apply the retrieval model while reviewing Internal Network taxonomy.
+- [ ] Validate with representative lookup tasks before implementing custom filters.
+
+See [UX & Retrieval Model](UX-AND-RETRIEVAL-MODEL.md).
