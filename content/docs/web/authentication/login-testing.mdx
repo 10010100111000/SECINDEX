@@ -1,0 +1,24 @@
+---
+title: 登录认证测试
+description: 登录流程、账户枚举、密码策略与认证绕过检查。
+---
+
+## 识别认证流程
+
+记录登录请求、身份标识字段、认证状态、错误响应和成功后的会话建立方式。
+
+## 账户枚举
+
+比较不存在用户、错误密码、锁定账户和有效账户的响应差异。关注状态码、响应长度、消息、时间和后续行为。
+
+## 密码与速率限制
+
+在授权测试范围内检查登录尝试限制、锁定策略、MFA 和异常登录处理。
+
+## 会话建立
+
+确认登录成功后 Session ID 是否更新，认证状态是否与账户身份绑定。
+
+## 关联专题
+
+[Session Management](/docs/web/authentication/login-testing) · [IDOR / BOLA](/docs/web/access-control/idor) · [Burp Suite](/docs/tools/web-testing/burp-suite)
