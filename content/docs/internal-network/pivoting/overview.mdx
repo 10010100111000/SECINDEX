@@ -1,0 +1,30 @@
+---
+title: Pivoting 与网络隧道
+description: 通过已控制的中间主机访问其他网络区域。
+---
+
+## 基本模型
+
+Pivoting 的核心是利用一个同时连接不同网络区域的中间主机，建立从操作者到目标网段的可用路径。
+
+## 先确认网络条件
+
+- 中间主机连接了哪些网段？
+- 操作者能否连接中间主机？
+- 目标网段是否有回程路由？
+- 防火墙允许哪些方向和协议？
+- 需要应用层代理还是三层路由？
+
+## 选择通道类型
+
+- 单端口访问：Local / Remote Port Forwarding。
+- 多目标 TCP 应用访问：SOCKS Proxy。
+- 需要路由整个网段：TUN-based tunnel，例如 Ligolo-ng。
+
+## 代表工具
+
+[Ligolo-ng](/docs/internal-network/pivoting/ligolo-ng) · [Chisel](/docs/tools/pivoting/chisel) · [SSH](/docs/services/remote-access/ssh)
+
+## 验证路径
+
+建立通道后分别验证路由、DNS、目标端口和回程流量。隧道建立成功不等于目标服务必然可达。
