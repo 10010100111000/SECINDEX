@@ -12,6 +12,16 @@ export default async function Page(props: PageProps<'/docs/[[...slug]]'>) {
 
   const { body: MDX, toc } = await page.data.load();
 
+  const isServicesIndex = page.slugs.length === 1 && page.slugs[0] === 'services';
+
+  if (isServicesIndex) {
+    return (
+      <div className="w-full">
+        <MDX components={getMDXComponents({ a: createRelativeLink(source, page) })} />
+      </div>
+    );
+  }
+
   return (
     <DocsPage toc={toc} full={page.data.full}>
       <DocsTitle>{page.data.title}</DocsTitle>
