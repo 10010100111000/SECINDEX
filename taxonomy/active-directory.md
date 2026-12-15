@@ -61,6 +61,15 @@ The homepage is an entry point, not a long methodology lesson.
 - Discover domain controllers
 - Domain DNS and service location
 - Domain and forest structure
+- AD Sites and Services objects and subnet-to-site mappings (actual subnet/route discovery belongs in Internal Network)
+- Trust discovery
+- Domain functional level and environment information
+
+
+- Identify domain and forest context
+- Discover domain controllers
+- Domain DNS and service location
+- Domain and forest structure
 - Sites and subnets
 - Trust discovery
 - Domain functional level and environment information
