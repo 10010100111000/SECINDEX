@@ -1,0 +1,24 @@
+---
+title: AD ACL / ACE
+description: 目录对象访问控制与有效权限检查。
+---
+
+## 查询对象安全描述符
+
+在授权环境中，检查对象 DACL、ACE、继承标志、对象类型和被授予的访问权。
+
+## 重点关注
+
+- GenericAll / GenericWrite
+- WriteDACL / WriteOwner
+- 对用户、组和计算机对象的属性写入权
+- 组成员关系修改权限
+- ACL 继承与保护状态
+
+## 分析原则
+
+不要仅凭 ACE 名称判断攻击路径。需要确认 ACE 的对象范围、继承关系、目标对象类型和当前主体的有效权限。
+
+## 关联专题
+
+[BloodHound](/docs/tools/active-directory/bloodhound) · [Kerberos Delegation](/docs/active-directory/authentication/kerberoasting)
