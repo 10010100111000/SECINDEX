@@ -1,6 +1,6 @@
 # Services & Ports Taxonomy
 
-Status: reviewed draft v2. This is a navigation model and prioritized topic inventory, not a complete port database.
+Status: reviewed draft v2. This is the service-family taxonomy. Priority tiers and the initial port shortlist are maintained separately in [service-priorities.md](service-priorities.md) and [port-index.md](port-index.md).
 
 ## 1. Scope and lookup model
 
@@ -38,6 +38,8 @@ Display concise family headings and service-name links. Do not make the homepage
 These are editorial priority tiers, not severity ratings.
 
 ## 3. Proposed left taxonomy
+
+Use [service-priorities.md](service-priorities.md) to distinguish Core, Extended and Specialized entries. Use [port-index.md](port-index.md) for the initial port shortlist and its verification status.
 
 ### A. File Transfer & File Sharing
 - FTP
