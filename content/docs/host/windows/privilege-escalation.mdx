@@ -1,0 +1,47 @@
+---
+title: Windows 本地权限提升
+description: Windows 本地提权条件检查与常见利用路径。
+---
+
+## 检查当前身份与权限
+
+```powershell
+whoami /all
+whoami /priv
+whoami /groups
+```
+
+关注当前 Token、Integrity Level、组成员身份以及启用的 Privileges。权限名称本身不等于可以直接利用。
+
+## 检查服务权限
+
+```powershell
+Get-CimInstance Win32_Service | Select-Object Name,StartName,State,PathName
+sc.exe qc SERVICE
+```
+
+结合服务配置、二进制文件和父目录 ACL 判断当前用户是否能修改高权限服务的执行内容或配置。
+
+## 检查计划任务
+
+```powershell
+schtasks /query /fo LIST /v
+```
+
+关注任务执行身份、触发条件、执行文件路径及相关文件/目录权限。
+
+## 检查自动化枚举结果
+
+[WinPEAS](/docs/tools/host/winpeas) 和 [Seatbelt](/docs/tools/host/seatbelt) 可辅助收集线索。将发现项映射回具体权限和执行条件，避免把工具提示直接当作可利用漏洞。
+
+## 常见路径
+
+- 弱服务权限或可写服务文件
+- 计划任务权限配置错误
+- Token / impersonation 权限条件
+- DLL 搜索顺序与 COM 配置问题
+- 内核、驱动及软件版本漏洞
+
+## 边界
+
+本页只讨论本地 Windows 权限提升。域 ACL、Kerberos 委派和域级攻击路径属于 [Active Directory](/docs/active-directory)。
