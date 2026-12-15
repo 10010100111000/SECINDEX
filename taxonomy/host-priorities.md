@@ -1,64 +1,50 @@
 # Host Security Coverage Priorities
 
-Status: proposed first-pass priorities. These are content priorities mapped to the methodology stages in hosts.md, not a separate navigation tree.
+Status: proposed first-pass priorities, organized around the five Host Security retrieval categories in hosts.md. Priority means authoring order, not severity.
 
 ## Core — first content batch
 
-### Linux
-- Host context: OS/distribution, kernel/architecture, hostname, network interfaces/routes/listeners
-- Identity and authority: current user/groups, UID/EUID, sudo, SUID/SGID, capabilities, file access
-- Local attack surface: processes, services, systemd, cron/timers, local sockets
-- Configuration and secrets: writable paths, service/application config, shell history, SSH keys, application credentials
-- Weakness validation: unsafe permissions, writable services/tasks, sudo/SUID/capability conditions, kernel/package assessment
-- Local privilege escalation: common configuration and version-dependent paths
-- Post-escalation: confirm identity and inspect relevant credential material
+### 1. Host Enumeration
+- Linux: distribution/kernel/architecture, hostname, network configuration, listening sockets, users/groups, processes/services, installed software, cron/timers.
+- Windows: edition/build/patches, hostname/domain membership context, network configuration, listening ports, users/groups, processes/services, installed software, Scheduled Tasks.
 
-### Windows
-- Host context: edition/build/patches, architecture, hostname/domain membership, network configuration/listeners
-- Identity and authority: user/SID/groups, token, Integrity Level, privileges, object access rights
-- Local attack surface: processes, services, service accounts, Scheduled Tasks, startup locations
-- Configuration and secrets: service/registry configuration, writable paths, unattended artifacts, Credential Manager/DPAPI basics
-- Weakness validation: service/task permissions, file/registry ACLs, token conditions, application loading paths, patch assessment
-- Local privilege escalation: common service, token, task, application and version-dependent paths
-- Post-escalation: confirm token/context and identify relevant local credential material
+### 2. Permissions & Security Configuration
+- Linux: UID/EUID/groups, sudo, file permissions, SUID/SGID, capabilities, ACLs, service/task permissions.
+- Windows: SID/groups, tokens, Integrity Levels, privileges, file/registry ACLs, service/task permissions, UAC basics.
+
+### 3. Sensitive Information & Credentials
+- Linux: configuration files, shell history, SSH keys/agent, application/database secrets, password/hash/token artifacts.
+- Windows: unattended files, registry/application secrets, Credential Manager, DPAPI basics, cached credentials and authentication artifacts.
+
+### 4. Local Privilege Escalation
+- Linux: sudo, SUID/SGID, capabilities, writable services/tasks, filesystem/application misconfiguration, kernel/package assessment.
+- Windows: weak service/task permissions, token/impersonation paths, file/registry weaknesses, DLL/COM conditions, kernel/driver/software assessment.
+
+### 5. Further Access
+- Linux: credential reuse, SSH access, application/database access, relevant remote service access.
+- Windows: credential reuse, remote management, authorized access to other hosts; link domain paths to AD and network pivoting to Internal Network.
 
 ## Extended — second wave
 
-### Linux
-- PAM and local authentication configuration
-- D-Bus and advanced local IPC
-- NFS-related local privilege paths
-- SELinux / AppArmor details
-- Restricted shells and execution constraints
-- Container runtime and namespace boundaries
-- Database/application secret discovery details
-- Symlink, hardlink and file-descriptor edge cases
-
-### Windows
-- Named pipes and impersonation details
-- WMI and COM/DCOM local surfaces
-- DLL search-order and hijacking conditions
-- UAC edge cases
-- AppLocker / WDAC
-- Advanced DPAPI and credential artifacts
-- Vulnerable drivers and specialized kernel paths
+- Linux PAM, D-Bus, advanced local IPC, NFS-related local paths, SELinux/AppArmor details, restricted shells, container boundaries, symlink/hardlink/file-descriptor edge cases.
+- Windows named pipes, WMI/COM/DCOM, advanced DPAPI, AppLocker/WDAC, advanced credential artifacts, vulnerable drivers and specialized kernel paths.
 
 ## Specialized
 
-- Deep kernel exploitation internals
-- Rootkits and DKOM
-- Complex race-condition exploitation
-- Highly version-specific CVE writeups
-- Specialized application-specific local escalation
-- Deep container runtime exploitation
+- Deep kernel exploitation internals.
+- Rootkits and DKOM.
+- Complex race-condition exploitation.
+- Highly version-specific CVE writeups.
+- Specialized application-specific local escalation.
+- Deep container runtime exploitation.
 
 ## Exclusions
 
 - AD domain object/ACL/delegation attacks: Active Directory.
 - Network pivoting, multi-hop tunnels and subnet routing: Internal Network.
-- Binary-by-binary LOLBAS/GTFOBins catalogs: do not duplicate.
-- Full CMD/PowerShell language references: not the host taxonomy.
+- Binary-by-binary GTFOBins/LOLBAS catalogs: do not duplicate.
+- Full CMD/PowerShell language manuals: not the Host Security taxonomy.
 
 ## Promotion/demotion
 
-Promote a topic when it appears frequently in foothold workflows, has a distinct check/decision path and can be supported by reliable references. Keep isolated exploit names and redundant checks inside relevant pages unless they have independent lookup value.
+Promote a topic when it has a distinct, reusable testing procedure and meaningful lookup value. Keep isolated exploit names and redundant checks within the relevant page unless they justify independent retrieval.
