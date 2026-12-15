@@ -1,1 +1,1 @@
-{"title":"内网","description":"网络发现、可达性、隧道与代理","root":true,"pages":["index","discovery","reachability","pivoting","port-forwarding","troubleshooting"]}
+{"title":"内网","description":"网络发现、可达性、隧道与代理","root":true,"pages":["index","discovery","pivoting","port-forwarding"]}
