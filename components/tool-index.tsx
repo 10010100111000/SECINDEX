@@ -6,6 +6,7 @@ import { useMemo, useState } from 'react';
 const tools = [
   ['BloodHound', '/docs/tools/active-directory/bloodhound'],
   ['Burp Suite', '/docs/tools/web-testing/burp-suite'],
+  ['Chisel', '/docs/tools/pivoting/chisel'],
   ['Impacket', '/docs/tools/active-directory/impacket'],
   ['Ligolo-ng', '/docs/tools/pivoting/ligolo-ng'],
   ['NetExec', '/docs/tools/services/netexec'],
