@@ -1,6 +1,17 @@
 ---
 title: MSSQL
 description: Microsoft SQL Server 服务识别、实例发现与认证检查。
+aliases: [Microsoft SQL Server, SQL Server, MSSQL Browser]
+ports:
+  - number: 1433
+    transport: tcp
+    status: default
+  - number: 1434
+    transport: udp
+    status: default
+    label: SQL Server Browser
+family: databases
+priority: core
 ---
 
 ## 服务识别
