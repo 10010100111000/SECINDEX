@@ -1,0 +1,28 @@
+---
+title: SSH
+description: SSH 服务识别、认证方式与访问检查。
+---
+
+## 服务识别
+
+默认端口 TCP/22。非标准端口应以扫描结果为准。
+
+```bash
+nmap -p22 -sV -sC TARGET
+ssh -v USER@TARGET
+```
+
+## 主机密钥与算法信息
+
+```bash
+ssh-keyscan -T 5 TARGET
+nmap -p22 --script ssh2-enum-algos,ssh-hostkey TARGET
+```
+
+## 认证检查
+
+根据授权范围检查密码认证、公钥认证和账户访问策略。不要将单次认证失败解释为账户不存在。
+
+## 相关工具
+
+[Nmap](/docs/tools/scanning/nmap) · [NetExec](/docs/tools/services/netexec)
