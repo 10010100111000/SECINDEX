@@ -1,0 +1,30 @@
+---
+title: NetExec
+description: SMB、LDAP、WinRM 等协议模块的常用命令速查。
+---
+
+## SMB 基础枚举
+
+```bash
+nxc smb TARGET
+nxc smb TARGET -u USER -p 'PASSWORD' --shares
+nxc smb TARGET -u USER -p 'PASSWORD' --users
+```
+
+## LDAP 枚举
+
+```bash
+nxc ldap TARGET -u USER -p 'PASSWORD' --users
+```
+
+## WinRM 可用性检查
+
+```bash
+nxc winrm TARGET -u USER -p 'PASSWORD'
+```
+
+NetExec 以协议模块组织操作。先选择协议，再组合目标、认证方式和模块选项。具体参数以当前安装版本的帮助信息和官方文档为准。
+
+## 相关专题
+
+[SMB](/docs/services/file-sharing/smb) · [LDAP](/docs/services/directory-auth/ldap) · [Active Directory](/docs/active-directory)
