@@ -1,4 +1,1 @@
-{
-  "title": "数据库",
-  "pages": ["mssql", "mysql", "postgresql", "redis"]
-}
+{"title":"数据库","pages":["mssql"]}
