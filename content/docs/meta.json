@@ -1,0 +1,10 @@
+{
+  "pages": [
+    "services",
+    "web",
+    "host",
+    "active-directory",
+    "internal-network",
+    "tools"
+  ]
+}
