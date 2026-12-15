@@ -1,0 +1,36 @@
+---
+title: 网络与主机发现
+description: 识别当前网络位置、网段、存活主机与可达路径。
+---
+
+## 当前网络配置
+
+```bash
+ip -br addr
+ip route
+ip neigh
+```
+
+Windows：
+
+```powershell
+ipconfig /all
+route print
+arp -a
+```
+
+## 主机发现
+
+```bash
+nmap -sn 10.10.10.0/24
+```
+
+在本地二层网络中，可根据网络条件使用 ARP 发现；跨路由网段则需要考虑 ICMP/TCP 探测策略和过滤行为。
+
+## 端口与服务
+
+发现主机后，端口扫描可帮助定位可达服务。具体 SMB、LDAP、SSH 等服务枚举进入 [服务与端口](/docs/services)。
+
+## 相关专题
+
+[Pivoting 与隧道](/docs/internal-network/pivoting/overview) · [Ligolo-ng](/docs/internal-network/pivoting/ligolo-ng)
