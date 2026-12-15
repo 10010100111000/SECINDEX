@@ -171,6 +171,11 @@ Keep SMB/CIFS as the file-sharing topic. Keep NetBIOS name/session services as a
 - Domain objects, domain authentication attacks, tickets, delegation and AD attack paths: Active Directory.
 Use canonical pages and cross-links; do not duplicate protocol content.
 
+### SOCKS protocol vs proxy use
+- Generic SOCKS protocol facts, service identification and a discovered SOCKS listener may be covered here when there is meaningful service-testing content.
+- Creating and using a SOCKS proxy to reach otherwise inaccessible networks belongs in Internal Network.
+- Proxychains, Chisel and Ligolo-ng command options belong in Tools; relevant setup commands remain visible in Internal Network articles.
+
 ### HTTP is a service/protocol, not a bucket for every web product
 The HTTP page covers protocol-level checks and the transition into Web Security. Product/framework pages (IIS, Apache, Nginx, Tomcat, Jenkins, Grafana, etc.) should be linked from Web Security or product-specific topics, not listed as peer protocol services.
 
