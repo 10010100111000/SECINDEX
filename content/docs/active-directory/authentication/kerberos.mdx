@@ -1,0 +1,23 @@
+---
+title: AD Kerberos
+description: 域环境中的 Kerberos 票据与认证测试入口。
+---
+
+## 域环境与 KDC
+
+确认域名、域控制器、DNS SRV 记录和客户端时间。Kerberos 对 Realm、SPN、DNS 和时钟同步有明确依赖。
+
+## 票据与服务主体
+
+理解 TGT、TGS 和 SPN 的关系。枚举服务账户时，注意 SPN 注册对象与实际服务权限并非同一概念。
+
+## 常见测试专题
+
+- [Kerberoasting](/docs/active-directory/authentication/kerberoasting)
+- AS-REP Roasting（后续补充）
+- Delegation / RBCD（权限与委派专题）
+- Pass-the-Ticket（票据操作专题）
+
+## 相关服务
+
+通用 Kerberos 端口与协议识别见 [服务与端口 → Kerberos](/docs/services/directory-auth/kerberos)。
