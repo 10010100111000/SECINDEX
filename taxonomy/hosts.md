@@ -1,220 +1,190 @@
 # Host Security Taxonomy
 
-Status: **draft v5 — workflow-oriented retrieval**. SECINDEX is a quick-reference system, not a textbook. The host sidebar should follow the practical path a tester takes after obtaining local access. It should not be a conceptual encyclopedia of OS objects, nor a rigid course sequence.
+Status: **draft v6 — five-category retrieval model**. SECINDEX is a penetration-testing quick-reference knowledge base inspired by the breadth and practical depth of HackTricks, with a more deliberate retrieval structure. This is not an operating-system textbook or a command manual.
 
-## 1. Scope and boundaries
+## 1. Scope
 
-Host Security covers local Linux and Windows assessment after a shell, desktop session or other authorized host access is available.
+Host Security covers Linux and Windows host testing after local access (shell, command execution or desktop session) is available.
 
-- Active Directory: domain objects, domain authentication, delegation, GPO, AD CS and domain-level privilege paths.
-- Internal Network: subnet discovery, routing, pivoting, tunnels, proxies and multi-hop access.
-- Services & Ports: network-service protocol references.
-- Host Security: local host enumeration, privilege assessment, local attack-surface checks, credential discovery and local privilege escalation.
+- Active Directory owns domain objects, domain authentication, delegation, GPO, AD CS and domain-level attack paths.
+- Internal Network owns subnet discovery, routing, pivoting, tunnels, proxies and multi-hop access.
+- Services & Ports owns network-facing protocol/service testing.
+- Host Security owns host enumeration, permissions/security configuration, sensitive information and credentials, local privilege escalation and further access.
 
-## 2. Navigation principle
+## 2. Homepage and primary navigation
 
-The sidebar is organized around **what the tester is trying to do next**. It is not a mandatory linear workflow. Users may jump directly to any task.
+Use the same five retrieval categories for Linux and Windows. The five categories describe common tasks a tester needs to look up; they are not lessons and do not prescribe a mandatory order.
 
-The homepage should provide direct task entry points for:
-- I have just obtained a shell/session.
-- I need to enumerate this host.
-- I need to understand my current permissions.
-- I need to find a local weakness or escalation path.
-- I need to find credentials or determine what access is possible next.
+1. **Host Enumeration**
+   - System information, network configuration, users, processes, services, software and scheduled tasks.
+2. **Permissions & Security Configuration**
+   - Users and groups, effective permissions, Token, Sudo, ACL, SUID, capabilities, service permissions and scheduled-task permissions.
+3. **Sensitive Information & Credentials**
+   - Configuration files, history, SSH keys, passwords, hashes, DPAPI and application credentials.
+4. **Local Privilege Escalation**
+   - Misconfigurations, special permission abuse, service/task escalation, kernel and software vulnerabilities.
+5. **Further Access**
+   - Credential reuse, remote management, access to other hosts, and links into Active Directory and Internal Network.
 
-The homepage can also expose direct technical-name links for experienced users. Do not use abstract OS textbook categories as the primary navigation.
+Homepage should provide Linux and Windows entry points, then a dense index of recognizable topics. Avoid generic OS textbook sections and lengthy introductions.
 
-## 3. Left navigation — Linux
+## 3. Linux navigation
 
-### A. Initial Host Enumeration
-- Identify OS and distribution
-- Identify kernel and architecture
-- Identify hostname and environment
-- Inspect network interfaces and routes
-- Identify listening ports and local services
-- Identify installed software and versions
+### A. Host Enumeration
+- System and distribution information
+- Kernel and architecture
+- Hostname and environment
+- Network interfaces, routes and neighbors
+- Listening ports, sockets and local connections
+- Users and groups (basic enumeration)
+- Processes and running services
+- Installed software and versions
+- Cron, systemd timers and scheduled execution
+- Local application and database services
 
-### B. User & Permission Enumeration
-- Identify current user and groups
-- Check UID / EUID / GID / EGID
-- Inspect login sessions
-- Check sudo permissions
-- Inspect file and directory permissions
-- Identify SUID / SGID files
-- Inspect Linux capabilities
-- Check ACLs
+### B. Permissions & Security Configuration
+- UID / EUID / GID / EGID
+- User and group permissions
+- Sudo rules
+- File and directory permissions
+- SUID / SGID
+- Linux capabilities
+- ACLs and ownership
+- Writable service binaries and configuration
+- Cron/systemd task permissions
+- SELinux / AppArmor and execution restrictions
+- Restricted shells and local security boundaries
 
-### C. Local Attack-Surface Enumeration
-- Enumerate processes and owners
-- Enumerate services and systemd units
-- Inspect service accounts and executable/configuration paths
-- Enumerate cron and systemd timers
-- Inspect local sockets and D-Bus
-- Identify local application/database services
-- Inspect mounts and writable paths
+### C. Sensitive Information & Credentials
+- Interesting files and directories
+- Configuration files and backups
+- Environment variables and shell startup files
+- Shell history
+- SSH keys, ssh-agent and forwarding artifacts
+- Passwords, hashes and tokens
+- Database and application credentials
+- Logs and other sensitive local artifacts
 
-### D. Sensitive Information & Credential Discovery
-- Find interesting files and directories
-- Inspect service/application configuration
-- Review environment and shell startup files
-- Review shell history
-- Locate SSH keys and agent context
-- Find database/application secrets
-- Identify other credential and token artifacts
-
-### E. Local Weakness & Privilege-Escalation Checks
-- Validate unsafe file permissions
-- Check writable service paths and configurations
-- Check scheduled-task weaknesses
-- Validate sudo rule abuse conditions
-- Validate SUID / SGID and capability conditions
-- Assess kernel and package versions
-- Check SELinux / AppArmor and execution restrictions
-- Assess local IPC and service exposure
-- Review restricted-shell or execution constraints
-
-### F. Linux Local Privilege Escalation
+### D. Local Privilege Escalation
 - Sudo-based paths
 - SUID / SGID-based paths
 - Capabilities-based paths
-- Service and scheduled-task paths
-- Filesystem and application misconfiguration paths
-- Kernel and vulnerable-software paths
-- Restricted environment escape (where in scope)
+- Writable service and scheduled-task paths
+- Filesystem and application misconfigurations
+- Kernel and vulnerable package paths
+- Local IPC and service-specific escalation paths
+- Restricted environment escape where in scope
 
-Do not create a page for every binary or exploit name. Link specialist indexes such as GTFOBins where they provide the better focused lookup.
+Keep discovery conditions, validation commands and the relevant exploitation path together when they form one useful lookup. Do not split a single technique into artificial “check” and “exploit” pages.
 
-### G. Post-escalation & Further Access
-- Confirm effective identity and privileges
-- Re-check access to sensitive files and credentials
-- Inspect SSH keys and reusable secrets
-- Inspect application/database credentials
-- Identify authorized remote access opportunities
-- Link network pivoting to Internal Network
+Do not create a binary-by-binary GTFOBins clone. Link to GTFOBins for focused binary/function lookup when useful.
 
-## 4. Left navigation — Windows
+### E. Further Access
+- Post-escalation identity and permission confirmation
+- Credential reuse checks
+- SSH access and key reuse
+- Application/database access
+- Remote service access
+- Connections to Active Directory
+- Connections to Internal Network and pivoting
 
-### A. Initial Host Enumeration
-- Identify Windows edition, version and build
-- Identify architecture and patch context
-- Identify hostname and domain membership
-- Inspect network interfaces, routes and DNS
-- Identify listening ports and connections
-- Identify installed software
-- Identify local services and shares
+## 4. Windows navigation
 
-### B. User & Permission Enumeration
-- Identify current user, SID and groups
-- Inspect logon sessions
-- Inspect access token
-- Check Integrity Level
-- Inspect enabled/disabled privileges
-- Inspect token groups and restrictions
-- Check file, registry and service access rights
+### A. Host Enumeration
+- Windows edition, version, build and patch information
+- Architecture and hostname
+- Domain membership context (domain enumeration links to Active Directory)
+- Network interfaces, routes, DNS and connections
+- Users and groups (basic local enumeration)
+- Processes and running services
+- Installed software
+- Scheduled Tasks and startup locations
+- Local shares, named pipes and local interfaces
 
-Domain object relationships and domain-level authorization belong in Active Directory.
+### B. Permissions & Security Configuration
+- User, SID and group membership
+- Access tokens
+- Integrity Levels
+- Enabled/disabled privileges
+- File and directory ACLs
+- Registry permissions
+- Service permissions and service accounts
+- Scheduled Task permissions and execution context
+- UAC
+- AppLocker / WDAC and other execution restrictions
+- Protected processes and credential-protection controls
 
-### C. Local Attack-Surface Enumeration
-- Enumerate processes and owners
-- Inspect process token context
-- Enumerate Windows services and service accounts
-- Inspect service configuration and permissions
-- Enumerate Scheduled Tasks
-- Inspect startup locations
-- Inspect named pipes and local IPC
-- Inspect WMI and local management interfaces
-- Identify local application listeners
+### C. Sensitive Information & Credentials
+- Interesting files and directories
+- Service and application configuration
+- Registry-stored configuration and secrets
+- Unattended installation files
+- PowerShell history and command artifacts
+- Credential Manager
+- DPAPI-protected material
+- Cached credentials and authentication artifacts
+- Application, database and service credentials
+- Logs and sensitive local data
 
-### D. Sensitive Information & Credential Discovery
-- Find interesting files and directories
-- Inspect service and application configuration
-- Inspect registry configuration and permissions
-- Review unattended installation artifacts
-- Inspect logs and application data
-- Inspect Credential Manager and stored secrets
-- Review DPAPI-protected material where context permits
-- Identify authentication artifacts
-
-### E. Local Weakness & Privilege-Escalation Checks
-- Validate weak service permissions
-- Check writable service binaries/configuration
-- Assess Scheduled Task permissions and execution context
-- Check file and registry ACL weaknesses
-- Assess token and impersonation privilege conditions
-- Assess DLL search-order and COM configuration conditions
-- Review UAC and application-control constraints
-- Assess patch, driver and software versions
-
-### F. Windows Local Privilege Escalation
-- Service permission/configuration paths
-- Scheduled-task paths
-- Token and impersonation paths
-- File and registry permission paths
-- DLL / COM loading paths
-- Kernel, driver and vulnerable-software paths
+### D. Local Privilege Escalation
+- Weak service permissions and service configuration
+- Writable service binaries and paths
+- Scheduled Task weaknesses
+- Token and impersonation privilege paths
+- File and registry permission abuse
+- DLL search-order and COM configuration paths
+- Kernel, driver and vulnerable software
 - Other validated local misconfiguration paths
 
-Do not create a parallel LOLBAS catalog. Keep exploit-specific examples within relevant topics or link to specialist references where appropriate.
+Keep discovery, validation and exploitation material together when it answers one practical lookup task. Do not create a parallel LOLBAS catalog.
 
-### G. Post-escalation & Further Access
-- Confirm current identity, token and Integrity Level
-- Reassess accessible local credential material
-- Review Credential Manager and DPAPI context
-- Identify authorized remote management opportunities
-- Link domain credential and AD attack paths to Active Directory
-- Link network pivoting to Internal Network
+### E. Further Access
+- Post-escalation identity, token and Integrity Level confirmation
+- Local credential reuse checks
+- Remote management access
+- Access to other authorized hosts
+- Domain credential and AD attack paths (link to Active Directory)
+- Network pivoting and multi-subnet access (link to Internal Network)
 
-## 5. Methodology overview belongs on the homepage, not as a textbook
+## 5. Methodology and retrieval
 
-A short host-assessment overview should explain the relationship between navigation groups:
+The five categories are retrieval entry points, not a linear workflow. Host testing is iterative: enumeration may reveal a permission issue; configuration review may expose credentials; a finding may lead directly to a local privilege-escalation technique; post-escalation access may lead to AD or Internal Network.
 
-1. Establish host context.
-2. Enumerate identity and effective permissions.
-3. Enumerate local execution surfaces.
-4. Search relevant configuration and credential material.
-5. Validate whether suspicious findings create an exploitable weakness.
-6. Follow a suitable local privilege-escalation path.
-7. After escalation, confirm the new context and reassess next access opportunities.
+Explain these relationships in relevant topic pages and concise overview/checklist content. Do not force users to read a methodology chapter before reaching a command or technique.
 
-This is a practical mental model, not a checklist that must be completed top to bottom. A finding can send the tester back to another section. Individual reference pages explain relevant context and relationships; the sidebar remains a fast retrieval aid.
+## 6. Commands and tools inside host articles
 
-## 6. Cross-platform homepage shortcuts
+Host articles may include both operating-system-native commands and external security-tool commands. Show each command where it is useful in the host-testing topic.
 
-Provide a compact index linking to platform-specific pages:
-- Identify OS/build
-- Identify current user and groups
-- Check effective privileges
-- Inspect network configuration
-- Enumerate processes and services
-- Check scheduled execution
-- Find writable paths
-- Find credentials
-- Check local privilege-escalation paths
+When an external tool command appears:
+- display the actual command in the relevant host article;
+- link the tool name to its canonical Tools page;
+- explain only the options/context needed for that task;
+- keep the broader option reference in the Tools domain.
 
-Do not create duplicate cross-platform articles.
+Do not create a separate “native commands only” layer or hide external-tool commands in the Tools section.
 
-## 7. Source use
+## 7. Cross-domain boundaries
 
-Use broad references for technical depth, not as navigation templates:
-- HackTricks Linux and Windows: discover host enumeration, permissions, services, configuration and escalation coverage.
+- Generic SMB/SSH/LDAP service testing: Services & Ports.
+- Local host inspection and local privilege escalation: Host Security.
+- Domain users/groups, Kerberos attacks, AD ACLs, delegation and AD CS: Active Directory.
+- Routes, tunnels, SOCKS, pivoting and multi-hop network access: Internal Network.
+- Tool syntax and broad option reference: Tools; relevant commands are also shown in context in topic pages.
+
+A topic may link across domains but has one canonical content location.
+
+## 8. Source use
+
+Use broad, substantive references for technical depth, not as navigation templates:
+- HackTricks Linux and Windows: practical host enumeration, permissions, configuration and escalation material.
 - The Hacker Recipes: supplement Windows/AD procedures where relevant.
-- Windows Local Privilege Escalation Cookbook: discover local Windows checks and validation paths.
-- Linux man-pages and Microsoft Learn: verify command and platform behavior.
-- PEASS-ng: discover automated checks and potential gaps, not as a taxonomy to reproduce.
+- Windows Local Privilege Escalation Cookbook: Windows local checks and validation paths.
+- Linux man-pages and Microsoft Learn: verify platform behavior and built-in command semantics.
+- PEASS-ng: discover automated checks and coverage gaps, not as a taxonomy to reproduce.
 
-Do not duplicate GTFOBins or LOLBAS.
-
-## 8. Review checklist
-
-- [ ] Does each sidebar group correspond to a recognizable tester task?
-- [ ] Can a user jump directly to a known operation without reading a methodology chapter?
-- [ ] Does the homepage explain how tasks fit together without turning the site into a course?
-- [ ] Are enumeration, weakness validation and exploitation distinguishable?
-- [ ] Are Linux and Windows differences represented accurately?
-- [ ] Are AD and Internal Network boundaries maintained?
-- [ ] Are specialist binary catalogs linked rather than recreated?
-- [ ] Does every leaf topic have independent quick-reference value?
+Do not duplicate GTFOBins or LOLBAS. Link to them when their specialist lookup is better than recreating it.
 
 ## 9. Status
 
-v5 replaces the subject-catalog style v4 with workflow-oriented retrieval. The stages are practical navigation groups, not a forced sequence. This remains a draft for review.
+v6 adopts the five-category host navigation proposed in discussion. It replaces the previous seven-stage and eight-subject drafts. The categories are retrieval entry points; methodology is explained in relevant content rather than imposed as a course sequence.
