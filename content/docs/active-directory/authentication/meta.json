@@ -1,4 +1,1 @@
-{
-  "title": "认证与凭据攻击",
-  "pages": ["kerberos", "kerberoasting", "asrep-roasting", "ntlm"]
-}
+{"title":"认证与凭据攻击","pages":["kerberos","kerberoasting"]}
