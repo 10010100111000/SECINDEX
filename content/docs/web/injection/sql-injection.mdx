@@ -1,0 +1,33 @@
+---
+title: SQL Injection
+description: SQL 注入的快速识别、验证与常见测试路径。
+---
+
+## 识别输入点
+
+优先关注会参与数据库查询的参数、请求体字段、Cookie、Header 和搜索/筛选功能。不要仅凭参数名称判断是否存在注入。
+
+## 基础验证
+
+对同一请求做小幅、可控的输入变化，观察响应差异、错误信息和时间变化。先确认输入是否影响查询，再判断数据库类型与注入上下文。
+
+## 常见测试方向
+
+- Error-based：观察数据库错误是否泄露查询信息。
+- Boolean-based：比较条件为真/假时的响应差异。
+- Time-based：使用受控延迟判断盲注条件。
+- UNION-based：在确认查询上下文后测试列数与可控输出位置。
+- Second-order：输入先被保存，在后续业务流程中触发。
+
+## 工具辅助
+
+[Burp Suite](/docs/tools/web-testing/burp-suite) 用于编辑和重放请求；[sqlmap](/docs/tools/web-testing/sqlmap) 可用于自动化验证。自动化结果仍需结合请求上下文复核。
+
+```bash
+sqlmap -r request.txt --batch
+```
+
+## 进一步阅读
+
+- [Authentication](/docs/web/authentication/login-testing)
+- [IDOR / BOLA](/docs/web/access-control/idor)
