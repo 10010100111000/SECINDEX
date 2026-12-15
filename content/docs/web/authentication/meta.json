@@ -1,4 +1,1 @@
-{
-  "title": "身份认证与会话",
-  "pages": ["login-testing", "password-reset", "session-management", "oauth"]
-}
+{"title":"身份认证与会话","pages":["login-testing"]}
