@@ -163,3 +163,17 @@ Define and validate the actual schema before bulk authoring.
 - Reorganize source material for better retrieval rather than copying its navigation structure.
 - Cite/link upstream sources and follow their licenses when adapting material.
 - Keep terminology consistent across pages.
+
+
+## 9. Execution context and content ownership
+
+Classify an article by the target and testing objective, not by the operating system where a command happens to run.
+
+- SMB enumeration remains in Services & Ports → SMB, whether the client command runs on Linux or Windows.
+- LDAP service queries remain in Services & Ports → LDAP; AD domain object enumeration belongs in Active Directory.
+- Local Windows process/user/service enumeration belongs in Host Security → Windows.
+- A PowerShell command querying a remote Windows host remains in the relevant target-topic page; execution location does not change the topic's canonical domain.
+
+Where useful, annotate individual command blocks with optional context: execution platform, execution location, target platform, target service/protocol, access requirement and operation. These are optional command-level attributes, not mandatory article sections.
+
+Do not force every article to have separate “local” and “remote” sections. Use them only when both execution modes are meaningful and the distinction helps the reader.
