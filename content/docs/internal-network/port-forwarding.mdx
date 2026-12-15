@@ -1,0 +1,36 @@
+---
+title: 端口转发与代理
+description: Local、Remote、Dynamic Forwarding 与 SOCKS 的使用场景。
+---
+
+## Local Port Forwarding
+
+将远端可访问的目标端口映射到本机监听端口。
+
+```bash
+ssh -N -L 127.0.0.1:LOCAL_PORT:TARGET:TARGET_PORT USER@PIVOT
+```
+
+## Remote Port Forwarding
+
+让远端主机监听端口，并将连接转发回本机侧服务。
+
+```bash
+ssh -N -R REMOTE_PORT:127.0.0.1:LOCAL_PORT USER@PIVOT
+```
+
+## Dynamic Port Forwarding
+
+创建本地 SOCKS 代理：
+
+```bash
+ssh -N -D 127.0.0.1:1080 USER@PIVOT
+```
+
+## 区分
+
+端口转发针对指定监听端口和目标端口；SOCKS 为支持代理的应用提供动态连接入口。具体 TCP/UDP、DNS 和链式代理能力取决于实现。
+
+## 相关工具
+
+[Proxychains](/docs/tools/pivoting/ligolo-ng) · [Ligolo-ng](/docs/internal-network/pivoting/ligolo-ng)
