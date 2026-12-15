@@ -1,0 +1,22 @@
+---
+title: 内网
+description: 从当前网络位置发现目标、判断可达性，并建立访问其他网段的网络路径。
+---
+
+## 快速入口
+
+<div className="grid gap-2 sm:grid-cols-2">
+  <a href="/docs/internal-network/discovery/network-discovery" className="rounded-lg border p-3 hover:bg-fd-accent">网络与主机发现</a>
+  <a href="/docs/internal-network/reachability" className="rounded-lg border p-3 hover:bg-fd-accent">网络可达性与边界</a>
+  <a href="/docs/internal-network/pivoting/overview" className="rounded-lg border p-3 hover:bg-fd-accent">Pivoting 与网络隧道</a>
+  <a href="/docs/internal-network/port-forwarding" className="rounded-lg border p-3 hover:bg-fd-accent">端口转发与代理</a>
+  <a href="/docs/internal-network/troubleshooting" className="rounded-lg border p-3 hover:bg-fd-accent">流量路径验证与排错</a>
+</div>
+
+## 常用技术入口
+
+[SSH Tunneling](/docs/internal-network/pivoting/ssh-tunnel) · [Chisel](/docs/internal-network/pivoting/chisel) · [Ligolo-ng](/docs/internal-network/pivoting/ligolo-ng) · [SOCKS / Proxychains](/docs/internal-network/port-forwarding)
+
+## 内容边界
+
+网络发现、路由、可达性、隧道和代理属于内网。SMB/LDAP 等服务枚举进入[服务与端口](/docs/services)，域对象与域认证攻击进入 [Active Directory](/docs/active-directory)。
