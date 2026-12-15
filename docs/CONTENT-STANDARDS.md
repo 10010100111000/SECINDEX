@@ -2,7 +2,7 @@
 
 ## 1. Page purpose
 
-A page answers a concrete lookup need quickly. It is not a textbook chapter or a full vendor manual.
+A page answers a concrete penetration-testing lookup need quickly. SECINDEX is a Chinese-language, HackTricks-style technical reference with a more deliberate retrieval structure; it is not a textbook, operating-system command manual or full vendor manual.
 
 Good page units include one service (SMB, DNS, SSH), one vulnerability/technique (SQL injection, SSRF, Kerberoasting), one host-testing topic, one tool, or one focused operation with independent reuse value.
 
@@ -15,7 +15,6 @@ Templates are starting points, not mandatory identical outlines.
 ### Service page
 
 Select relevant sections only:
-
 - port/protocol facts;
 - service identification;
 - unauthenticated access checks, if relevant;
@@ -28,7 +27,6 @@ Select relevant sections only:
 ### Web vulnerability page
 
 Select relevant sections:
-
 - affected input/sink or attack surface;
 - quick detection and validation;
 - useful variants and contexts;
@@ -37,25 +35,24 @@ Select relevant sections:
 - tool-assisted checks;
 - links to payloads and adjacent topics.
 
-Explain only what is needed to use the reference correctly.
+Explain only what is needed to use the reference correctly, but do not over-compress useful technical detail.
 
-### Host technique page
+### Host testing page
 
-Use the relevant platform and test context:
+- identify the practical testing question;
+- show relevant enumeration/check commands;
+- include both native OS commands and external security-tool commands where useful;
+- keep discovery conditions, validation and exploitation together when they form one practical technique;
+- explain relevant prerequisites and platform/version caveats;
+- link external tools to their canonical Tools pages;
+- link adjacent service, AD and Internal Network topics.
 
-- when to check it;
-- commands to enumerate the condition;
-- exact condition/output that changes the next action;
-- relevant exploitation or escalation path;
-- platform/version caveats;
-- related tools and references.
-
-Avoid generic output-analysis sections where no meaningful decision follows.
+Do not write a generic paragraph saying host topics “use native commands”. Simply present relevant commands and tools in context.
 
 ### Tool page
 
 - common task commands first;
-- high-value options and syntax notes;
+- high-value parameters and syntax notes;
 - tool-specific features (e.g. Nmap NSE, Burp Repeater, NetExec protocols);
 - concise chained workflow only when commonly used;
 - version caveats and official references.
@@ -65,7 +62,7 @@ Do not include product history, exhaustive option catalogs, copied help output o
 ### Workflow/checklist page
 
 - objective and scope;
-- ordered checks;
+- ordered checks only when the task is genuinely sequential;
 - links to canonical service/technique/tool pages;
 - branch/return conditions where workflow is iterative.
 
@@ -76,6 +73,8 @@ A workflow page aggregates canonical content; it does not duplicate command bloc
 - Commands must be complete and syntactically plausible for the stated environment.
 - Use consistent placeholders such as TARGET, DOMAIN, USER, WORDLIST, LHOST and LPORT.
 - State context (local/remote, authenticated/anonymous, Linux/Windows, TCP/UDP) when it affects execution.
+- Show native commands and external tool commands in the topic where they are relevant.
+- Link external tool names to their canonical Tools pages, but keep the executable command visible in context.
 - Separate alternatives when they differ materially.
 - Do not use editorial placeholders such as [insert command here].
 - Do not invent flags. Verify syntax against authoritative documentation.
@@ -155,9 +154,12 @@ verification:
 
 Define and validate the actual schema before bulk authoring.
 
-## 8. Language
+## 8. Language and source depth
 
 - Chinese is the primary explanatory language.
 - Preserve standard English names for protocols, tools, flags, Windows objects and security concepts.
 - Do not translate tool names, command names, protocol identifiers or standard acronyms.
+- Preserve useful technical detail from strong references; do not turn substantive procedures into shallow summaries.
+- Reorganize source material for better retrieval rather than copying its navigation structure.
+- Cite/link upstream sources and follow their licenses when adapting material.
 - Keep terminology consistent across pages.
