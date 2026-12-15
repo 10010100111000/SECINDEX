@@ -114,3 +114,16 @@ See [Host Taxonomy](../taxonomy/hosts.md), [Host Priorities](../taxonomy/host-pr
 - [ ] Validate with representative lookup tasks before implementing custom filters.
 
 See [UX & Retrieval Model](UX-AND-RETRIEVAL-MODEL.md).
+
+
+## Active Directory taxonomy review update (2026-12-15)
+
+- [x] Inspect HackTricks Active Directory Methodology and adjacent NTLM/lateral-movement/credential sections.
+- [x] Inspect InternalAllTheThings AD Markdown topic tree.
+- [x] Inspect The Hacker Recipes AD source tree.
+- [x] Reorganize AD navigation around retrieval tasks rather than copying upstream folders.
+- [x] Clarify ownership boundaries with Services & Ports, Host Security and Internal Network.
+- [x] Add AD content priorities and first page candidates.
+- [ ] Review cross-cutting topic ownership and approve first AD page batch.
+
+See [AD Taxonomy](../taxonomy/active-directory.md), [AD Priorities](../taxonomy/ad-priorities.md), [AD Page Plan](../taxonomy/ad-page-plan.md) and [Upstream Structure Review](UPSTREAM-STRUCTURE-REVIEW.md).
