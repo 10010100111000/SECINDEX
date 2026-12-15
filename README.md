@@ -55,6 +55,8 @@ The detailed reference model is documented in [UX & Retrieval Model](docs/UX-AND
 The repository currently contains the information-architecture and content-planning baseline. It is not yet the finished website, and listed topics are not claims of completed or technically verified content.
 
 - [Information Architecture](docs/INFORMATION-ARCHITECTURE.md)
+- [UX & Retrieval Model](docs/UX-AND-RETRIEVAL-MODEL.md)
+- [Cross-Domain Boundaries](docs/CROSS-DOMAIN-BOUNDARIES.md)
 - [Source Mapping](docs/SOURCE-MAPPING.md)
 - [Public Cheatsheet Catalog](docs/PUBLIC-CHEATSHEET-CATALOG.md)
 - [Content Standards](docs/CONTENT-STANDARDS.md)
