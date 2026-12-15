@@ -1,4 +1,1 @@
-{
-  "title": "Linux",
-  "pages": ["enumeration", "permissions", "credentials", "privilege-escalation"]
-}
+{"title":"Linux","pages":["enumeration","permissions","credentials","privilege-escalation"]}
