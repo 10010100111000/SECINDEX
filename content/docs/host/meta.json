@@ -1,6 +1,1 @@
-{
-  "title": "主机",
-  "description": "Linux 与 Windows 主机渗透测试速查",
-  "root": true,
-  "pages": ["index", "linux", "windows"]
-}
+{"title":"主机","description":"Linux 与 Windows 主机渗透测试速查","root":true,"pages":["index","linux","windows"]}
