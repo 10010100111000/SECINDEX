@@ -1,0 +1,30 @@
+---
+title: AD 用户枚举
+description: 使用 PowerShell、LDAP 与外部工具查询域用户。
+---
+
+## PowerShell / ActiveDirectory 模块
+
+```powershell
+Get-ADUser -Filter *
+Get-ADUser -Identity USER -Properties *
+Get-ADGroupMember "Domain Admins"
+```
+
+## LDAP 查询
+
+```bash
+ldapsearch -x -H ldap://DC -D "USER@DOMAIN" -W -b "DC=DOMAIN,DC=LOCAL" "(objectCategory=person)"
+```
+
+## 外部工具
+
+```bash
+nxc ldap DC -u USER -p 'PASSWORD' --users
+```
+
+[NetExec](/docs/tools/services/netexec) 和 [Impacket](/docs/tools/active-directory/impacket) 的完整命令参考位于工具目录。
+
+## 注意
+
+域对象查询属于 Active Directory，即使命令从 Linux 攻击机执行。通用 LDAP 服务发现与 Bind 测试仍属于 [LDAP 服务专题](/docs/services/directory-auth/ldap)。
