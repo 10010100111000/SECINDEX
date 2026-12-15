@@ -1,0 +1,6 @@
+{
+  "title": "Web",
+  "description": "Web 应用与 API 渗透测试速查",
+  "root": true,
+  "pages": ["index", "authentication", "access-control", "injection", "server-side", "client-side"]
+}
