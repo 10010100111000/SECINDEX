@@ -1,0 +1,132 @@
+# Upstream Structure Review
+
+Research date: 2026-12-15
+
+This is a first-pass review of upstream navigation/content structures. It records observed organization and how SECINDEX should adapt it. It is not a technical verification of every topic or command.
+
+## 1. HackTricks
+
+Repository: https://github.com/HackTricks-wiki/hacktricks
+
+The current repository tree contains broad top-level areas including:
+
+- generic methodologies and resources;
+- Linux hardening and privilege escalation;
+- Windows hardening and privilege escalation;
+- network services and pentesting methodology;
+- binary exploitation;
+- crypto;
+- desktop application security;
+- macOS;
+- hardware/physical access;
+- industrial control systems;
+- blockchain and other specialist areas.
+
+The Linux tree itself separates system information, network information, user information, software information, processes/cron/systemd/DBus, interesting file permissions and post-exploitation. This is useful evidence that a platform area can be organized by host-assessment tasks rather than one flat “Linux commands” list.
+
+**SECINDEX adaptation**
+
+- Use HackTricks as a coverage-discovery map, not as the left sidebar to reproduce.
+- Keep service topics in Services & Ports; keep local OS checks in Host Security.
+- Split broad HackTricks pages into smaller SECINDEX pages only when the lookup task is independently useful.
+- Avoid inheriting HackTricks' very broad scope where it exceeds the current SECINDEX project.
+
+## 2. PortSwigger Web Security Academy
+
+Official topic index: https://portswigger.net/web-security/all-topics
+
+The live topic index groups topics into Server-side, Client-side and Advanced topics. The current listing includes (among others):
+
+- Server-side: SQL injection, authentication, path traversal, command injection, business logic, information disclosure, access control, file upload, race conditions, SSRF, XXE, NoSQL injection, API testing and web cache deception.
+- Client-side: XSS, CSRF, CORS, clickjacking, DOM-based vulnerabilities and WebSockets.
+- Advanced: insecure deserialization, MCP server vulnerabilities, Web LLM attacks, GraphQL API vulnerabilities, SSTI, web cache poisoning, HTTP Host header attacks, request smuggling, OAuth, JWT, prototype pollution and essential skills.
+
+**SECINDEX adaptation**
+
+- Keep the broad testing areas visible (recon/attack surface, authentication, authorization, injection, file/server-side handling, client-side, business logic, APIs, configuration).
+- Maintain a direct vulnerability-name index on the Web homepage for experienced users.
+- Do not force PortSwigger's learning sequence to become the only SECINDEX navigation.
+- Revisit the live topic index periodically; the Academy adds and reorganizes topics.
+
+## 3. OWASP Web Security Testing Guide
+
+Official guide: https://owasp.org/www-project-web-security-testing-guide/
+
+The WSTG v4.2 active-testing taxonomy explicitly separates Information Gathering, Configuration and Deployment Management, Identity Management, Authentication, Authorization, Session Management, Input Validation, Error Handling, Cryptography, Business Logic, Client-side and API Testing.
+
+**SECINDEX adaptation**
+
+- Use WSTG as a completeness checklist for test areas.
+- Do not collapse identity management, authentication, authorization and session management into one vague category.
+- Use concise Chinese navigation labels, while retaining the standard English terminology in article titles/metadata where useful.
+- Treat WSTG as a testing methodology reference, not a page-template mandate.
+
+## 4. PayloadsAllTheThings
+
+Repository: https://github.com/swisskyrepo/PayloadsAllTheThings
+
+The repository is organized as topic directories (e.g. SQL Injection, Command Injection, SSRF, SSTI, File Inclusion, Directory Traversal, Authentication/Account Takeover, GraphQL, OAuth, Race Condition, deserialization, file upload and many others), with subdirectories for files, intruder lists and images in some topics.
+
+**SECINDEX adaptation**
+
+- Use it to discover payload families and edge cases under a canonical vulnerability page.
+- Do not copy its directory tree into the top-level navigation.
+- Do not assume every payload belongs in a global payload catalog; many payloads are more useful in the relevant vulnerability article.
+- The separate Payloads domain remains unplanned until its purpose and boundaries are agreed.
+
+## 5. GTFOBins
+
+Repository: https://github.com/GTFOBins/GTFOBins.github.io
+
+The project uses a dedicated data collection for binary entries rather than treating each binary as a long free-form article. Its key product pattern is an executable index with function/context-oriented lookup.
+
+**SECINDEX adaptation**
+
+- For tool/binary indexes, allow one named item to be linked from multiple functional contexts.
+- Do not duplicate the canonical page when a binary/tool serves multiple purposes.
+- Consider capability facets only where they materially improve lookup; do not turn every tool homepage into a metadata table.
+
+## 6. LOLBAS
+
+Repository: https://github.com/LOLBAS-Project/LOLBAS
+
+The repository separates Windows binary, script, library and related item families in structured data directories.
+
+**SECINDEX adaptation**
+
+- Keep Windows native binaries and their documented behaviors discoverable from Host Security.
+- Link them to relevant host-testing and AD topics without duplicating their canonical records.
+- Preserve item type and behavior metadata where useful.
+
+## 7. Fumadocs implementation facts checked
+
+Current official documentation:
+
+- Quick Start: https://www.fumadocs.dev/docs/next
+- Next.js MDX: https://www.fumadocs.dev/docs/mdx/next
+- Docs Layout: https://www.fumadocs.dev/docs/ui/layouts/docs
+- Docs Page: https://www.fumadocs.dev/docs/ui/layouts/page
+
+The current Quick Start documents `npm create fumadocs-app` and a minimum Node.js 22 requirement. The current manual-install guide lists Next.js 16 and Tailwind CSS 4 prerequisites. The Next.js MDX guide shows `fumadocs-mdx`, `fumadocs-core`, `@types/mdx`, `createMDX()`, `defineDocs()` and the Fumadocs source loader.
+
+Docs Layout receives a Page Tree and renders the sidebar from it. Docs Page provides the page container, title/description, body typography, TOC and footer.
+
+**SECINDEX implementation decision**
+
+- Use the official Fumadocs app generator or current official starter, rather than manually recreating Docs Layout.
+- Keep the Fumadocs Page Tree as the source of left navigation.
+- Use actual MDX headings for the right TOC.
+- Create custom domain homepages and dense index components inside the Fumadocs layout/design system.
+- Before scaffolding, confirm current package versions and the generator's output; do not hardcode versions from old examples.
+
+## 8. Research limitations and next checks
+
+This is an initial structural review, not a complete audit. Before finalizing each taxonomy:
+
+1. inspect the relevant live upstream topic lists/tree paths in more detail;
+2. compare against the current SECINDEX domain boundary;
+3. identify missing high-value topics and duplicate/ambiguous placements;
+4. record the canonical destination and cross-links;
+5. verify technical commands against official tool/vendor documentation separately.
+
+Upstream taxonomy can guide coverage, but SECINDEX's own quick-lookup goals determine the final navigation.
