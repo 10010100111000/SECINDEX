@@ -1,6 +1,1 @@
-{
-  "title": "Active Directory",
-  "description": "域环境枚举、认证、权限与攻击路径",
-  "root": true,
-  "pages": ["index", "discovery", "directory-enumeration", "authentication", "permissions", "domain-services", "trusts", "lateral-movement"]
-}
+{"title":"Active Directory","description":"域环境枚举、认证、权限与攻击路径","root":true,"pages":["index","directory-enumeration","authentication","permissions"]}
