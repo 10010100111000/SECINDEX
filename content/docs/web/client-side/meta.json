@@ -1,4 +1,1 @@
-{
-  "title": "客户端安全",
-  "pages": ["xss", "csrf", "cors"]
-}
+{"title":"客户端安全","pages":["xss"]}
