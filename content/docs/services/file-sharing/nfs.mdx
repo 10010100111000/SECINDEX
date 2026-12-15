@@ -1,0 +1,52 @@
+---
+title: NFS
+description: NFS 服务发现、导出目录枚举与挂载权限检查。
+aliases: [Network File System]
+ports:
+  - number: 2049
+    transport: tcp
+    status: default
+  - number: 2049
+    transport: udp
+    status: default
+  - number: 111
+    transport: tcp
+    status: common-alternate
+    label: RPCBind
+  - number: 111
+    transport: udp
+    status: common-alternate
+    label: RPCBind
+family: file-sharing
+priority: core
+---
+
+## 服务识别
+
+~~~bash
+nmap -p111,2049 -sV TARGET
+rpcinfo -p TARGET
+~~~
+
+## 枚举导出目录
+
+~~~bash
+showmount -e TARGET
+~~~
+
+NFSv4 环境不一定通过 showmount 暴露导出列表；需要结合 RPC 服务和实际版本判断。
+
+## 挂载导出目录
+
+~~~bash
+sudo mkdir -p /mnt/nfs
+sudo mount -t nfs TARGET:/EXPORT /mnt/nfs
+~~~
+
+## 检查访问权限
+
+挂载成功后，检查文件属主、UID/GID 映射、读写权限及 root_squash 等导出选项。不要仅凭可挂载就认定可以读取或写入所有文件。
+
+## 相关工具
+
+[Nmap](/docs/tools/scanning/nmap) · [RPCBind](/docs/services/directory-auth/rpcbind)
