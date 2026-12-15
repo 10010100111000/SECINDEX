@@ -82,3 +82,8 @@ Use explicit statuses in metadata or review notes:
 - version-sensitive: behavior depends on tool, OS or service version; record the relevant version.
 
 Never label a command tested if it was only copied from a reference.
+
+
+## Broader public cheatsheet catalog
+
+See [PUBLIC-CHEATSHEET-CATALOG.md](PUBLIC-CHEATSHEET-CATALOG.md) for a wider research inventory, including GitHub-only references, specialist projects, source-quality tiers and reuse rules. In particular, SECINDEX should link to excellent dedicated references such as GTFOBins and LOLBAS rather than recreate them.
