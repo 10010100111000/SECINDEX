@@ -1,0 +1,32 @@
+---
+title: Kerberoasting
+description: SPN 服务账户发现、TGS 请求与离线密码审计。
+---
+
+## 识别 SPN 服务账户
+
+Kerberoasting 针对注册了 SPN 的域账户。先确认目标域、可用凭据和查询权限，再定位相关账户。
+
+## 从 Windows 查询
+
+```powershell
+setspn -Q */*
+```
+
+## 从 Linux 查询
+
+```bash
+GetUserSPNs.py DOMAIN/USER:PASSWORD -dc-ip DC_IP -request
+```
+
+[Impacket](/docs/tools/active-directory/impacket) 提供相关脚本；完整参数见工具专题。
+
+## 分析结果
+
+请求到的服务票据可以离线进行密码强度审计。是否能够获得可破解结果取决于账户密码强度、加密类型和环境配置。
+
+## 注意事项
+
+- 普通域用户通常可以请求部分服务票据，但具体可见范围取决于目录权限和配置。
+- 不要把拥有 SPN 的账户一概视为高权限账户。
+- 密码破解成功与否不等于账户具有特定权限；需要继续核实组成员关系和有效访问。
