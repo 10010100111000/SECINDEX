@@ -1,12 +1,12 @@
 import { loader } from 'fumadocs-core/source';
 import { defineDocs } from 'fumadocs-mdx/macro';
-import { frontmatterSchema } from 'fumadocs-mdx/config';
+import { pageSchema } from 'fumadocs-core/source/schema';
 import { z } from 'zod';
 
 const docs = defineDocs({
   dir: 'content/docs',
   docs: {
-    schema: frontmatterSchema.extend({
+    schema: pageSchema.extend({
       aliases: z.array(z.string()).default([]),
       ports: z.array(z.object({
         number: z.number().int().min(1).max(65535),
