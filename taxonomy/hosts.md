@@ -13,6 +13,8 @@ Host Security covers Linux and Windows host testing after local access (shell, c
 
 ## 2. Homepage and primary navigation
 
+Host network information here means the current host's own interfaces, addresses, routes, DNS settings and listening sockets. Broader subnet discovery, topology mapping, reachability and segmentation assessment belong in Internal Network.
+
 Use the same five retrieval categories for Linux and Windows. The five categories describe common tasks a tester needs to look up; they are not lessons and do not prescribe a mandatory order.
 
 1. **Host Enumeration**
