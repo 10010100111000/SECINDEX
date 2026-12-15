@@ -1,6 +1,16 @@
 ---
 title: RDP
 description: Remote Desktop Protocol 服务识别与配置检查。
+aliases: [Remote Desktop Protocol, MS-RDP]
+ports:
+  - number: 3389
+    transport: tcp
+    status: default
+  - number: 3389
+    transport: udp
+    status: default
+family: remote-access
+priority: core
 ---
 
 ## 服务识别
