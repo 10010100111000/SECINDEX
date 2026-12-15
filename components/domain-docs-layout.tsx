@@ -20,7 +20,7 @@ const domains = [
 function getDomainTree(tree: PageTree.Root, key: string): PageTree.Root {
   const folder = tree.children.find(
     (node): node is PageTree.Folder =>
-      node.type === 'folder' && node.$ref?.folder.endsWith(`/${key}`),
+      node.type === 'folder' && Boolean(node.$ref?.folder.endsWith(`/${key}`)),
   );
 
   if (!folder) {
