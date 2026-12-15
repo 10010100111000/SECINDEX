@@ -140,3 +140,20 @@ See [AD Taxonomy](../taxonomy/active-directory.md), [AD Priorities](../taxonomy/
 - [ ] Review cross-domain examples and approve the first Internal Network page batch.
 
 See [Internal Network Taxonomy](../taxonomy/internal-network.md), [Priorities](../taxonomy/internal-network-priorities.md), [Page Plan](../taxonomy/internal-network-page-plan.md) and [Upstream Structure Review](UPSTREAM-STRUCTURE-REVIEW.md).
+
+
+## Cross-domain navigation review update (2026-12-15)
+
+- [x] Reconcile canonical ownership across Services & Ports, Web, Host, AD and Internal Network.
+- [x] Clarify SMB/LDAP/Kerberos service topics versus AD-specific directory/authentication attacks.
+- [x] Clarify local host enumeration versus AD domain enumeration.
+- [x] Clarify network discovery versus service enumeration.
+- [x] Clarify pivoting/tunneling versus AD lateral movement.
+- [x] Refine Tools homepage: direct tool-name index first, task discovery second.
+- [x] Consolidate current architecture in INFORMATION-ARCHITECTURE.md.
+- [x] Record enforceable rules in CROSS-DOMAIN-BOUNDARIES.md.
+- [ ] Validate representative lookup tasks against the current taxonomy files.
+- [ ] Resolve any remaining contradictions and approve the navigation baseline.
+- [ ] Build the Fumadocs desktop prototype after the lookup test passes.
+
+See [Information Architecture](INFORMATION-ARCHITECTURE.md), [Cross-Domain Boundaries](CROSS-DOMAIN-BOUNDARIES.md) and [Tools Taxonomy](../taxonomy/tools.md).
