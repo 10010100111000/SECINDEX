@@ -1,121 +1,104 @@
 # Initial Host Security Page Plan
 
-Status: proposed first batch. Page candidates follow the methodology stages in hosts.md. They are not authored or technically verified yet.
+Status: proposed first batch, aligned with the five-category navigation in hosts.md. These pages are candidates, not authored or technically verified content.
 
 ## Linux
 
-### 1. Host Discovery & Situational Awareness
-- Linux Host and Distribution Identification
-- Linux Kernel and Architecture
+### 1. Host Enumeration
+- Linux System and Distribution Information
 - Linux Network Configuration
-- Linux Listening Services
-- Installed Software and Runtime
+- Linux Users and Groups
+- Linux Processes and Services
+- Installed Software and Versions
+- Cron and systemd Timers
 
-### 2. Identity & Privilege Assessment
-- Current User, UID and Groups
-- Effective Identity (UID/EUID)
-- Sudo Permission Checks
-- SUID / SGID Context
+### 2. Permissions & Security Configuration
+- UID / EUID and Group Enumeration
+- Sudo Permissions
+- File and Directory Permissions
+- SUID / SGID
 - Linux Capabilities
-- File and Directory Access
+- ACLs
+- Service and Scheduled-task Permissions
 
-### 3. Local Attack-Surface Enumeration
-- Process Enumeration
-- Service and systemd Enumeration
-- Cron and systemd Timer Enumeration
-- Local Sockets and D-Bus
-- Local Application Services
-
-### 4. Configuration & Sensitive-Data Review
-- Writable Paths and Files
-- Service and Application Configuration
-- Shell History and Startup Files
+### 3. Sensitive Information & Credentials
+- Interesting Files and Configuration
+- Shell History and Environment
 - SSH Keys and Agent Context
-- Application and Database Secrets
+- Application and Database Credentials
+- Password, Hash and Token Artifacts
 
-### 5. Weakness Identification & Validation
-- Unsafe File and Directory Permissions
-- Writable Service Paths
-- Scheduled Task Misconfiguration
-- Sudo / SUID / Capability Weaknesses
-- Kernel and Package Vulnerability Assessment
-- Local Security Controls and Restrictions
-
-### 6. Local Privilege Escalation
+### 4. Local Privilege Escalation
 - Linux Local Privilege Escalation Checklist
-- Common Configuration-based Escalation Paths
-- Kernel and Vulnerable Software Paths
+- Sudo-based Paths
+- SUID / SGID and Capability Paths
+- Service and Scheduled-task Paths
+- Kernel and Vulnerable Package Paths
 
-### 7. Post-escalation & Credential Access
-- Confirm Effective Identity
-- Credential and Key Access Checks
-- Further Access Opportunities
+### 5. Further Access
+- Credential Reuse Checks
+- SSH and Remote Service Access
+- Application/Database Access
+- Post-escalation Checks
 
 ## Windows
 
-### 1. Host Discovery & Situational Awareness
+### 1. Host Enumeration
 - Windows Edition, Build and Patch Information
 - Windows Network Configuration
-- Windows Listening Services
+- Windows Users and Groups
+- Windows Processes and Services
 - Installed Software
-
-### 2. Identity & Privilege Assessment
-- Current User, SID and Groups
-- Access Token Inspection
-- Integrity Levels and Privileges
-- File, Registry and Service Access Rights
-
-### 3. Local Attack-Surface Enumeration
-- Process Enumeration
-- Windows Service Enumeration
 - Scheduled Tasks and Startup Locations
-- Named Pipes and Local IPC
-- WMI and Local Management Interfaces
 
-### 4. Configuration & Sensitive-Data Review
-- Writable Paths and Files
-- Service and Application Configuration
-- Registry Configuration and Permissions
-- Unattended Installation Artifacts
-- Credential Manager and DPAPI
+### 2. Permissions & Security Configuration
+- Windows SID and Group Enumeration
+- Access Tokens, Integrity Levels and Privileges
+- File and Directory ACLs
+- Registry Permissions
+- Service Permissions
+- Scheduled Task Permissions
+- UAC and Application Control
 
-### 5. Weakness Identification & Validation
-- Weak Service Permissions
-- Scheduled Task Permission Weaknesses
-- File and Registry ACL Weaknesses
-- Token and Impersonation Conditions
-- DLL / COM Loading Conditions
-- Patch and Driver Assessment
+### 3. Sensitive Information & Credentials
+- Interesting Files and Configuration
+- Registry and Unattended Installation Secrets
+- PowerShell History and Command Artifacts
+- Credential Manager
+- DPAPI and Authentication Artifacts
+- Application and Service Credentials
 
-### 6. Local Privilege Escalation
+### 4. Local Privilege Escalation
 - Windows Local Privilege Escalation Checklist
-- Service-based Escalation Paths
+- Service-based Paths
+- Scheduled Task Paths
 - Token and Impersonation Paths
-- Application and Configuration-based Paths
-- Kernel / Driver / Software Paths
+- File/Registry and DLL/COM Paths
+- Kernel, Driver and Software Paths
 
-### 7. Post-escalation & Credential Access
-- Confirm Identity, Token and Integrity Level
-- Local Credential Access Checks
-- Further Authorized Access Opportunities
+### 5. Further Access
+- Credential Reuse Checks
+- Remote Management Access
+- Post-escalation Checks
+- Links to Active Directory and Internal Network
 
-## Authoring rules
+## Page authoring rules
 
-- Use the phase order above as navigation grouping, not as a claim that every host requires every check.
-- Keep Linux and Windows command semantics separate.
-- Do not create separate pages for every command or exploit name.
-- Link to canonical tool pages for PEASS-ng and other enumeration tools.
-- Do not recreate GTFOBins or LOLBAS databases.
-- AD and internal network topics link to their own domains.
-- A page is created only when it answers an independently useful lookup question.
+- Keep Linux and Windows commands and semantics separate.
+- Include native commands and external-tool commands where useful in each topic.
+- Link external tool names to canonical Tools pages while keeping commands visible in context.
+- Keep discovery, validation and exploitation together when they form one practical lookup path.
+- Do not create a page for every command, binary or exploit.
+- Do not recreate GTFOBins or LOLBAS.
+- Every page needs a clear lookup purpose and useful technical content.
 
 ## Acceptance checklist
 
-- [ ] Clear lookup purpose.
-- [ ] Stage placement is justified.
-- [ ] Platform and version assumptions are stated.
-- [ ] Enumeration is distinguished from validation and exploitation.
+- [ ] The page belongs to one of the five retrieval categories.
+- [ ] It answers a concrete penetration-testing lookup question.
+- [ ] Platform/version assumptions are clear.
 - [ ] Commands are checked against authoritative references.
-- [ ] Cross-domain links point to canonical pages.
-- [ ] Right TOC headings name concrete operations.
+- [ ] External tools link to their canonical Tools pages.
+- [ ] Related AD, service and Internal Network topics are linked.
+- [ ] Right TOC headings name actual operations or techniques.
 - [ ] Verification status is accurate.
