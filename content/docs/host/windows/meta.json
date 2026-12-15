@@ -1,0 +1,4 @@
+{
+  "title": "Windows",
+  "pages": ["enumeration", "permissions", "credentials", "privilege-escalation"]
+}
