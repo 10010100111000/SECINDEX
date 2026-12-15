@@ -1,0 +1,27 @@
+---
+title: IDOR / BOLA
+description: 对象级授权缺陷与跨用户访问测试。
+---
+
+## 识别对象引用
+
+关注 URL 路径、查询参数、JSON 字段、Header 和 GraphQL 参数中的对象标识符。
+
+## 比较不同身份
+
+使用两个有明确权限差异的测试账户，比较同一对象在不同身份下的读取、修改、删除和操作结果。
+
+## 检查对象与功能边界
+
+- 更换对象 ID 是否能访问其他用户的数据？
+- 只读权限是否能执行修改操作？
+- 列表接口与详情接口是否使用一致的授权规则？
+- 批量操作是否逐对象校验权限？
+
+## 验证原则
+
+区分对象不可见、对象不存在和授权拒绝。只记录授权范围内的测试数据。
+
+## 关联专题
+
+[Authentication](/docs/web/authentication/login-testing) · [Burp Suite](/docs/tools/web-testing/burp-suite)
