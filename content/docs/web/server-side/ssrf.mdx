@@ -1,0 +1,25 @@
+---
+title: Server-Side Request Forgery (SSRF)
+description: 服务端代发请求功能的识别与验证。
+---
+
+## 寻找 URL 输入点
+
+常见位置包括 URL 导入、Webhook、图片抓取、PDF 转换、预览和外部资源加载。
+
+## 验证服务端请求行为
+
+使用授权的受控回调地址验证请求是否由服务器发起，并观察 DNS、HTTP 和重定向行为。
+
+## 检查 URL 解析与限制
+
+- Scheme 与协议限制
+- 主机名解析与 DNS 变化
+- IP 表示形式与 IPv4/IPv6
+- 重定向处理
+- 允许列表与拒绝列表
+- 出站网络访问范围
+
+## 关联专题
+
+[网络可达性](/docs/internal-network/discovery/network-discovery) · [HTTP](/docs/services/web-protocols/http)
