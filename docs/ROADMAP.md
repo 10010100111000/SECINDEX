@@ -127,3 +127,16 @@ See [UX & Retrieval Model](UX-AND-RETRIEVAL-MODEL.md).
 - [ ] Review cross-cutting topic ownership and approve first AD page batch.
 
 See [AD Taxonomy](../taxonomy/active-directory.md), [AD Priorities](../taxonomy/ad-priorities.md), [AD Page Plan](../taxonomy/ad-page-plan.md) and [Upstream Structure Review](UPSTREAM-STRUCTURE-REVIEW.md).
+
+
+## Internal Network taxonomy review update (2026-12-15)
+
+- [x] Inspect HackTricks tunneling/port-forwarding and service/lateral-movement boundaries.
+- [x] Inspect InternalAllTheThings network discovery and pivoting notes.
+- [x] Inspect The Hacker Recipes port-forwarding and SOCKS proxy topics.
+- [x] Separate network discovery, reachability/segmentation, pivoting/tunneling, port forwarding/proxies and traffic-path troubleshooting.
+- [x] Clarify boundaries with Services & Ports, Active Directory and Host Security.
+- [x] Add Internal Network priorities and initial page candidates.
+- [ ] Review cross-domain examples and approve the first Internal Network page batch.
+
+See [Internal Network Taxonomy](../taxonomy/internal-network.md), [Priorities](../taxonomy/internal-network-priorities.md), [Page Plan](../taxonomy/internal-network-page-plan.md) and [Upstream Structure Review](UPSTREAM-STRUCTURE-REVIEW.md).
