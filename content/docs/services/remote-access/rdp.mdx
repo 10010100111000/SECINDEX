@@ -1,0 +1,24 @@
+---
+title: RDP
+description: Remote Desktop Protocol 服务识别与配置检查。
+---
+
+## 服务识别
+
+常见端口 TCP/3389，部分环境也使用 UDP/3389。
+
+```bash
+nmap -p3389 -sV --script rdp-enum-encryption,rdp-ntlm-info TARGET
+```
+
+## 连接与认证
+
+```bash
+xfreerdp /v:TARGET /u:USER
+```
+
+根据授权范围验证认证策略、网络级别认证（NLA）和账户访问要求。
+
+## 相关工具
+
+[Nmap](/docs/tools/scanning/nmap)
