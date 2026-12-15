@@ -1,4 +1,1 @@
-{
-  "title": "服务端攻击面",
-  "pages": ["ssrf", "file-upload", "path-traversal"]
-}
+{"title":"服务端攻击面","pages":["ssrf"]}
