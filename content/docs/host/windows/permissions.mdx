@@ -1,0 +1,35 @@
+---
+title: Windows 权限与安全配置
+description: 用户组、Access Token、Integrity Level、Privileges 与 ACL。
+---
+
+## 当前身份与 Token
+
+```powershell
+whoami
+whoami /groups
+whoami /priv
+whoami /all
+```
+
+## 本地组成员
+
+```powershell
+Get-LocalGroupMember Administrators
+```
+
+## 文件 ACL
+
+```powershell
+icacls C:\\Path\\To\\File
+Get-Acl C:\\Path\\To\\File | Format-List
+```
+
+## 服务权限
+
+```powershell
+Get-CimInstance Win32_Service | Select-Object Name,StartName,State,PathName
+sc.exe qc SERVICE
+```
+
+域对象权限、域组关系和委派配置属于 [Active Directory](/docs/active-directory)。
