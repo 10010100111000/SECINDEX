@@ -4,35 +4,12 @@ import Link from 'next/link';
 import { useMemo, useState } from 'react';
 
 const tools = [
-  ['Amass', '/docs/tools/recon/amass'],
-  ['Arjun', '/docs/tools/web-discovery/arjun'],
-  ['BBOT', '/docs/tools/recon/bbot'],
   ['BloodHound', '/docs/tools/active-directory/bloodhound'],
   ['Burp Suite', '/docs/tools/web-testing/burp-suite'],
-  ['Caido', '/docs/tools/web-testing/caido'],
-  ['Certipy', '/docs/tools/active-directory/certipy'],
-  ['Chisel', '/docs/tools/pivoting/chisel'],
-  ['enum4linux-ng', '/docs/tools/services/enum4linux-ng'],
-  ['ffuf', '/docs/tools/web-discovery/ffuf'],
-  ['Feroxbuster', '/docs/tools/web-discovery/feroxbuster'],
-  ['Gobuster', '/docs/tools/web-discovery/gobuster'],
-  ['Hashcat', '/docs/tools/passwords/hashcat'],
-  ['Impacket', '/docs/tools/services/impacket'],
-  ['John the Ripper', '/docs/tools/passwords/john'],
+  ['Impacket', '/docs/tools/active-directory/impacket'],
   ['Ligolo-ng', '/docs/tools/pivoting/ligolo-ng'],
-  ['Masscan', '/docs/tools/scanning/masscan'],
   ['NetExec', '/docs/tools/services/netexec'],
   ['Nmap', '/docs/tools/scanning/nmap'],
-  ['Nuclei', '/docs/tools/web-testing/nuclei'],
-  ['Proxychains-ng', '/docs/tools/pivoting/proxychains'],
-  ['Rubeus', '/docs/tools/active-directory/rubeus'],
-  ['RustScan', '/docs/tools/scanning/rustscan'],
-  ['Seatbelt', '/docs/tools/host/seatbelt'],
-  ['sqlmap', '/docs/tools/web-testing/sqlmap'],
-  ['Subfinder', '/docs/tools/recon/subfinder'],
-  ['tcpdump', '/docs/tools/traffic/tcpdump'],
-  ['Wireshark', '/docs/tools/traffic/wireshark'],
-  ['WinPEAS', '/docs/tools/host/winpeas'],
 ].sort((a, b) => a[0].localeCompare(b[0]));
 
 export function ToolIndex() {
