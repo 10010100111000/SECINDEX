@@ -1,6 +1,26 @@
 ---
 title: HTTP / HTTPS
 description: HTTP 服务识别、虚拟主机与应用层测试入口。
+aliases: [HTTP, HTTPS, HTTP/2, HTTP/3, QUIC]
+ports:
+  - number: 80
+    transport: tcp
+    status: default
+  - number: 443
+    transport: tcp
+    status: default
+  - number: 443
+    transport: udp
+    status: common-alternate
+    label: HTTP/3 over QUIC
+  - number: 8080
+    transport: tcp
+    status: common-alternate
+  - number: 8443
+    transport: tcp
+    status: common-alternate
+family: web-protocols
+priority: core
 ---
 
 ## 服务识别
