@@ -50,3 +50,12 @@ This is a desktop information-architecture prototype, not a complete content rel
 - Search uses the built-in Fumadocs search endpoint.
 - Some secondary topic links are placeholders until their canonical pages are authored.
 - No mobile-specific redesign, database, custom CMS or advanced metadata filter has been added.
+
+
+## Current design priority
+
+The current design priority is **Services & Ports**, not Tools. Read [AGENTS.md](AGENTS.md) and [Services & Ports Homepage Spec](docs/SERVICE-HOMEPAGE-SPEC.md) before changing the UI.
+
+The Services & Ports landing page is a full-width index page with no left sidebar and no right TOC. Its primary content is a compact searchable port / transport / service index; its secondary content is a compact browse-by-service-family index. Only after clicking a service does the user enter a Fumadocs article layout with the service-family sidebar and article TOC.
+
+Other top-level sections must not inherit this homepage design automatically. Each requires its own separately reviewed information architecture.
