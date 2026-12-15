@@ -1,0 +1,28 @@
+---
+title: Kerberos
+description: Kerberos 网络服务识别与 AD 认证专题入口。
+---
+
+## 服务识别
+
+Kerberos 常见端口为 TCP/UDP 88。密码修改服务常见端口为 TCP/UDP 464。
+
+```bash
+nmap -p88,464 -sV TARGET
+```
+
+## 服务可达性
+
+```bash
+nc -nv TARGET 88
+```
+
+Kerberos 是面向认证的协议，单纯端口连通并不能证明认证流程正常。注意客户端时间、DNS、Realm 和 KDC 配置。
+
+## AD 专题
+
+域用户票据、Kerberoasting、AS-REP Roasting、委派和 Pass-the-Ticket 属于 [Active Directory → 认证与凭据攻击](/docs/active-directory/authentication/kerberoasting)。
+
+## 相关工具
+
+[Impacket](/docs/tools/active-directory/impacket) · [Rubeus](/docs/tools/active-directory/rubeus)
