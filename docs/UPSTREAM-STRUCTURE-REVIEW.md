@@ -193,3 +193,61 @@ SECINDEX adaptation:
 - Decide Core / Extended / Specialized tiers.
 - Approve the first standalone page batch.
 - Only then build the Fumadocs Page Tree and Web homepage.
+
+
+# Active Directory Source Review Findings
+
+Research date: 2026-12-15
+
+This review inspected the current HackTricks SUMMARY section for Active Directory Methodology, the InternalAllTheThings AD Markdown tree, and The Hacker Recipes AD source tree. It compares information architecture and coverage signals; it is not a technical verification of every command or attack procedure.
+
+## HackTricks
+
+Current navigation: https://github.com/HackTricks-wiki/hacktricks/blob/master/src/SUMMARY.md
+
+The AD Methodology section includes ACL/ACE abuse, AD CS, AD DNS, ADWS, AS-REP roasting, BloodHound, constrained/unconstrained/RBCD delegation, DCSync, Kerberos authentication, Kerberoasting, LAPS, MSSQL AD abuse, LDAP signing/channel binding, Pass-the-Ticket, password spraying, privileged groups, security descriptors, SID History and Golden/Silver tickets. NTLM, lateral movement and Windows credential theft also appear as separate sibling sections in its wider Windows tree.
+
+SECINDEX adaptation:
+- Keep the substantive topic coverage.
+- Reorganize it into user lookup tasks: domain discovery, directory object enumeration, authentication/credentials, permissions/delegation/attack paths, domain services/policy, trusts, and domain access.
+- Do not force users to search across separate upstream folders for related AD work.
+- Generic SMB/LDAP/Kerberos service testing remains in Services & Ports.
+
+## InternalAllTheThings
+
+Current AD collection: https://github.com/swisskyrepo/InternalAllTheThings/tree/main/docs/active-directory
+
+The repository includes AD DS enumeration, groups, ACL/ACE, Group Policy, integrated DNS, AD CS and ESC families, AS-REP/Kerberoasting/Timeroasting, Kerberos delegation and tickets, NTLM capture/Pass-the-Hash/relay, coercion, LAPS, gMSA/dMSA, GPP, DSRM, Shadow Credentials, trusts, SID History, SCCM/MECM, PXE and related enterprise infrastructure.
+
+SECINDEX adaptation:
+- Treat it as a substantial GitHub-only technical source for Chinese topic research.
+- Preserve useful command detail and prerequisites.
+- Reorganize its material around SECINDEX retrieval tasks rather than mirroring the file tree.
+
+## The Hacker Recipes
+
+Current AD source tree: https://github.com/The-Hacker-Recipes/The-Hacker-Recipes/tree/main/docs/src/ad
+
+The source tree separates reconnaissance (including BloodHound and enum4linux), movement topics (Kerberos, NTLM, DACL, AD CS, trusts), credential dumping and persistence. Kerberos has focused groups for roasting, delegation, forged tickets, pass-the operations and principal confusion. AD CS and DACL have their own collections and supporting diagrams.
+
+SECINDEX adaptation:
+- Preserve prerequisites, relationships, operational steps and consequences together in each practical topic.
+- Use diagrams when they clarify complex relationships; create original diagrams for SECINDEX rather than copying assets without license review.
+- Do not adopt Recon / Movement / Persistence as the SECINDEX sidebar structure.
+
+## Microsoft Learn and tool documentation
+
+Use Microsoft Learn as the authority for AD DS, LDAP, Kerberos, Group Policy, AD CS, trusts and Windows administration semantics. Use official documentation for NetExec, Impacket, BloodHound, Rubeus and Certipy to verify command syntax and tool-specific behavior. Community references are topic-discovery and practical-workflow sources, not final authority for platform behavior.
+
+## AD taxonomy decisions
+
+The revised AD taxonomy separates:
+- domain/forest discovery;
+- directory object enumeration;
+- authentication and credential attacks;
+- permissions, delegation and attack paths;
+- domain services and policy (GPO, AD CS, AD-integrated DNS);
+- trusts and cross-domain access;
+- domain access and lateral movement.
+
+It explicitly distinguishes generic LDAP/Kerberos/SMB service references from AD-specific domain operations, and local Windows host checks from domain security topics.
