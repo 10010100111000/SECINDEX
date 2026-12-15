@@ -1,4 +1,1 @@
-{
-  "title": "注入",
-  "pages": ["sql-injection", "ssti", "command-injection", "xxe"]
-}
+{"title":"注入","pages":["sql-injection"]}
