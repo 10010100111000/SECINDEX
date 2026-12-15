@@ -1,271 +1,196 @@
 # SECINDEX Information Architecture
 
-Status: working baseline; review before implementation.
+Status: **cross-domain review baseline v2**. This document consolidates current domain boundaries and retrieval responsibilities before Fumadocs implementation.
 
-## 1. Product model
+## 1. Product identity
 
-SECINDEX is a task-oriented quick-reference system, not a textbook or a collection of tool manuals.
+SECINDEX is a Chinese penetration-testing quick-reference knowledge base inspired by the technical breadth of HackTricks, but with a more predictable retrieval structure.
 
-Two lookup modes must coexist:
+It is not an operating-system command manual, a tool catalog only, a sequential course, or a copy of any upstream sidebar.
 
-- Experienced users know a port, service, vulnerability, technique, binary or tool name and want to open it immediately.
-- Learners do not know the exact term and browse by testing phase, platform, protocol family or task.
-
-Every domain homepage should use its available space effectively:
-
-1. Compact title and one-line orientation.
-2. Dense direct-name index appropriate to the domain.
-3. Task/methodology/category navigation for guided discovery.
-4. Only useful cross-links.
-
-Avoid promotional hero sections, oversized cards, verbose descriptions and duplicated indexes.
+It is a task- and target-oriented reference system: a Chinese organization of substantial public technical knowledge, with fast lookup for experienced users and task/category discovery for users who do not know the exact term.
 
 ## 2. Top-level navigation
 
-| Domain | Scope |
-|---|---|
-| Services & Ports | Network-facing protocols, services, middleware, databases and service-specific testing |
-| Web Security | Web applications, APIs, browser/client-side and application-layer vulnerabilities |
-| Host Security | Local Linux and Windows enumeration, security boundaries and privilege escalation |
-| Active Directory | AD DS objects, domain authentication, permissions, policy, certificate services and domain attack paths |
-| Internal Network | Network discovery, routing, reachability, segmentation, tunneling, proxying and lateral network access |
-| Tools | Tool-name index plus task/methodology-based discovery |
-| Payloads | Reserved; taxonomy not yet designed |
-| Decision Trees | Reserved; decision model and taxonomy not yet designed |
+| Domain | Canonical scope | Typical lookup question |
+|---|---|---|
+| Services & Ports | Network-facing services, protocols and their testing | I found 445/SMB; how do I enumerate and test it? |
+| Web Security | Web applications, APIs, browser behavior and application vulnerabilities | How do I test this login, input, API or business workflow? |
+| Host Security | Local Linux/Windows host state, permissions, credentials and local privilege escalation | I have a shell; what can I inspect and how can I escalate locally? |
+| Active Directory | Domain/forest objects, authentication, authorization, policy, trusts and domain attack paths | How do I enumerate and assess this AD environment? |
+| Internal Network | Network discovery, topology, reachability, segmentation, tunnels, proxies and pivoting | How do I reach and map other network segments? |
+| Tools | External security-tool name index and command/option references | I know the tool, or need to choose one for this task. |
+| Payloads | Reserved; design later | Not yet defined |
+| Decision Trees | Reserved; design later | Not yet defined |
 
-### Why Host Security, Active Directory and Internal Network are separate
+The first five domains are penetration-testing knowledge references. Tools is a cross-domain tool reference. Payloads and Decision Trees remain deliberately unplanned.
 
-- Host Security concerns local operating-system state and local privilege boundaries.
-- Active Directory concerns directory objects, domain identity, authentication, authorization relationships and domain-level paths.
-- Internal Network concerns topology, reachability, routing, segmentation, tunnels, proxies and access between network zones.
+## 3. Core information architecture
 
-They should cross-link where appropriate, not be collapsed into a vague Systems & Internal Network bucket.
+### Domain homepage
 
-## 3. Navigation responsibilities
+Each homepage should use the available content area for:
+1. A concise domain title and one-line orientation.
+2. A direct-name index suited to the domain.
+3. Task/category navigation for users who do not know the exact term.
+4. Relevant cross-links only.
 
-| Region | Responsibility |
-|---|---|
-| Top navigation | Switch domain |
-| Left sidebar | Browse taxonomy: categories, subcategories and standalone topics |
-| Main content | Quick-reference commands, parameters, compact tables and testing paths |
-| Right TOC | Jump within the current article |
+Homepage priorities differ:
+- Services & Ports: port/service index first, service families below.
+- Web: vulnerability/technology name index first, testing domains below.
+- Host: Linux/Windows entry points and common host-testing task index.
+- AD: direct technical-name index and task discovery.
+- Internal Network: network task index and common access techniques.
+- Tools: tool-name index first; task-based tool discovery below.
+
+Avoid promotional hero sections, oversized explanatory cards, description-heavy tables and repeated copies of the same index.
 
 ### Left sidebar
 
-A third level represents a real taxonomy level, not article subsections.
+- It is a retrieval taxonomy, not a course sequence.
+- Use names that users can predict from their lookup intent.
+- Two or three levels are allowed when they represent real categories.
+- A third level is for an independent topic/category, not article subsections or commands.
+- Each topic has one canonical page; other locations link to it.
 
-Example:
+### Main article
 
-- Host Security
-  - Linux
-    - Information Gathering
-      - System Information
-      - Network Information
-      - Users and Groups
-      - Processes and Services
+The article contains practical technical material:
+- commands from native operating-system interfaces;
+- commands from external security tools;
+- protocol/client operations;
+- prerequisites and access conditions;
+- enumeration, validation and exploitation methods;
+- concise technical explanations, caveats and relationships.
 
-Opening System Information leads to one article. Commands such as uname, hostname and /etc/os-release belong in that article, not as sidebar children.
-
-Use two levels when sufficient. Do not force every branch to depth three.
+Do not split a coherent task into separate articles just because commands execute on different platforms.
 
 ### Right TOC
 
 - Generated from actual MDX headings.
-- Use specific operation names, e.g. Scan all TCP ports, Identify service versions, Enumerate NFS exports.
-- Avoid vague headings such as High-frequency commands, Common usage or generic Result interpretation.
-- Do not reproduce the left taxonomy.
-- Do not force one outline across every tool or service.
+- Headings name concrete operations or topics.
+- Avoid vague headings such as “High-frequency commands”, “Common usage” or generic “Result interpretation”.
+- The right TOC is the outline of the current article, not a duplicate of the left sidebar.
 
-## 4. Services & Ports
+## 4. Canonical content ownership
 
-### Homepage
+Classify content by **the target being tested and the testing objective**, not by the operating system on which a command happens to execute.
 
-Primary entry: compact port/service index, sorted by port where a default port is meaningful. Support TCP/UDP distinctions and search by port, service, protocol and aliases.
+| Example | Canonical domain | Boundary |
+|---|---|---|
+| SMB protocol, anonymous access, shares, SMB authentication | Services & Ports → SMB | Linux/Windows client commands stay in the SMB topic |
+| LDAP protocol, bind behavior, generic service queries | Services & Ports → LDAP | AD object queries have their own AD home |
+| AD users, groups, computers, OUs, SPNs and domain relationships | Active Directory | Includes LDAP/PowerShell queries from Windows or Linux |
+| Kerberos service identification and generic protocol facts | Services & Ports → Kerberos | AD ticket attacks and delegation belong in AD |
+| Kerberoasting, AS-REP Roasting, delegation, DCSync | Active Directory | Domain authentication/authorization behavior |
+| Local Windows users, groups, processes, services, tokens | Host Security → Windows | Local machine scope |
+| Local Linux users, groups, processes, services, Sudo/SUID | Host Security → Linux | Local machine scope |
+| Local privilege escalation | Host Security | Not AD or generic network pivoting |
+| Web routes, parameters, authentication, IDOR, injection, APIs | Web Security | Application behavior, not HTTP listener discovery |
+| Host/subnet discovery, routes, reachability, segmentation | Internal Network | Does not duplicate service enumeration |
+| Port forwarding, SOCKS, tunnels and pivot routes | Internal Network | Tool-specific syntax links to Tools |
+| AD-specific remote execution and domain lateral movement | Active Directory | Network path mechanics link to Internal Network |
+| Full Nmap/Burp/NetExec/Impacket command and option reference | Tools | Useful commands also appear in context in technical topics |
 
-Secondary entry: browse by service family.
+### Ambiguous cases
 
-A port is a clue, not proof of the service running there. Model multiple ports/protocols per service and allow non-standard ports.
+**Port scan vs service enumeration**
+- Finding live hosts and mapping reachable ports is a network discovery task; it may appear in Internal Network.
+- Once the task is identifying and testing SMB, LDAP, SSH, HTTP or another service, use Services & Ports.
+- A scan command can be cross-linked from both contexts without duplicating the service procedure.
 
-### Left taxonomy
+**AD Sites and Subnets vs network discovery**
+- AD Sites and Services objects, subnet-to-site mappings and their domain significance belong in Active Directory.
+- Discovering actual IP subnets, routes, gateways and reachable hosts belongs in Internal Network.
+- Link the two when comparing configured AD topology with observed network topology.
 
-- File Transfer & File Sharing: FTP, TFTP, SMB/CIFS, NFS, Rsync, WebDAV
-- Remote Access & Remote Management: SSH, Telnet, RDP, VNC, WinRM, legacy r-services
-- Name Resolution & Network Infrastructure: DNS, NetBIOS, LLMNR/NBT-NS, mDNS, SNMP, NTP, DHCP
-- Directory Services & Authentication: LDAP/LDAPS, Kerberos, MSRPC/RPC, RADIUS, TACACS+
-- Web Servers & Middleware: HTTP/HTTPS, IIS, Apache/Nginx, Tomcat/AJP, Jenkins, management interfaces
-- Databases & Messaging: MSSQL, MySQL/MariaDB, PostgreSQL, Oracle, MongoDB, Redis, Memcached, Elasticsearch, RabbitMQ
-- Mail: SMTP, POP3, IMAP
-- Development, Monitoring & Infrastructure: Git services, Docker API, Kubernetes API, JMX/RMI, Prometheus, Grafana, Zabbix, Consul/etcd
+**SOCKS service vs SOCKS proxying**
+- Generic SOCKS protocol/service facts and a discovered SOCKS listener can be documented in Services & Ports.
+- Creating, configuring and using a SOCKS proxy to reach internal networks belongs in Internal Network.
+- Tool-specific SOCKS options belong in Tools.
 
-This is a starting taxonomy. Do not create empty pages just to fill the tree.
+**Local service vs network service**
+- Enumerating a local process/service and its local permissions belongs in Host Security.
+- Testing a network-exposed protocol endpoint belongs in Services & Ports.
+- Link them when a local service exposes a network listener.
 
-### Service article outline
+**Lateral movement vs pivoting**
+- Credential/identity-based remote execution and AD attack paths belong in Active Directory or the relevant host/service topic.
+- Establishing network paths, routes, tunnels and proxies to reach otherwise inaccessible segments belongs in Internal Network.
 
-No universal mandatory template. Select relevant sections based on service behavior:
+## 5. Execution context metadata
 
-- Port and protocol facts
-- Service identification and fingerprinting
-- Unauthenticated/anonymous access, if applicable
-- Resource/object enumeration, if applicable
-- Authenticated enumeration and credential checks, if applicable
-- Configuration weaknesses and known vulnerability paths, if applicable
-- Exploitation or post-access paths, where relevant
-- Related tools and adjacent topics
+Execution platform is not a content taxonomy. A command can run on Linux and target Windows; PowerShell can query a remote Windows host; a tool may run on a pivot host.
 
-A service page is a concise testing reference, not a protocol textbook.
+Where it improves applicability or filtering, command blocks may record:
+- execution platform: linux / windows / macos / other;
+- execution location: attacker / target-local / pivot / admin-host;
+- target platform: linux / windows / domain / network-device / web;
+- target service or protocol: smb / ldap / winrm / http / etc.;
+- access requirement: anonymous / authenticated / local-user / administrator / domain-user / elevated;
+- operation: discovery / enumeration / validation / exploitation / access;
+- network direction: forward / reverse / not-applicable, where relevant.
 
-## 5. Web Security
+These are optional command-level fields. Do not display a metadata form for every command or force every article into Local/Remote sections. Use labels only when they help the reader choose the correct command.
 
-### Homepage
+## 6. Tools domain relationship
 
-Show a direct index of vulnerability and technology names first. Below it, provide testing-domain navigation for users who do not know the exact term.
+Tools is the canonical reference for external tools. Technical domains remain responsible for explaining how tools are used in their testing context.
 
-Keep vulnerability topics, test actions and tools as distinct content types linked by metadata.
+Example:
+- SMB article shows a NetExec command and links NetExec to Tools.
+- AD user enumeration shows PowerShell/RSAT, ldapsearch, NetExec or Impacket commands where relevant and links external tools.
+- Internal Network pivoting page shows SSH/Chisel/Ligolo-ng setup commands and links their full tool references.
+- Tools/NetExec provides the broader command syntax, protocol modules and high-value options.
 
-### Left taxonomy
+Native OS commands are not forced into Tools. They remain in the relevant technical article.
 
-- Web Reconnaissance & Attack Surface: HTTP entry checks, technology fingerprinting, directory/file discovery, subdomains/VHosts, parameter discovery, API endpoint discovery, source/configuration leaks
-- Authentication: username discovery, password policy, authentication bypass, MFA, password reset, OAuth/SSO, JWT
-- Authorization & Access Control: IDOR/BOLA, horizontal and vertical privilege violations, authorization boundary checks
-- Injection: SQLi, NoSQL injection, OS command injection, SSTI, LDAP injection, XXE, XPath injection
-- Server-side Requests & File Handling: SSRF, file upload, file read, path traversal, LFI/RFI, file inclusion and parser behavior
-- Client-side Security: XSS, CSRF, CORS, CSP, clickjacking, DOM-based vulnerabilities, WebSockets
-- Business Logic & State: race conditions, workflow bypass, price/quantity manipulation, duplicate actions, business authorization
-- APIs & Modern Web: REST, GraphQL, WebSocket, API authentication and authorization
-- Configuration & Deployment: security headers, TLS, default configuration, debug interfaces, error disclosure
+## 7. Methodology and ATT&CK
 
-Use PortSwigger Web Security Academy and OWASP WSTG as complementary references. Adapt for quick lookup rather than copying either hierarchy.
+Methodology is a cross-domain navigation facet, not the only sidebar structure:
+- articles can relate to multiple testing phases;
+- real assessments loop between discovery, enumeration, validation, exploitation and follow-on access;
+- phase indexes may link to canonical pages without duplicating them.
 
-### Content boundaries
+MITRE ATT&CK Tactic/Technique IDs may be attached when a defensible mapping exists. ATT&CK is an optional relationship and coverage layer; it does not dictate SECINDEX's page boundaries or replace task-based navigation.
 
-- Network-level HTTP service identification belongs in Services & Ports; application vulnerability testing belongs here.
-- A vulnerability topic (SQL injection), test action (parameter discovery) and tool (sqlmap) are separate entities.
-- Keep one canonical article and connect entities through links and metadata.
+## 8. Fumadocs implementation
 
-## 6. Host Security
-
-Homepage divides Linux and Windows clearly. Within each platform, organize by penetration-testing work rather than a flat list of OS concepts.
-
-### Linux
-
-- Information Gathering: system information, network information, users/groups, processes/services, installed software/runtime
-- Permissions & Access Control: file/directory permissions, sudo, SUID/SGID, capabilities, ACLs
-- Configuration & Sensitive Data: configuration files, credentials/keys, shell history/environment, writable paths/files
-- Vulnerability Discovery & Privilege Escalation: scheduled tasks/service configuration, SUID/capability abuse, kernel/software vulnerabilities, misconfigurations
-- Credentials & Further Access: credential discovery, SSH keys, credential reuse, remote access
-
-### Windows
-
-- Information Gathering: system/patch information, network information, users/groups, processes/services, installed software
-- Permissions & Security Boundaries: SID/group membership, access tokens, integrity levels, privileges, object/file ACLs
-- Configuration & Sensitive Data: service configuration, registry, scheduled tasks, credential stores, unattended configuration/autologon
-- Vulnerability Discovery & Privilege Escalation: insecure service permissions, scheduled-task permissions, UAC/security boundaries, kernel/software vulnerabilities
-- Credentials & Further Access: local credentials, credential reuse, remote management and execution
-
-Do not place domain-level AD escalation under Windows local privilege escalation.
-
-## 7. Active Directory
-
-AD is a standalone domain, not a subfolder of Windows host security.
-
-### Left taxonomy
-
-- Domain Discovery & Fundamentals: domain/forest/DC discovery, DNS and domain service location, domain/forest structure, trust relationships
-- Directory Object Enumeration: users, groups, computer accounts, OUs/containers, LDAP queries
-- Authentication Protocols: Kerberos, NTLM, LDAP authentication, Netlogon/secure channel
-- Credentials & Tickets: AS-REP roasting, Kerberoasting, ticket operations, keys and hashes
-- Permissions & Delegation: ACL, DACL/SACL, ownership, delegation, RBCD
-- Group Policy & Certificate Services: GPO, SYSVOL, AD CS, certificate templates and permissions
-- Domain Access & Lateral Movement: remote management, credential reuse, remote execution, path analysis
-
-Generic LDAP/Kerberos service identification stays in Services & Ports. AD-specific enumeration and attack scenarios live here and link to protocol references.
-
-## 8. Internal Network
-
-Focus on network reachability and movement between network zones, not duplicated AD directory content.
-
-### Left taxonomy
-
-- Network Discovery: subnets/hosts, interfaces, routes, ARP/neighbour discovery
-- Network Boundaries & Access Control: firewalls, ACLs, segmentation, egress
-- Service Reachability & Access Paths: reachability, port forwarding, proxy access
-- Tunnels & Proxies: SOCKS, SSH tunnels, Chisel, Ligolo-ng, Proxychains
-- Lateral Network Access: credential reuse, remote management protocols, multi-subnet access, jump hosts and multi-hop paths
-- Traffic Analysis: packet capture, protocol identification, filters, connection troubleshooting
-
-AD-specific lateral movement remains canonically documented in Active Directory; Internal Network covers network path and access mechanics.
-
-## 9. Tools
-
-### Homepage: two zones
-
-**A. Tool-name index for experienced users**
-
-- Dense multi-column name index.
-- Names and useful aliases only.
-- No description column, purpose tags, category badges or tool-introduction cards.
-- Click a name to open its canonical quick-reference page.
-- Search by name and aliases.
-
-**B. Browse by penetration-testing task for learners**
-
-- Information gathering and asset discovery
-- Port scanning and service identification
-- Service and application enumeration
-- Vulnerability discovery and validation
-- Exploitation and initial access
-- Host enumeration and permission checks
-- Privilege escalation and credential discovery
-- Lateral movement and internal network access
-- Traffic analysis and verification
-
-Show tool-name links in each task group. A tool can associate with multiple phases but has one canonical article.
-
-### Tool article rules
-
-Tool pages are quick references, not product manuals:
-
-- Put directly useful commands near the top.
-- Include only high-value parameters.
-- Explain command composition only when it helps users chain operations.
-- Include a small number of important workflows when the tool is commonly used in sequence.
-- Do not force generic output-interpretation sections onto every tool.
-- Use tool-specific sections (e.g. Nmap NSE, Burp Repeater/Intruder, NetExec protocol modules).
-- Right TOC labels name the operation, e.g. Scan all TCP ports, not High-frequency commands.
-
-## 10. Methodology as a cross-domain index
-
-Shared methodology index:
-
-1. Information Gathering & Asset Discovery
-2. Port Scanning & Service Identification
-3. Service & Application Enumeration
-4. Vulnerability Discovery & Validation
-5. Exploitation & Initial Access
-6. Host Enumeration & Permission Checks
-7. Privilege Escalation & Credential Discovery
-8. Lateral Movement & Internal Network Expansion
-9. Verification & Reporting
-
-These are navigation facets, not a rigid one-way sequence. Articles and tools may belong to multiple phases; real tests loop between phases.
-
-## 11. Reserved domains
-
-Payloads and Decision Trees remain intentionally unspecified. Do not create detailed taxonomies until their primary user tasks, content units and interaction model are agreed.
-
-## 12. Fumadocs implementation constraints
-
-- Use Fumadocs MDX and its content source/Page Tree.
-- Use nested Page Tree for left navigation; do not invent a parallel hard-coded sidebar taxonomy.
+- Use the official Fumadocs MDX integration and Page Tree as the source of left navigation.
 - Generate right TOC from MDX headings.
-- Build domain landing pages as custom MDX/React pages inside Fumadocs layout and design system.
-- Use frontmatter/collections for aliases, ports, protocols, platforms, phases, tools and related topics.
-- Keep one canonical article per topic; generate indexes and cross-links from metadata where practical.
-- Preserve Fumadocs typography, DocsPage/DocsBody, code blocks, tables, spacing and TOC conventions.
-- Desktop-first for the initial prototype. Mobile adaptation is out of scope until desktop IA is accepted.
-- No database planned.
+- Build domain homepages inside Fumadocs' layout and design conventions.
+- Use frontmatter/content metadata for aliases, ports, protocols, platforms, phases, tools and related topics.
+- Use a reusable MDX command component or structured command data only after representative examples demonstrate a real benefit.
+- Generate indexes and cross-links from metadata where practical.
+- Do not build a parallel navigation engine.
+- No database is planned.
+- Desktop-first prototype; defer mobile redesign until desktop IA is accepted.
 
 Official references:
 - https://www.fumadocs.dev/docs/mdx/next
 - https://www.fumadocs.dev/docs/ui/layouts/page
 - https://www.fumadocs.dev/docs/ui/layouts/docs
+
+## 9. UX validation questions
+
+Before approving the information architecture, test these lookups:
+1. I found TCP/445; where is SMB enumeration?
+2. I need AD users from Linux; where does that topic live?
+3. I have a Windows shell; where are local user/token/service checks?
+4. I need a Kerberoasting command; where is the AD topic and where is the tool reference?
+5. I need to enumerate a local Windows service and its permissions.
+6. I need to scan a reachable subnet through a pivot.
+7. I need to set up a SOCKS proxy or local port forward.
+8. I need the complete NetExec or Nmap option reference.
+9. I found a web login; where are authentication and session tests?
+10. I know a tool name but not its task category.
+
+A lookup passes when the canonical destination is predictable without knowing the internal taxonomy.
+
+## 10. Current review status
+
+The five technical domains now have working taxonomy drafts. Tools has a revised tool-first homepage and task discovery model. Remaining work:
+- approve cross-domain boundaries and remove contradictions in older planning notes;
+- validate representative lookup paths;
+- finalize command metadata only after testing real examples;
+- then build the Fumadocs desktop prototype.
