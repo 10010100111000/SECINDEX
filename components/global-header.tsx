@@ -31,7 +31,7 @@ export function GlobalHeader() {
   return (
     <header
       id="secindex-global-header"
-      className="sticky top-0 z-50 w-full border-b bg-fd-background/95 text-fd-foreground backdrop-blur"
+      className="[grid-area:header] sticky top-0 z-50 w-full border-b bg-fd-background/95 text-fd-foreground backdrop-blur"
     >
       <div className="mx-auto flex h-14 max-w-[1600px] items-center gap-8 px-5">
         <Link href="/docs/services" className="flex shrink-0 items-center gap-2 font-semibold tracking-tight">
