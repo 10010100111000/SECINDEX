@@ -1,0 +1,77 @@
+# SECINDEX Roadmap
+
+## Phase 0 — Architecture baseline
+
+- [x] Create public repository.
+- [x] Record product principles and navigation boundaries.
+- [x] Record upstream source mapping.
+- [x] Define quick-reference content standards.
+- [ ] Review taxonomy with the project owner before building the full site.
+
+## Phase 1 — Taxonomy review
+
+Review in this order:
+
+1. Services & Ports: validate service families, protocol/port aliases and page granularity.
+2. Web Security: compare taxonomy against current PortSwigger Academy topics and OWASP WSTG.
+3. Host Security: validate Linux and Windows testing stages and avoid overlap with AD.
+4. Active Directory: validate object, authentication, permission and domain-access boundaries.
+5. Internal Network: validate routing, reachability, tunneling and pivoting boundaries.
+6. Tools: create canonical tool-name inventory and multi-phase associations.
+
+Deliverable: approved navigation tree and topic inventory with explicit status: planned, outlined, source-checked or tested.
+
+## Phase 2 — Fumadocs foundation
+
+- Confirm supported Fumadocs + Next.js setup at implementation time.
+- Build using official MDX integration and Docs Layout.
+- Use Fumadocs Page Tree for the left sidebar.
+- Generate right TOC from MDX headings.
+- Build domain landing pages inside Fumadocs design system.
+- Add metadata-driven port/tool/vulnerability indexes.
+- Keep content file-based; no database.
+
+Official references:
+- https://www.fumadocs.dev/docs/mdx/next
+- https://www.fumadocs.dev/docs/ui/layouts/page
+- https://www.fumadocs.dev/docs/ui/layouts/docs
+
+## Phase 3 — Representative content
+
+Create representative pages before scaling:
+
+- Services: SMB, DNS, SSH, HTTP.
+- Web: SQL injection, authentication, access control, SSRF, file upload.
+- Host: Linux information gathering, Linux sudo/SUID, Windows token privileges, Windows service permissions.
+- Active Directory: domain discovery, LDAP enumeration, Kerberos, ACL/delegation.
+- Internal Network: route discovery, SOCKS/proxy, tunneling and port forwarding.
+- Tools: Nmap, Burp Suite, ffuf, NetExec, Impacket, BloodHound.
+
+These pages validate navigation, templates and technical quality; this list is not exhaustive.
+
+## Phase 4 — Desktop UX validation
+
+Validate with real lookup tasks:
+
+- I see TCP/445; where do I go?
+- I know the tool is Nmap; where are the commands?
+- I do not know which tool to use for VHost discovery.
+- I need to test a login flow.
+- I have a low-privilege Windows shell.
+- I found a domain controller and need to enumerate AD.
+- I need to reach a subnet through a pivot.
+
+Measure whether users reach the correct canonical page with minimal navigation. Add UI elements only when they improve a real lookup task.
+
+## Phase 5 — Expand content
+
+Expand only after representative pages and navigation are accepted. Re-check upstream references and technical versions as content grows.
+
+## Explicitly out of scope
+
+- Detailed Payload taxonomy.
+- Detailed Decision Tree taxonomy and interaction model.
+- Mobile-first redesign.
+- Database-backed CMS.
+- Copying upstream content wholesale.
+- Authoring every listed topic before the information architecture is validated.
