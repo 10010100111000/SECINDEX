@@ -52,6 +52,17 @@ export function DomainDocsLayout({
 
   const localTree = domain ? getDomainTree(tree, domain.key) : tree;
 
+  if (pathname === '/docs/services') {
+    return (
+      <div className="min-h-screen bg-fd-background text-fd-foreground">
+        <GlobalHeader />
+        <main className="mx-auto w-full max-w-[1600px] px-6 py-5 lg:px-10">
+          {children}
+        </main>
+      </div>
+    );
+  }
+
   return (
     <DocsLayout
       {...baseOptions()}
