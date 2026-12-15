@@ -157,3 +157,19 @@ See [Internal Network Taxonomy](../taxonomy/internal-network.md), [Priorities](.
 - [ ] Build the Fumadocs desktop prototype after the lookup test passes.
 
 See [Information Architecture](INFORMATION-ARCHITECTURE.md), [Cross-Domain Boundaries](CROSS-DOMAIN-BOUNDARIES.md) and [Tools Taxonomy](../taxonomy/tools.md).
+
+
+## Cross-domain audit and Tools review (2026-12-15)
+
+- [x] Revise Tools homepage: direct tool-name index first, task-based discovery second.
+- [x] Consolidate domain scopes and navigation responsibilities in INFORMATION-ARCHITECTURE.md.
+- [x] Add canonical ownership and boundary rules in CROSS-DOMAIN-BOUNDARIES.md.
+- [x] Clarify Host local network context vs Internal Network topology/reachability.
+- [x] Clarify AD Sites and Services subnet objects vs actual network discovery.
+- [x] Clarify SOCKS service/protocol reference vs SOCKS proxying/pivoting.
+- [x] Run first-pass representative navigation lookup tests.
+- [ ] Review remaining tool inventory candidates and maintenance status.
+- [ ] Approve exact top-level labels and sidebar depth.
+- [ ] Build Fumadocs desktop prototype with representative pages.
+
+See [Navigation Lookup Test](NAVIGATION-LOOKUP-TEST.md), [Cross-Domain Boundaries](CROSS-DOMAIN-BOUNDARIES.md), [Information Architecture](INFORMATION-ARCHITECTURE.md) and [Tools Taxonomy](../taxonomy/tools.md).
