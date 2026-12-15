@@ -1,6 +1,24 @@
 ---
 title: Kerberos
 description: Kerberos 网络服务识别与 AD 认证专题入口。
+aliases: [KDC, Kerberos V5, Kpasswd]
+ports:
+  - number: 88
+    transport: tcp
+    status: default
+  - number: 88
+    transport: udp
+    status: default
+  - number: 464
+    transport: tcp
+    status: default
+    label: Kerberos Password Change
+  - number: 464
+    transport: udp
+    status: default
+    label: Kerberos Password Change
+family: directory-auth
+priority: core
 ---
 
 ## 服务识别
