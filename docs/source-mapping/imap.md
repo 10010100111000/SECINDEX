@@ -159,3 +159,47 @@ CVE sources:
 ### IMAP extension command quick reference
 
 Added only the extension commands directly relevant to the reviewed checks/CVEs: ID (CVE-2026-42391), THREAD (CVE-2026-40014), URLFETCH/URLAUTH (CVE-2026-42392), and COMPRESS (CVE-2026-52687), alongside STARTTLS. Added their RFC links for syntax lookup; the page remains a penetration-testing quick reference rather than an extension-protocol tutorial.
+
+
+## Fifth round: IMAP mailbox triage and attachment retrieval
+
+### Public cheatsheet cross-check
+
+The mailbox workflow was cross-checked against:
+- https://github.com/gunyakit/command-cheatsheet/blob/main/1.Scanning/IT-Ports/143-993-imap.md
+- https://github.com/h4po0n/pentesting-methodology/blob/main/01-Enumeration/_Port-Methodology/143-IMAP.md
+- https://book.hacktricks.wiki/en/network-services-pentesting/pentesting-imap.html
+
+Added the practical MIME workflow:
+- `FETCH <n> BODYSTRUCTURE` to identify MIME part numbers and attachment metadata.
+- `FETCH <n> BODY.PEEK[<section>.MIME]` to inspect the MIME headers for a part.
+- `FETCH <n> BODY.PEEK[<section>]` to retrieve the selected part without marking the message read.
+- curl IMAP URL `SECTION` option to download one part. The URL syntax was checked against curl's official IMAP URL syntax: mailbox path, `/;MAILINDEX=n/;SECTION=part`.
+- Identify `Content-Transfer-Encoding` before decoding a downloaded part; do not blindly Base64-decode every attachment.
+
+### Command and sample cleanup
+
+- Removed invented server outputs from pre-/post-STARTTLS capability checks and LOGIN validation. These are now interactive commands with no fabricated transcript.
+- Kept the official Nmap sample output for `imap-capabilities` and `imap-ntlm-info` only.
+- Corrected curl MIME part URL syntax to `INBOX/;MAILINDEX=2/;SECTION=2` based on curl's documentation.
+- IMAP search and mail fetch remain read-only-oriented: EXAMINE and BODY.PEEK are preferred for triage.
+
+### Expanded Dovecot CVEs
+
+Added current IMAP-relevant issues from Dovecot Security Advisory 3/2026:
+- CVE-2026-40015: authenticated connections to imap-hibernate with invalid commands can crash the process.
+- CVE-2026-40017: crafted References header values cause hash collisions during IMAP THREAD and disproportionate CPU usage.
+- CVE-2026-40203: IMAP COMPRESS=DEFLATE response-size side channel (CRIME-style).
+- CVE-2026-33603: SCRAM TLS channel-binding spoofing via crafted Base64 exchange; requires on-path position.
+- CVE-2026-73208: OAuth2 multi-scope validation can be incomplete in certain remote-token configurations.
+
+The earlier six Dovecot IMAP CVEs remain. Version ranges are based on OX Dovecot Pro/CE advisory; package-level backports may differ.
+
+Primary sources:
+- curl IMAP URL syntax: https://curl.se/docs/url-syntax.html#imap
+- Dovecot Security Advisory 3/2026: https://documentation.open-xchange.com/dovecot/security/advisories/html/2026/oxdc-adv-2026-0003.html
+- Dovecot CVE-2026-40015: https://dovecot.org/security.html
+- Dovecot CVE-2026-40017: https://dovecot.org/security.html
+- Dovecot CVE-2026-40203: https://dovecot.org/security.html
+- Dovecot CVE-2026-33603: https://dovecot.org/security.html
+- Dovecot CVE-2026-73208: https://dovecot.org/security.html
