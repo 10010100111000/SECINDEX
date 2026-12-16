@@ -129,3 +129,38 @@ Source: https://wiki.altyence.com/pop3
 - No IMAP mailbox synchronization commands: those belong to IMAP.
 - No generic Dovecot CVEs that only affect IMAP, SMTP Submission, Sieve or unrelated components.
 - No claims that CAPA showing STLS means TLS is enforced; enforcement is tested by sending USER before STLS with a dedicated test account.
+
+
+## Additional material adopted from public notes (incremental review)
+
+Reviewed the actual POP3 pages from HackIndex, Hackviser, h4rithd Pentest Notes, Altyence Wiki, Sfoffo Pentesting Notes, alexelefth/pentest-cheatsheet, and The Open Door enumeration cheatsheet. The following additions were selected for the SECINDEX page:
+
+- Compare TCP/110 and TCP/995 CAPA output, including STLS and SASL differences.
+- Include a complete USER/PASS session with the connection context and server replies.
+- Use TOP before RETR to triage mail headers, then retrieve only selected messages.
+- Add UIDL to map message numbers to stable unique IDs.
+- Add a controlled password-spraying example alongside single-account password testing.
+- Add Metasploit's POP3 login scanner using its actual module options (USERNAME/PASSWORD or USER_FILE/PASS_FILE, RPORT, SSL).
+- Add curl verbose mode to inspect the POP3 command exchange.
+- Add batch message download based on the STAT message count, rather than a hard-coded arbitrary range.
+- Add local grep examples for searching downloaded messages for credentials, URLs and email addresses.
+- Add common mail-header fields (From, To, Return-Path, Received, Subject, Date, Message-ID and X-Originating-IP) as a triage checklist.
+- Keep the POP3 command reference compact and link the complete RFC command list.
+
+Sources inspected:
+- https://hackindex.io/services/pop3/enumeration
+- https://hackindex.io/services/pop3/exploitation/pop3-credential-attacks
+- https://hackviser.com/tactics/pentesting/services/pop3
+- https://pentest.h4rithd.com/tcp/110-pop3/
+- https://wiki.altyence.com/pop3
+- https://github.com/alessio-romano/Sfoffo-Pentesting-Notes/blob/master/protocols-and-services/pop3.md
+- https://github.com/alexelefth/pentest-cheatsheet
+- https://theopendoor.jaimecarmena.es/en/cheatsheets/enum-red.html
+- https://github.com/rapid7/metasploit-framework/blob/master/documentation/modules/auxiliary/scanner/pop3/pop3_login.md
+- https://github.com/rapid7/metasploit-framework/blob/master/modules/auxiliary/scanner/pop3/pop3_login.rb
+
+Excluded:
+- Generic Post-Exploitation heading; POP3 mailbox retrieval and message analysis remain in the POP3 access workflow.
+- SMTP-only VRFY/EXPN commands; POP3 has no such commands.
+- IMAP mailbox folders and FETCH syntax; these belong in IMAP.
+- Arbitrary "download first 100 messages" loops; the SECINDEX example derives the count from STAT.
