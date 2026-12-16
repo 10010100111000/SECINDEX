@@ -260,3 +260,30 @@ Sources:
 ## 9. Review status
 
 This v2 is a source-informed proposal, not final approval. The port-index dataset and each individual port/transport assignment still require structured verification before implementation.
+
+
+## 10. Service article writing pattern
+
+Use HackIndex's useful phase-oriented pattern as an editorial guide, not as a rigid template to copy. A service page should help the reader move from identifying the service to checking its security and understanding what access reveals.
+
+Recommended high-level flow (include only phases that fit the service):
+
+1. **Basic Information** — purpose, common implementations, ports/transports, protocol variants and important caveats.
+2. **Enumeration** — identify the service, inspect banners/capabilities, query unauthenticated information, and enumerate objects or features.
+3. **Vulnerability Discovery** — validate weak authentication, insecure transport, exposed functions, configuration mistakes and relevant version-specific issues.
+4. **Exploitation** — show a concrete authorized validation or access path when one exists; avoid generic brute-force sections when the service does not justify them.
+5. **Post-Exploitation / Follow-on** — explain what an obtained account/session/data set can reveal and link to the next relevant domain or service.
+
+Do not force every service to contain all five phases. A short protocol with only a useful enumeration path may need only Basic Information and Enumeration. A database or directory service may need several distinct authenticated and unauthenticated paths.
+
+Within each phase:
+- Use operation-specific headings that make the right TOC actionable.
+- Give a short sentence explaining what the command checks, then the minimum useful command.
+- Explain only parameters that materially affect the command; link full tool syntax to Tools.
+- Show native and external-tool alternatives together when they answer the same task.
+- State prerequisites, authentication state, transport/TLS state and expected evidence where relevant.
+- Distinguish a discovery clue from a confirmed vulnerability or successful access.
+- Include safe handling notes for state-changing commands (e.g. delete, write, reset, send) and explicitly identify non-destructive enumeration alternatives.
+- Link related techniques to their canonical pages instead of duplicating whole attack procedures.
+
+The service article's phase flow should remain visible in the content, but its right-side TOC must use concrete operations (for example, “读取 CAPA 能力列表” rather than “高频命令”).
