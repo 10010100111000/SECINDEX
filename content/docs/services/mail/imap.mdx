@@ -207,8 +207,8 @@ IMAP 命令必须带客户端标签（tag），服务器响应会使用相同标
 | `FETCH <n> BODY.PEEK[]` | 获取指定邮件内容，不自动设置已读标记 |
 | `UID FETCH <uid> BODY.PEEK[]` | 按邮件 UID 获取内容 |
 | `ID NIL` | 查询服务器标识信息 |
-| `COMPRESS DEFLATE` | 启用 IMAP 压缩 |
-| `THREAD REFERENCES <criteria>` | 按邮件引用关系整理会话线程 |
+| `COMPRESS <algorithm>` | 启用服务器支持的 IMAP 压缩算法 |
+| `THREAD REFERENCES UTF-8 <criteria>` | 按邮件引用关系整理会话线程 |
 | `URLFETCH <url>` | 获取 URLAUTH 邮件 URL 指向的内容 |
 | `LOGOUT` | 退出 IMAP 会话 |
 
