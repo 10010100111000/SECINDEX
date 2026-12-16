@@ -192,3 +192,12 @@ Each operation should have:
 - safe handling notes for state-changing commands.
 
 Preserve useful technical depth from HackTricks and other reliable cheatsheets, but distinguish upstream reference material from independent verification. Use RFCs and vendor/tool documentation for protocol semantics and command syntax. Do not copy text verbatim; reorganize, explain and cite sources.
+
+
+## 11. Multi-source research and source traceability
+
+Do not build a service article from a single cheatsheet. For each service, compare HackTricks, HackIndex, at least one additional reputable cheatsheet/practical reference, and the applicable RFC/vendor/official tool documentation. Use cheatsheets to discover practical checks and useful organization; use standards and official documentation to settle protocol semantics, command behavior and tool options.
+
+Create a source-mapping note for each researched service. Record each source's actual contribution, conflicting claims, what SECINDEX adopted or intentionally omitted, and the verification state. Do not silently merge incompatible advice or copy upstream prose. Preserve useful technical depth, rewrite in Chinese, and explain prerequisites, what each command establishes, expected evidence and the next testing decision.
+
+Use separate labels for source-reviewed, standards/tool-doc-checked and live-tested. A successful build or reading official documentation does not mean commands were executed against a live service.
