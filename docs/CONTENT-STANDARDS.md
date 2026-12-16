@@ -216,3 +216,39 @@ When a service exposes an interactive text protocol or command shell (for exampl
 - Apply this only where an interactive command set exists. Do not force artificial command lists onto services that are primarily queried through other interfaces.
 
 This rule is service-specific content guidance. It does not mean every service page must have identical headings or identical command tables.
+
+
+## 13. 命令说明必须可直接执行和判断
+
+服务速查正文的命令说明必须让读者一眼知道“输入什么、查看什么、得到什么”。禁止把说明写成泛泛的概念解释或 AI 式提醒。
+
+### 命令表写法
+
+- 命令列写出完整命令和参数占位符，例如 `TOP <message-number> <line-count>`，不能只写 `TOP`。
+- 作用列说明具体对象和结果，例如“列出邮箱中每封邮件的编号与字节数”，不能写“查看邮件列表”。
+- 参数需要区分时，直接解释参数，例如“第一个参数是邮件编号，第二个参数是要读取的正文行数”。
+- 交互式命令按真实执行顺序排列，必要时给出一段可直接复制的会话。
+- 认证命令注明所需身份、凭据和加密连接要求。
+- 有状态副作用的命令必须明确写出改变什么状态、何时提交、如何撤销。
+- 同一个命令不要在多个章节重复解释；Enumeration 给完整常用命令表，后续章节直接引用并展示具体使用链。
+
+### 禁止的写法
+
+避免以下空泛句式：
+- “并非所有服务都支持……”
+- “没有输出不代表服务异常。”
+- “根据实际情况进行判断。”
+- “可结合环境进一步分析。”
+- “注意相关配置和安全风险。”
+- “这可能泄露一些信息。”
+- “具体行为取决于实现。”（除非紧接着列出需要核实的具体差异）
+
+如果功能确实有前提，直接写前提和对应检查方法。例如：“Nmap 的 pop3-ntlm-info 通过 NTLM 认证交换提取主机名、域名和 Windows 版本；使用该脚本：……” 不要写一段没有操作价值的免责声明。
+
+### 来源和事实核对
+
+- 命令语法与参数必须对照官方工具文档或源代码核实。
+- 协议命令与响应含义对照 RFC/官方协议手册。
+- Cheatsheet 用来发现测试操作和常见利用链，不直接当作所有技术事实的最终依据。
+- 不要将来源中的操作描述改写成含糊的“可能”“通常”“视情况”；先核实，再给出明确适用条件。
+- 若某个命令的准确语法或行为无法核实，暂不放入正文，不能用猜测填充。
