@@ -458,7 +458,7 @@ smtpd_forbid_bare_newline = normalize
 smtpd_forbid_bare_newline_exclusions = $mynetworks
 ~~~
 
-Postfix 3.8.5、3.7.10、3.6.14、3.5.24 提供长期修复；旧版本可按官方公告检查对应补丁。对较旧版本，官方曾建议启用 smtpd_forbid_bare_newline = yes；新版本建议使用 normalize，并审查 exclusions。`normalize` 会规范化裸 LF，`reject` 则拒绝裸 LF。还要检查 exclusions 是否将不可信来源排除在保护之外。
+Postfix 3.8.5、3.7.10、3.6.14、3.5.24 提供长期修复；旧版本可按官方公告检查对应补丁。较旧版本可先使用官方短期缓解配置：`normalize` 会规范化裸 LF，`reject` 则拒绝裸 LF。还要检查 exclusions 是否将不可信来源排除在保护之外。
 
 参考：[Postfix — SMTP Smuggling](https://www.postfix.org/smtp-smuggling.html)。
 
