@@ -240,7 +240,7 @@ $ smtp-user-enum -M RCPT -U users.txt -t TARGET -D example.com
 Nmap：
 
 ~~~console
-$ nmap -p25 --script smtp-enum-users --script-args smtp-enum-users.methods={VRFY,EXPN,RCPT} TARGET
+$ nmap -p25 --script smtp-enum-users --script-args 'smtp-enum-users.methods={VRFY,EXPN,RCPT}' TARGET
 ~~~
 
 Metasploit：
@@ -267,7 +267,7 @@ Open Relay 允许未认证用户通过目标 SMTP 服务器向外部域投递邮
 $ nmap -p25,465,587 --script smtp-open-relay TARGET
 
 25/tcp open  smtp
-|_smtp-open-relay: Server is an open relay (16/16 tests)
+|_smtp-open-relay: Server is an open relay (1/16 tests)
 ~~~
 
 先用 SMTP 命令检查外部收件人是否被接受；此步骤只验证 RCPT 阶段，不足以单独确认邮件能够中继：
@@ -364,8 +364,8 @@ smtpsmug 会发送多种异常结束序列；需要结合接收端日志或分�
 
 ~~~console
 $ dig +short MX example.com
-$ dig +short MX subdomain.example.com
-$ dig +short MX tenant.onmicrosoft.com
+$ dig +short MX mail.example.com
+$ dig +short MX autodiscover.example.com
 ~~~
 
 检查发现的 MX 是否全部指向预期网关；同时检查邮件服务器是否允许来自非网关地址的直接投递。Microsoft 365 环境还应检查默认 onmicrosoft.com 域的收件策略。
@@ -423,10 +423,16 @@ $ dig +short TXT _smtp._tls.example.com
 ### Nmap SMTP 漏洞脚本
 
 ~~~console
-$ nmap -p25 --script smtp-vuln-cve2010-4344,smtp-vuln-cve2011-1720,smtp-vuln-cve2011-1764 TARGET
+$ nmap -p25,465,587 --script smtp-vuln-cve2010-4344,smtp-vuln-cve2011-1720,smtp-vuln-cve2011-1764 TARGET
 ~~~
 
-脚本针对特定历史漏洞进行检测。扫描结果需结合 MTA 产品、版本和发行版补丁状态核对。
+| 脚本 | 检查对象 |
+|---|---|
+| `smtp-vuln-cve2010-4344` | Exim CVE-2010-4344 / CVE-2010-4345 |
+| `smtp-vuln-cve2011-1720` | 使用 Cyrus SASL 的 Postfix |
+| `smtp-vuln-cve2011-1764` | 启用 DKIM 的 Exim |
+
+这些脚本属于 `intrusive` / `vuln` 类别。CVE-2010-4344 脚本可通过 `smtp-vuln-cve2010-4344.exploit` 参数主动尝试利用；普通版本检查不要添加该参数。扫描结果还需结合产品版本和发行版补丁状态核对。
 
 ### 常见邮件服务器 CVE
 
@@ -435,7 +441,11 @@ $ nmap -p25 --script smtp-vuln-cve2010-4344,smtp-vuln-cve2011-1720,smtp-vuln-cve
 | [CVE-2023-51764](https://nvd.nist.gov/vuln/detail/CVE-2023-51764) | Postfix 特定配置 | SMTP Smuggling；检查裸换行处理、命令流水线及版本修复状态 |
 | [CVE-2023-51766](https://nvd.nist.gov/vuln/detail/CVE-2023-51766) | Exim 4.87–4.97（含 4.97） | SMTP Smuggling；要求入站提供 PIPELINING 和 CHUNKING，接收邮件使用 DATA；4.97.1 修复 |
 | [CVE-2023-51765](https://nvd.nist.gov/vuln/detail/CVE-2023-51765) | Sendmail 8.17.2 及之前受影响版本 | SMTP Smuggling；核对 Sendmail 版本及 8.18.1 或发行版回移补丁 |
-| [CVE-2019-10149](https://nvd.nist.gov/vuln/detail/CVE-2019-10149) | Exim 4.87–4.91 | 收件人地址处理缺陷导致命令执行；依赖特定非默认投递配置，需核对版本、配置和厂商补丁 |
+| [CVE-2010-4344](https://nvd.nist.gov/vuln/detail/CVE-2010-4344) | Exim 4.69 之前 | SMTP 处理路径堆溢出，可导致 Exim 权限下的远程代码执行 |
+| [CVE-2010-4345](https://nvd.nist.gov/vuln/detail/CVE-2010-4345) | Exim 4.72 及之前 | Exim 本地权限提升；需要先取得 Exim 用户权限，不是未认证 SMTP 远程漏洞 |
+| [CVE-2011-1720](https://nvd.nist.gov/vuln/detail/CVE-2011-1720) | 使用 Cyrus SASL 的 Postfix | 特定非 PLAIN/LOGIN SASL 机制下的内存破坏，可能导致拒绝服务或代码执行 |
+| [CVE-2011-1764](https://nvd.nist.gov/vuln/detail/CVE-2011-1764) | Exim 4.70–4.75，启用 DKIM | DKIM 日志格式化字符串漏洞，可导致 Exim 权限下的远程代码执行 |
+| [CVE-2019-10149](https://nvd.nist.gov/vuln/detail/CVE-2019-10149) | Exim 4.87–4.91 | 收件人地址处理缺陷导致远程命令执行；依赖特定非默认投递配置，需核对版本、配置和厂商补丁 |
 
 Exim CVE-2019-10149 还需核对邮件投递身份、可触发的本地投递路径和厂商回移补丁；不能只凭 Banner 判断可利用。
 
@@ -462,6 +472,22 @@ Postfix 3.8.5、3.7.10、3.6.14、3.5.24 提供长期修复；旧版本可按官
 - [Microsoft Security Update Guide](https://msrc.microsoft.com/update-guide)
 
 ## 利用
+
+### Nmap SMTP 认证测试
+
+使用 `smtp-brute` 测试服务器公布的 LOGIN、PLAIN、CRAM-MD5、DIGEST-MD5 或 NTLM 认证：
+
+~~~console
+$ nmap -p25,465,587 --script smtp-brute TARGET
+~~~
+
+指定认证机制：
+
+~~~console
+$ nmap -p587 --script smtp-brute --script-args smtp-brute.auth=LOGIN TARGET
+~~~
+
+脚本属于 `brute`、`intrusive` 类别。限制测试范围，并确认账户锁定策略。
 
 ### SMTP 认证口令测试
 
