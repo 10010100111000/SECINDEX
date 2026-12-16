@@ -205,12 +205,9 @@ IMAP 命令必须带客户端标签（tag），服务器响应会使用相同标
 | `FETCH <n> (UID FLAGS)` | 获取邮件 UID 和标记状态 |
 | `FETCH <n> BODY.PEEK[]` | 获取指定邮件内容，不自动设置已读标记 |
 | `UID FETCH <uid> BODY.PEEK[]` | 按邮件 UID 获取内容 |
-| `STORE <n> +FLAGS (\Seen)` | 修改邮件标记，例如设为已读 |
-| `CREATE <mailbox>` | 创建邮箱或文件夹 |
-| `DELETE <mailbox>` | 删除邮箱或文件夹 |
-| `RENAME <old> <new>` | 重命名邮箱或文件夹 |
-| `CLOSE` | 关闭当前选中的邮箱 |
 | `LOGOUT` | 退出 IMAP 会话 |
+
+`SELECT` 以读写方式选择邮箱；`EXAMINE` 以只读方式选择邮箱。读取邮件时优先使用 `EXAMINE` 和 `BODY.PEEK[]`。
 
 完整命令：[IMAP Crib Sheet](https://donsutherland.org/crib/imap)。
 
@@ -236,10 +233,10 @@ a4 LOGOUT
 
 ### 搜索邮件
 
-选择邮箱后执行搜索：
+使用 EXAMINE 以只读方式选择邮箱，避免读取邮件时修改邮箱状态：
 
 ~~~text
-a4 SELECT INBOX
+a4 EXAMINE INBOX
 
 a5 SEARCH ALL
 
