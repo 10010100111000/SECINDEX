@@ -131,6 +131,24 @@ $ printf 'CAPA\\r\\nQUIT\\r\\n' | nc -nv TARGET 110 | grep -i STLS
 
 如果 TCP/995 未开放，且 TCP/110 的 CAPA 不提供 STLS，则该服务没有提供 POP3 TLS 连接方式。
 
+### 用户名枚举
+
+POP3 没有 SMTP 的 `VRFY`、`EXPN` 命令。通过 `USER` 比较已知有效和无效用户名的响应：
+
+~~~console
+$ nc -nv TARGET 110
+
++OK POP3 server ready.
+
+USER validuser
++OK
+
+USER invaliduser
+-ERR Authentication failed.
+~~~
+
+若服务端在 `USER` 阶段就对有效和无效用户名返回不同响应，可用于验证账户是否存在。部分服务会统一返回 `+OK`，需继续到 `PASS` 阶段比较认证失败响应。
+
 ### 检查 SASL 认证机制
 
 TCP/110：
@@ -269,6 +287,18 @@ Message-ID: <message-001@example.test>
 
 先根据主题和发件人筛选邮件，再读取目标邮件正文。
 
+### 批量下载邮件
+
+先通过 `STAT` 获取邮件总数，再按编号下载。以下示例下载前 14 封邮件：
+
+~~~console
+$ for i in $(seq 1 14); do
+    curl -sS -u 'username:password' "pop3s://TARGET/$i" -o "mail-$i.eml"
+  done
+~~~
+
+将 `14` 替换为 `STAT` 返回的邮件数量。邮件较多时先使用 `TOP` 筛选，避免无差别下载整个邮箱。
+
 ### 下载邮件正文
 
 ~~~text
@@ -301,6 +331,53 @@ msf6 auxiliary(scanner/pop3/pop3_version) > run
 ~~~
 
 ## 利用
+
+### 使用 Hydra 测试凭据
+
+单个用户名和密码字典：
+
+~~~console
+$ hydra -l username -P passwords.txt pop3://TARGET
+~~~
+
+POP3S：
+
+~~~console
+$ hydra -l username -P passwords.txt pop3s://TARGET:995
+~~~
+
+多个用户名和密码字典：
+
+~~~console
+$ hydra -L users.txt -P passwords.txt pop3://TARGET
+~~~
+
+Password Spraying（多个用户名测试同一个密码）：
+
+~~~console
+$ hydra -L users.txt -p 'Winter2026!' pop3s://TARGET:995
+~~~
+
+- `-l` / `-L`：单个用户名 / 用户名列表。
+- `-p` / `-P`：单个密码 / 密码字典。
+- `-f`：找到有效凭据后停止当前目标的测试。
+
+先用一个已知凭据确认认证模块和服务端响应，再执行受控测试。根据账户锁定策略限制尝试次数与并发。
+
+### 使用 Metasploit 测试凭据
+
+~~~console
+$ msfconsole
+
+msf6 > use auxiliary/scanner/pop3/pop3_login
+msf6 auxiliary(scanner/pop3/pop3_login) > set RHOSTS TARGET
+msf6 auxiliary(scanner/pop3/pop3_login) > set USERNAME username
+msf6 auxiliary(scanner/pop3/pop3_login) > set PASS_FILE passwords.txt
+msf6 auxiliary(scanner/pop3/pop3_login) > set RPORT 110
+msf6 auxiliary(scanner/pop3/pop3_login) > run
+~~~
+
+POP3S 将 `RPORT` 设置为 995，并启用模块对应的 SSL 选项。使用 `show options` 检查当前版本支持的参数。
 
 ### 使用已知凭据登录
 
@@ -374,6 +451,20 @@ $ curl -u 'username:password' pop3s://TARGET/1 -o message-1.eml
 ~~~
 
 ## 漏洞发现
+
+### POP3 配置检查清单
+
+检查以下配置：
+
+| 检查项 | 验证方式 |
+|---|---|
+| TCP/110 是否允许未加密认证 | 对比 CAPA，并用测试账户检查 STLS 前 USER/PASS |
+| 是否提供 POP3S | 检查 TCP/995 TLS 握手 |
+| 是否强制 TLS | 在 STLS 前提交测试账户 USER，确认服务端拒绝认证 |
+| 是否限制认证尝试 | 使用授权测试账户观察失败次数、延迟和锁定行为 |
+| 是否泄露软件版本 | 检查 Banner 和服务端响应 |
+| 是否存在弱认证机制 | 对比 TLS 前后的 SASL 能力 |
+| 是否记录认证密码 | 检查 Dovecot 认证调试配置及日志 |
 
 ### 检查认证日志是否记录密码
 
