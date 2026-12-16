@@ -271,6 +271,8 @@ $ doveconf -n | grep -E '^(log_debug|auth_debug|auth_debug_passwords|auth_verbos
 
 先根据 Banner 确认产品和版本，再核对漏洞影响范围及利用条件。
 
+| CVE | 产品 / 影响 | 利用条件 |
+|---|---|---|
 | [CVE-2003-0264](https://nvd.nist.gov/vuln/detail/CVE-2003-0264) | Seattle Lab Mail（SLMail）5.1.0.4420；POP3 密码处理缓冲区溢出 | 远程提交超长 POP3 密码，可导致代码执行 |
 | [CVE-2005-1133](https://nvd.nist.gov/vuln/detail/CVE-2005-1133) | IBM iSeries AS/400 POP3 用户枚举 | 对比有效与无效用户的错误响应 |
 | [CVE-2010-3780](https://nvd.nist.gov/vuln/detail/CVE-2010-3780) | Dovecot 1.2.x 早于 1.2.15；大量 POP3 会话同时断开可导致 master 进程中断 | 需要通过认证建立多个会话，再同时断开 |
@@ -280,14 +282,6 @@ $ doveconf -n | grep -E '^(log_debug|auth_debug|auth_debug_passwords|auth_verbos
 NVD 记录的受影响版本为 SLMail 5.1.0.4420；公开利用代码还包括针对 SLMail 5.5 的版本。不要将不同版本的利用偏移直接混用。
 
 相关利用资料：[Exploit-DB 643](https://www.exploit-db.com/exploits/643) · [Exploit-DB 16399](https://www.exploit-db.com/exploits/16399)。
-
-其他漏洞公告：
-
-- [CVE-2005-1133 — IBM iSeries POP3 用户枚举](https://nvd.nist.gov/vuln/detail/CVE-2005-1133)
-- [CVE-2010-3780 — Dovecot POP3 会话断开导致 DoS](https://nvd.nist.gov/vuln/detail/CVE-2010-3780)
-- [CVE-2014-3430 — Dovecot 不完整 TLS 握手导致资源耗尽](https://nvd.nist.gov/vuln/detail/CVE-2014-3430)
-- [CVE-2021-38084 — Courier POP3 STLS 命令注入](https://nvd.nist.gov/vuln/detail/CVE-2021-38084)
-
 
 
 ## 利用
@@ -364,7 +358,7 @@ $ curl -u username pop3s://TARGET/1 -o mail-1.eml
 查看 curl 与 POP3 服务端之间的命令交互：
 
 ~~~console
-$ curl -v -u 'username:password' pop3s://TARGET/
+$ curl -v -u username pop3s://TARGET/
 ~~~
 
 下载后的邮件可使用 grep 搜索：
