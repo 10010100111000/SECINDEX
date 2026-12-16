@@ -95,3 +95,12 @@
 - 删除重复说明；一个服务的常用交互命令集中放在 Enumeration，其他阶段引用并给出具体测试链。
 - 禁止“并非所有……”“没有输出不代表异常”“根据实际情况判断”等无操作价值的套话。确有适用条件时，直接写明条件和检查命令。
 - 每条操作须对照 cheatsheet、RFC、Nmap NSE 或厂商/工具官方文档核实。cheatsheet 用于发现操作，权威文档用于确认语法与行为。
+
+
+## 服务专题不得强加 Post-Exploitation
+
+- 不要把 Post-Exploitation 当成服务专题的固定章节。
+- 只保留该服务真实存在且有明确命令/操作的测试阶段；常见为 Basic Information、Enumeration、Vulnerability Discovery、Exploitation。
+- 如果服务在获得访问后没有独立且有价值的服务专属操作，正文就在 Exploitation 或最后一个有效阶段结束。
+- 不要为了凑阶段添加通用凭据收集、横向移动、持久化或“后续访问”段落；跨服务关联使用 Related Services/References 简短链接即可。
+- 正文结构以对照 HackTricks、HackIndex 等真实 cheatsheet 后形成的有效操作集合为依据，不得自行填充臆造章节。
