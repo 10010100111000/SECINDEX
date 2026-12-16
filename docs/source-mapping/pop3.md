@@ -278,3 +278,41 @@ Additional primary sources:
 Inspected the upstream Nmap scripts/pop3-brute.nse source. It supports USER, SASL-PLAIN, SASL-LOGIN, SASL-CRAM-MD5 and APOP via the pop3loginmethod script argument. The script is categorized as intrusive and brute. Added it under Exploitation, not routine Enumeration, with that category explicitly stated.
 
 Source: https://github.com/nmap/nmap/blob/master/scripts/pop3-brute.nse
+
+
+## Authentication coverage pass: APOP, SASL and anonymous access
+
+Reviewed the exact standards and tool implementations before adding these paths.
+
+### APOP
+
+RFC 1939 defines APOP as a separate AUTHORIZATION-state command. The client computes lowercase hexadecimal MD5 over the complete timestamp from the POP3 greeting (including angle brackets) concatenated with the shared secret, then sends APOP username digest. Added the RFC's canonical example and noted that APOP authenticates but does not encrypt subsequent mail retrieval.
+
+Source: https://www.rfc-editor.org/rfc/rfc1939.html (APOP section and example session).
+
+### SASL AUTH
+
+RFC 5034 defines POP3 AUTH and requires servers to support a configuration that does not advertise or permit plaintext password mechanisms until STLS has established TLS. Added the RFC's AUTH PLAIN exchange under TLS and explained that the SASL mechanism list can change after STLS; clients should query CAPA again after the TLS upgrade.
+
+Source: https://www.rfc-editor.org/rfc/rfc5034.html
+
+### SASL ANONYMOUS
+
+RFC 4505 defines ANONYMOUS as a mechanism that grants access without establishing the user's identity. A server that permits it announces ANONYMOUS and generally grants restricted access. Added the POP3 AUTH ANONYMOUS initial-response form using the trace string sirhc encoded as Base64. The reader is instructed to test mailbox visibility and permitted operations after successful login, not assume unrestricted access.
+
+Sources:
+- https://www.rfc-editor.org/rfc/rfc4505.html
+- https://www.rfc-editor.org/rfc/rfc5034.html
+
+### Nmap and Hydra support
+
+Nmap pop3-brute source and docs confirm USER, SASL-PLAIN, SASL-LOGIN, SASL-CRAM-MD5 and APOP selectors via pop3loginmethod. Hydra's POP3 source implements APOP, LOGIN, PLAIN, CRAM-MD5, CRAM-SHA1, CRAM-SHA256 and DIGEST-MD5 paths, and accepts module-specific authentication selection. Added APOP and CRAM-MD5 examples under each tool's credential-testing section.
+
+Sources:
+- https://nmap.org/nsedoc/scripts/pop3-brute.html
+- https://github.com/nmap/nmap/blob/master/scripts/pop3-brute.nse
+- https://github.com/vanhauser-thc/thc-hydra/blob/master/hydra-pop3.c
+
+Excluded:
+- Did not add generic APOP cracking commands: the inspected sources confirm the challenge-response format, but no validated, service-specific offline-cracking workflow was established in this pass.
+- Did not present ANONYMOUS as a default login. It is only a test path when the mechanism is advertised and the server accepts it.
