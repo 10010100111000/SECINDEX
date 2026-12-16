@@ -88,3 +88,23 @@ Sources:
 - 不把 IMAP 写成协议教材；RFC 仅作为命令和行为核对来源。
 - 不虚构 Banner、认证成功响应或邮件内容输出。仅使用 HackTricks 原始 NTLM 示例和 Nmap 官方 NSE 输出；其他命令无来源输出时只展示命令。
 - 邮箱读取优先使用 BODY.PEEK[]，避免普通 FETCH 操作改变邮件已读标记。
+
+
+## 第三轮：HackIndex 补充
+
+来源页面：
+- https://hackindex.io/services/imap/enumeration/imap-enumeration
+- https://hackindex.io/services/imap/vulnerability-discovery/imap-weak-authentication
+- https://hackindex.io/services/imap/exploitation/imap-credential-attacks
+- https://hackindex.io/services/imap/exploitation/imap-mailbox-data-harvesting
+
+吸收内容：
+- 对比 TCP/143 的 TLS 前后 CAPABILITY，重点观察 LOGINDISABLED、STARTTLS 和 AUTH 机制变化。
+- 用专用测试账户验证服务器是否真的在 STARTTLS 前拒绝 LOGIN/AUTH；仅看到 STARTTLS 能力不等于强制 TLS。
+- 检查 TCP/993 TLS 证书中的 Subject、Issuer、有效期和 SAN。
+- 使用已知存在/不存在的用户名和相同错误密码对比 LOGIN 响应，判断是否存在用户名枚举差异。
+- 使用 EXAMINE 以只读方式选择邮箱，避免 SELECT 造成已读标记变化。
+- 认证攻击先手动确认成功与失败响应，再进行 Hydra 测试；用户名列表优先来自 SMTP VRFY、LDAP 或 Kerberos 枚举结果。
+- Password Spraying 控制并发和尝试间隔，关注 Exchange/Dovecot 的失败登录响应和锁定行为。
+
+这些操作已并入 IMAP 正文；未引用 HackIndex 作为读者正文的资料来源，来源只记录在本文件。
