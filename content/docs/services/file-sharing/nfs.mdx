@@ -1,6 +1,6 @@
 ---
 title: NFS
-description: NFSv3/NFSv4 服务识别、导出目录枚举、挂载测试与导出权限配置审计速查。
+description: NFSv3/NFSv4 服务识别、RPC 程序与导出目录枚举、挂载排障及导出权限配置审计速查。
 aliases: [Network File System]
 ports:
   - number: 2049
@@ -15,102 +15,184 @@ priority: core
 
 ## 基本信息
 
-NFS（Network File System）基于 ONC RPC（程序号 `100003`）提供网络文件系统共享，主端口为 TCP/UDP 2049。
+NFS（Network File System）是基于 ONC RPC（程序号 `100003`）的网络文件系统协议，默认主端口为 TCP/UDP 2049。
 
-| 版本 | RFC | 端口与依赖 | 认证模型 |
+| 版本 | 规范 | 端口与辅助服务 | 认证与锁机制 |
 |---|---|---|---|
-| NFSv3 | RFC 1813 | 主服务 2049 + 依赖 `rpcbind`（111）、`mountd`（动态或 20048）、`nlockmgr` / `statd` | 默认 `AUTH_SYS`（信任客户端上报的 UID/GID），无内建用户密码校验 |
-| NFSv4 (4.0/4.1/4.2) | RFC 7530 / 8881 | 将挂载与锁合入协议本体，仅需 TCP/2049，无需 `rpcbind` 与 `MOUNT` 协议 | 强制实现 Kerberos（`krb5`/`krb5i`/`krb5p`），但常仍配置为 `AUTH_SYS`（`sec=sys`） |
+| NFSv3 | RFC 1813 | 主服务 `2049`，依赖 `rpcbind`（111）、`mountd`（动态或 20048）、`nlockmgr`/`statd` | 无状态协议；默认 `AUTH_SYS`（直接信任客户端上报的数字 UID/GID） |
+| NFSv4 (4.0/4.1/4.2) | RFC 7530 / 8881 | 将挂载与锁合入协议本体，仅需 `TCP/2049`，不再强制依赖 `rpcbind` 与 `mountd` | 有状态协议；规范强制实现 Kerberos（`RPCSEC_GSS`），但仍常配置为 `sec=sys` |
 
-- **关联服务**：NFSv3 依赖端口映射器定位 `mountd` 等辅助 RPC 服务，见 [RPCBind](/docs/services/directory-auth/rpcbind)。
+- **关联服务**：NFSv3 的挂载与辅助端口解析依赖端口映射器，见 [RPCBind](/docs/services/directory-auth/rpcbind)。
 
 ## 枚举
 
-### 服务识别与 RPC 程序查询
-
-扫描 111 与 2049 端口并查询已注册的 RPC 程序与版本：
+### 扫描 NFS 与 RPC 端口
 
 ~~~console
 $ nmap -p111,2049 -sV TARGET
-$ rpcinfo -p TARGET
+$ nmap -sU -p111,2049 -sV TARGET
 ~~~
 
-- 若 `rpcinfo -p` 返回 `nfs`（`100003`）与 `mountd`（`100005`）的 `2/3/4` 版本及端口，即可确认目标支持的 NFS 版本与辅助端口。
-- 若目标仅开放 TCP/2049（纯 NFSv4 环境），`rpcinfo -p` 可能无法连接 111 端口，需直接尝试 NFSv4 挂载根伪文件系统 `/`。
+使用 `rpcinfo -p` 查询目标注册的所有 RPC 程序、版本号及监听端口：
+
+~~~console
+$ rpcinfo -p TARGET
+
+   program vers proto   port  service
+    100000    4   tcp    111  portmapper
+    100000    3   tcp    111  portmapper
+    100003    3   tcp   2049  nfs
+    100003    4   tcp   2049  nfs
+    100005    3   tcp  20048  mountd
+    100021    4   tcp  39979  nlockmgr
+    100024    1   tcp  41235  status
+~~~
+
+关键 RPC 程序号说明（示例输出结构参考标准 Linux `rpcinfo`）：
+
+| 程序号 | 服务名 | 作用 |
+|---|---|---|
+| `100000` | `portmapper` / `rpcbind` | RPC 端口映射器（111/tcp,udp） |
+| `100003` | `nfs` | NFS 核心文件读写服务（2049） |
+| `100005` | `mountd` | NFSv3 挂载协议与导出列表查询（`showmount` 目标） |
+| `100021` / `100024` | `nlockmgr` / `status` | NFSv3 文件锁与状态监控（常用随机高端口） |
+
+- 若目标仅开放 `TCP/2049` 且 `111` 端口关闭，目标通常是纯 NFSv4 服务端。
 
 ### 枚举导出目录
 
-使用 `showmount` 查询 NFSv3 `mountd` 暴露的导出列表（Export List）及允许挂载的主机/网段：
+查询 `mountd` 暴露的共享路径及允许挂载的客户端网段：
 
 ~~~console
 $ showmount -e TARGET
+
+Export list for TARGET:
+/srv/share 192.0.2.0/24
+/home      *
 ~~~
 
-- **适用限制**：`showmount -e` 依赖 `mountd` 服务。仅启用 NFSv4 且关闭了 `mountd` 网络监听的服务器不会响应 `showmount -e`。
+- `*` 或 `0.0.0.0/0` 表示不限制来源主机 IP，任意可达客户端均可尝试挂载。
+- **适用边界**：`showmount -e` 仅向 NFSv3 `mountd` 发起查询；若服务端仅启用 NFSv4 且禁用 `mountd` 监听，需直接尝试挂载伪文件系统根目录 `/`。
 
-### Nmap NFS 扩展枚举
+### Nmap NFS 扩展脚本枚举
 
 | 脚本 | 用途 |
 |---|---|
-| `nfs-showmount` | 查询导出目录及允许访问的网段（等效 `showmount -e`） |
-| `nfs-ls` | 挂载导出目录并列出文件与 NFSv3 访问权限（`Read`/`Lookup`/`Modify`/`Extend`/`Delete`/`Execute`） |
-| `nfs-statfs` | 获取导出目录的磁盘容量与文件系统统计信息 |
+| `nfs-showmount` | 列出 NFS 导出目录与允许访问的客户端范围（等效 `showmount -e`） |
+| `nfs-ls` | 尝试挂载导出目录并列出文件属性与 NFSv3 权限位（`Read`/`Lookup`/`Modify`/`Extend`/`Delete`/`Execute`） |
+| `nfs-statfs` | 获取导出目录的磁盘容量与块统计信息（类似 `df`） |
 
 ~~~console
 $ nmap -p111,2049 --script nfs-showmount,nfs-ls,nfs-statfs TARGET
 ~~~
 
-脚本说明参考 Nmap 官方文档：[nfs-showmount](https://nmap.org/nsedoc/scripts/nfs-showmount.html) · [nfs-ls](https://nmap.org/nsedoc/scripts/nfs-ls.html) · [nfs-statfs](https://nmap.org/nsedoc/scripts/nfs-statfs.html)。
+脚本参考：[nfs-showmount](https://nmap.org/nsedoc/scripts/nfs-showmount.html) · [nfs-ls](https://nmap.org/nsedoc/scripts/nfs-ls.html) · [nfs-statfs](https://nmap.org/nsedoc/scripts/nfs-statfs.html)。
 
-### 挂载导出目录
+### 挂载导出目录与查看协商版本
 
-创建本地挂载点并挂载目标导出目录：
+创建本地挂载点并挂载目标导出目录（只读审计建议附加 `ro`）：
 
 ~~~console
 $ sudo mkdir -p /mnt/nfs
-$ sudo mount -t nfs TARGET:/EXPORT /mnt/nfs -o nolock
+$ sudo mount -t nfs TARGET:/srv/share /mnt/nfs -o ro,nolock
 ~~~
 
-- 若服务端仅开放 NFSv4 且 `showmount -e` 无响应，可直接挂载伪文件系统根目录 `/`：
+若 `showmount -e` 无响应（纯 NFSv4 环境），尝试直接挂载根伪文件系统 `/`：
 
 ~~~console
 $ sudo mount -t nfs4 TARGET:/ /mnt/nfs -o ro
 ~~~
 
-- 常用只读与兼容性挂载参数：
-  - `-o ro`：以只读方式挂载，避免审计期间误修改远程文件。
-  - `-o nolock`：禁用本地 NLM 锁请求，避免因防火墙阻断 `nlockmgr`/`statd` 导致挂载阻塞。
-  - `-o vers=3` 或 `-o vers=4`：显式指定协议版本；Linux 客户端默认从 4.2 向下协商。
-- 审计结束后卸载目录：
+常用排障与安全挂载参数：
+- `-o ro`：只读挂载，防止测试期间误改写远程文件。
+- `-o nolock`：禁用 NFSv3 NLM 文件锁通信，避免防火墙拦截随机 `nlockmgr` 端口导致挂载卡死。
+- `-o vers=3` / `-o vers=4`：强制指定协议版本（Linux 客户端默认从 `4.2` 向下协商）。
+- `-o port=2049`：指定非默认 NFS 端口。
+
+挂载后确认实际协商的版本与挂载参数：
+
+~~~console
+$ nfsstat -m
+$ grep nfs /proc/mounts
+~~~
+
+审计完成后卸载共享：
 
 ~~~console
 $ sudo umount /mnt/nfs
 ~~~
 
-## 漏洞与配置发现
+### 检查文件属主与数字 UID/GID
+
+NFS 权限校验基于数字 UID/GID，务必使用 `-n` 查看原始数字 ID，避免被测试机本地 `/etc/passwd` 用户名误导：
+
+~~~console
+$ ls -lan /mnt/nfs
+$ find /mnt/nfs -maxdepth 3 -ls 2>/dev/null
+~~~
+
+## 漏洞发现
 
 ### 过度宽泛的导出范围
 
-检查 `showmount -e TARGET` 输出的允许网段：
-- 若导出规则为 `*`、`0.0.0.0/0` 或包含整个办公/服务器网段，任意可达主机均可挂载该共享。
-- 检查导出目录中是否包含用户主目录（如 `/home`）、SSH 密钥（`.ssh/id_rsa`）、备份归档或应用配置文件。
+重点排查以下暴露场景：
+1. `showmount -e` 返回 `*`、`0.0.0.0/0` 或覆盖整个内网/办公网段的导出规则。
+2. 导出了用户主目录（如 `/home`、`/root`）、SSH 密钥目录（`.ssh/id_rsa`、`.ssh/authorized_keys`）、Web 根目录或数据库备份目录。
 
-### AUTH_SYS 身份信任与 UID/GID 映射
+### `AUTH_SYS`（`sec=sys`）身份信任缺陷
 
-在默认 `sec=sys`（`AUTH_SYS`）模式下，NFS 服务端直接信任客户端内核上报的数字 UID 与 GID，不验证用户凭据：
-- 挂载后执行 `ls -lan /mnt/nfs` 查看文件与目录的数字 UID/GID（而非本地 `/etc/passwd` 映射后的用户名）。
-- 若目标目录属主为非 `0` 的普通 UID（例如 `1001`）且未配置 `all_squash`，拥有本地客户端高权限的用户可通过切换或创建对应 UID 的本地账户读取受限文件。
+在默认 `sec=sys`（`AUTH_SYS`）配置下，NFS 服务端不验证用户密码，而是直接相信客户端声明的数字 UID 与 GID（传统上仅检查源端口是否 `< 1024` 特权端口）：
+- 若共享中某目录属于普通用户（如 `UID 1001`、权限 `700`），测试机上的本地特权用户只需以 `UID 1001` 身份访问挂载点即可读取该目录。
+- 仅在启用 `sec=krb5` / `sec=krb5i` / `sec=krb5p`（Kerberos `RPCSEC_GSS`）时，NFS 才会基于加密票据验证客户端身份。
 
-### `no_root_squash` 权限配置检查
+### `no_root_squash` 与 `/etc/exports` 危险选项核对
 
-Linux `/etc/exports` 默认启用 `root_squash`，将客户端 UID `0`（`root`）映射为服务端匿名账户 `nobody`（通常为 `65534`）。若导出配置了 `no_root_squash` 且允许写入（`rw`），客户端 `root` 写入的文件将在服务端保留 `UID 0` 属主与权限位。
+有服务端配置读取权限时，核对 `/etc/exports` 与当前生效导出规则：
 
-检查方式（确认共享为可写且需要验证 `root_squash` 状态时）：
-1. 查看已挂载目录的导出选项或测试写入文件后的属主 UID：若客户端 `root` 创建的文件在 `ls -lan` 中显示属主为 `65534`（或 `nobody`），说明 `root_squash` 生效；若显示属主为 `0`，则存在 `no_root_squash`。
-2. 对 `all_squash` 配置，所有客户端 UID/GID 都会被统一映射为 `anonuid`/`anongid`（默认 `65534`），测试后应及时清理测试文件。
+~~~console
+$ sudo exportfs -v
+$ cat /etc/exports
+$ cat /proc/fs/nfsd/versions
+~~~
 
-## 相关工具
+关键导出选项对比：
 
-- [Nmap](/docs/tools/scanning/nmap)
-- [RPCBind](/docs/services/directory-auth/rpcbind)
-- [Linux `exports(5)` 手册](https://man7.org/linux/man-pages/man5/exports.5.html)
+| 选项 | 行为与风险说明 |
+|---|---|
+| `root_squash`（默认） | 将客户端 `UID 0` / `GID 0` 映射为服务端匿名账户 `nobody`（通常为 `65534`），限制客户端 `root` 在服务端以 `root` 写入 |
+| `no_root_squash` | 保留客户端 `UID 0` 身份；若同时配置 `rw`（可写），客户端 `root` 可在服务端以 `root` 写入并设置文件属主与权限位 |
+| `all_squash` | 将所有客户端 UID/GID 统一映射为 `anonuid`/`anongid`（默认 `65534`） |
+| `rw` vs `ro` | 控制导出目录是否允许写入修改 |
+| `insecure` | 允许客户端从 `> 1024` 的非特权端口发起请求（即非 `root` 用户也可构造客户端连接） |
+
+## 授权验证
+
+### 核实导出目录的实际读写与 `root_squash` 状态
+
+在确认共享标注为可写（`rw`）且在授权范围内需要验证 `root_squash` 是否关闭时，可在挂载目录创建临时空文件并观察数字属主：
+
+~~~console
+$ sudo mount -t nfs TARGET:/srv/share /mnt/nfs -o nolock
+$ sudo touch /mnt/nfs/.secindex_check
+$ ls -lan /mnt/nfs/.secindex_check
+$ sudo rm -f /mnt/nfs/.secindex_check
+~~~
+
+- 若新文件属主显示为 `65534`（或匿名 `nobody`），说明服务端已开启 `root_squash` 或 `all_squash`。
+- 若新文件属主显示为 `0 0`，则确认存在 `no_root_squash` 且目录可写；验证完毕应立即删除临时测试文件。
+
+### 敏感文件与凭据检索
+
+在只读挂载的共享中检索常见的凭据、密钥与配置文件：
+
+~~~console
+$ find /mnt/nfs -type f \( -name "id_rsa*" -o -name "*.kdbx" -o -name "*.conf" -o -name ".bash_history" \) 2>/dev/null
+~~~
+
+## 参考资料
+
+- [RFC 1813 — NFS Version 3 Protocol Specification](https://www.rfc-editor.org/rfc/rfc1813.html)：NFSv3 无状态协议与 `MOUNT` 规范。
+- [RFC 7530 — NFS Version 4 Protocol](https://www.rfc-editor.org/rfc/rfc7530.html) · [RFC 8881 — NFSv4.1](https://www.rfc-editor.org/rfc/rfc8881.html)：NFSv4 单端口模型、伪文件系统与 `RPCSEC_GSS`。
+- [Linux `exports(5)` 官方手册](https://man7.org/linux/man-pages/man5/exports.5.html) · [`nfs(5)` 手册](https://man7.org/linux/man-pages/man5/nfs.5.html)。
+- [Nmap NFS NSE 脚本](https://nmap.org/nsedoc/scripts/)：`nfs-showmount`、`nfs-ls`、`nfs-statfs`。
+- [相关工具：Nmap](/docs/tools/scanning/nmap) · [RPCBind](/docs/services/directory-auth/rpcbind)
