@@ -162,27 +162,24 @@ a1 LOGOUT
 
 ### 枚举 NTLM 信息
 
-针对支持 NTLM 认证的 Windows 邮件服务：
-
-~~~console
-$ nc -nv TARGET 143
-
-* OK The Microsoft Exchange IMAP4 service is ready.
-
-a1 AUTHENTICATE NTLM
-
-+
-
-TlRMTVNTUAABAAAAB4IIAAAAAAAAAAAAAAAAAAAAAAA=
-
-+ TlRMTVNTUAACAAAACgAKADgAAAAFgooCBqqVKFrKPCMAAAAAAAAAAEgASABCAAAABgOAJQAAAA9JAEkAUwAwADEAAgAKAEkASQBTADAAMQABAAoASQBJAFMAMAAxAAQACgBJAFkAUwAwADEAAwAKAEkASQBTADAAMQAHAAgAHwMI0VPy1QEAAAAA
-~~~
-
-NTLM challenge 响应可能包含 NetBIOS/DNS 主机名、域名及系统版本。也可以使用 Nmap 自动提取：
+当 IMAP 服务器启用了 NTLM SASL 认证时，可以通过 NTLM 协商响应提取主机和域信息。Nmap 脚本会发送不包含有效用户凭据的 NTLM 认证请求，并解析服务器返回的 NTLMSSP 信息：
 
 ~~~console
 $ nmap -p143,993 --script imap-ntlm-info TARGET
 ~~~
+
+可能提取的字段包括：
+
+| 字段 | 信息 |
+|---|---|
+| `Target_Name` | NTLM 目标名称 |
+| `NetBIOS_Domain_Name` | NetBIOS 域名 |
+| `NetBIOS_Computer_Name` | NetBIOS 计算机名 |
+| `DNS_Domain_Name` | DNS 域名 |
+| `DNS_Computer_Name` | DNS 完整主机名 |
+| `Product_Version` | NTLM 响应提供的系统版本信息 |
+
+该脚本只适用于启用了 NTLM 认证的 IMAP 服务。它不是 Exchange 专用指纹，也不能仅凭输出认定服务器一定是 Microsoft Exchange。Nmap 官方示例展示了上述字段；脚本属于 `default`、`discovery`、`safe` 类别。
 
 ### IMAP 常用交互命令
 
@@ -482,13 +479,36 @@ Dovecot 2026 年安全公告列出了这些漏洞的产品分支和修复版本�
 - [Debian Security Tracker — CVE-2026-33607](https://security-tracker.debian.org/tracker/CVE-2026-33607)
 - [Debian Security Tracker — CVE-2026-52687](https://security-tracker.debian.org/tracker/CVE-2026-52687)
 
-### 查询其他 IMAP 实现漏洞
+### Cyrus IMAP 相关 CVE
 
-根据 Banner 确认产品和版本，再查询对应安全公告。常见实现包括 Dovecot、Cyrus IMAP、Courier、Microsoft Exchange。
+Cyrus IMAP 在 2026 年披露了一组与邮箱 ACL、跨用户查询、URLAUTH 和 MIME 解析有关的问题。它们多数需要已认证账户，检查时应重点确认产品版本、发行版补丁及对应扩展是否启用。
+
+| CVE | 漏洞与利用条件 | 检查重点 |
+|---|---|---|
+| [CVE-2026-47081](https://nvd.nist.gov/vuln/detail/CVE-2026-47081) | `XAPPLEPUSHSERVICE` 未正确限制目标邮箱访问。已认证用户可探测其他用户邮箱是否存在，并将邮箱变更通知注册到自己的 APNS 设备；不会直接泄露邮件正文 | 是否运行受影响的 Cyrus 版本，以及是否支持/启用 Apple Push 扩展 |
+| [CVE-2026-47082](https://nvd.nist.gov/vuln/detail/CVE-2026-47082) | Sieve vacation 脚本使用 `:fcc` 保存自动回复副本时，未检查目标邮箱的 ACL，可能将邮件写入脚本所有者无权写入的邮箱 | 是否使用 vacation Sieve 脚本及 `:fcc` |
+| [CVE-2026-47083](https://nvd.nist.gov/vuln/detail/CVE-2026-47083) | `ESEARCH` 可被已认证用户用于枚举其他账户下的文件夹名称，并通过匹配结果 UID 构成内容存在性 oracle；不能直接读取目标邮件正文 | 是否支持 ESEARCH，以及跨用户邮箱查询是否正确执行 ACL 检查 |
+| [CVE-2026-47084](https://nvd.nist.gov/vuln/detail/CVE-2026-47084) | 非管理员账户可调用本应仅限管理员使用的 `LOCALDELETE`，删除其无权删除的邮箱 | 检查 LOCALDELETE 的权限边界 |
+| [CVE-2026-47085](https://nvd.nist.gov/vuln/detail/CVE-2026-47085) | 对从未生成过授权 URL、缺少 mailbox authorization key 的邮箱，可利用可预测的空密钥伪造 URLAUTH Token，读取邮箱内容 | 需要 URLAUTH 功能及符合条件的目标邮箱 |
+| [CVE-2026-47086](https://nvd.nist.gov/vuln/detail/CVE-2026-47086) | `GENURLAUTH` 生成 URLAUTH Token 时未检查目标邮箱的 `ACL_READ` 权限，已认证用户可为无权读取的邮箱生成访问 Token | 检查 GENURLAUTH 的 ACL_READ 授权 |
+| [CVE-2026-47087](https://nvd.nist.gov/vuln/detail/CVE-2026-47087) | URLAUTH Token 创建后，授权者的邮箱访问权限被撤销，原 Token 仍然有效 | 检查权限撤销后已签发 URLAUTH 的访问是否立即失效 |
+| [CVE-2026-47088](https://nvd.nist.gov/vuln/detail/CVE-2026-47088) | 解析包含特制嵌套 MIME 注释的 RFC 822 邮件头时发生堆越界读取，可能向已认证用户返回进程堆中的敏感数据 | 检查受影响版本及邮件头解析补丁 |
+| [CVE-2026-47089](https://nvd.nist.gov/vuln/detail/CVE-2026-47089) | `LISTRIGHTS` 未限制为目标邮箱管理员调用，已认证用户可查询其他邮箱的 ACL 权限主体及权限信息 | 检查 LISTRIGHTS 是否执行管理员权限校验 |
+
+上游修复版本包括 Cyrus IMAP 3.12.3、3.10.3 和 3.8.7；Debian 12 将相关修复回移至 `3.6.1-4+deb12u5`，Debian 13 修复版本为 `3.10.2-1+deb13u2`。不要只按上游版本号判断发行版软件包是否受影响，应核对发行版安全跟踪记录。
+
+这些问题并不都能通过未认证端口扫描验证。对外部测试而言，先识别 Cyrus 产品和版本；需要账户、特定扩展或 Sieve 配置的项目，应在授权账户和对应功能条件下验证，不要把普通 Banner 识别当作漏洞确认。
+
+### 其他 IMAP 实现
+
+根据 Banner 确认产品和版本，再查询对应安全公告。常见实现包括 Dovecot、Cyrus IMAP、Courier 和 Microsoft Exchange。
+
+Microsoft Exchange 的 IMAP4 服务是否启用、认证机制和服务器版本需要分别确认。NTLM 信息枚举只说明服务响应了 NTLM 协商，不能据此断定存在 Exchange 专属漏洞。Exchange 漏洞应按具体产品版本和 Microsoft 安全公告核对，不将其他 Exchange 组件的漏洞归入 IMAP。
 
 - [NVD 漏洞数据库](https://nvd.nist.gov/)
 - [Dovecot Security Advisories](https://dovecot.org/security.html)
-- [Ubuntu Security Notices — Cyrus IMAP](https://ubuntu.com/security/notices?package=cyrus-imapd)
+- [Cyrus IMAP Release Notes](https://www.cyrusimap.org/imap/download/release-notes/index.html)
+- [Debian Security Tracker — cyrus-imapd](https://security-tracker.debian.org/tracker/source-package/cyrus-imapd)
 - [Microsoft Security Update Guide](https://msrc.microsoft.com/update-guide)
 
 ## 利用
