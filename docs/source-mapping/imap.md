@@ -1,0 +1,90 @@
+# IMAP 来源研究记录
+
+## 第一轮：HackTricks 底稿
+
+主要来源：
+- https://github.com/HackTricks-wiki/hacktricks/blob/master/src/network-services-pentesting/pentesting-imap.md
+
+保留并翻译的实用内容：
+- TCP/143、993 端口及明文、STARTTLS、隐式 TLS 连接方式。
+- Netcat、OpenSSL Banner 获取。
+- NTLM AUTHENTICATE 信息泄露及 Nmap imap-ntlm-info。
+- IMAP 标签式命令语法。
+- LOGIN、LIST、LSUB、CREATE、DELETE、RENAME、STATUS、SELECT、FETCH、LOGOUT。
+- curl 邮箱枚举、搜索和邮件下载。
+- Shodan 查询语法。
+- Metasploit imap_version 快速识别。
+
+## 第二轮：其他公开备忘录补充
+
+### gunyakit/command-cheatsheet
+
+来源：
+- https://github.com/gunyakit/command-cheatsheet/blob/main/1.Scanning/IT-Ports/143-993-imap.md
+
+吸收内容：
+- Nmap imap-capabilities 与 imap-ntlm-info 组合扫描。
+- IMAPS 的 Hydra 调用方式交叉对照。
+- FETCH 1:* (UID FLAGS) 枚举邮件 UID 和标记。
+- SEARCH FROM、SEARCH SUBJECT、SEARCH BODY、SEARCH SINCE 常用搜索条件。
+- curl 使用 -X 'SEARCH ...' 发送 IMAP 搜索命令。
+- BODY.PEEK[] 读取邮件内容，避免自动设置已读标记。
+
+### h4po0n/pentesting-methodology
+
+来源：
+- https://github.com/h4po0n/pentesting-methodology/blob/main/01-Enumeration/_Port-Methodology/143-IMAP.md
+
+吸收内容：
+- Nmap -sC -sV 与 IMAP 专用 NSE。
+- Telnet、Netcat Banner 获取。
+- 完整的标签式交互会话。
+- Hydra 和 Medusa 凭据测试方向。
+- Metasploit imap_version 版本识别入口。
+- SELECT 与 EXAMINE 的读写/只读差异。
+
+### magev0 Obsidian Cheatsheets
+
+来源：
+- https://github.com/magev0/magev0.github.io/blob/main/cheatsheets/03-internal-networks/01-cheatsheets/02-service-enumeration/12-imap-143.md
+
+吸收内容：
+- LIST、LSUB、STATUS、FETCH、SEARCH 的实际组合操作。
+- Nmap imap-brute 自定义 userdb、passdb 参数。
+- curl 通过 UID 获取指定邮件。
+- SEARCH BODY 搜索凭据和敏感邮件。
+
+### PabloMartinMoreno/Obsidian-2.0
+
+来源：
+- https://github.com/PabloMartinMoreno/Obsidian-2.0/blob/main/04%20-%20Content/Services/IMAP%20(143,%20993)%20-%20Enumeraci%C3%B3n.md
+
+吸收内容：
+- 端口速查和 Nmap 能力/NTLM 枚举组合。
+- 将命令按枚举动作组织，而不是单纯罗列协议介绍。
+
+## 工具实现核对
+
+- Nmap imap-capabilities：脚本输出示例为 LOGINDISABLED IDLE IMAP4 LITERAL+ STARTTLS NAMESPACE IMAP4rev1。
+- Nmap imap-ntlm-info：通过无凭据 NTLM challenge 获取 Target_Name、NetBIOS/DNS 名称和 Product_Version。
+- Nmap imap-brute：支持 LOGIN、PLAIN、CRAM-MD5、DIGEST-MD5、NTLM；参数 imap-brute.auth 选择认证机制；脚本类别为 brute、intrusive。
+- Hydra IMAP 模块：支持 LOGIN、PLAIN、CRAM-MD5、DIGEST-MD5 等；IMAPS 可使用 SSL 模式和 993 端口。
+- Metasploit auxiliary/scanner/imap/imap_version：用于 IMAP Banner/版本识别。
+
+Sources:
+- https://nmap.org/nsedoc/scripts/imap-capabilities.html
+- https://nmap.org/nsedoc/scripts/imap-ntlm-info.html
+- https://nmap.org/nsedoc/scripts/imap-brute.html
+- https://github.com/nmap/nmap/blob/master/scripts/imap-capabilities.nse
+- https://github.com/nmap/nmap/blob/master/scripts/imap-ntlm-info.nse
+- https://github.com/nmap/nmap/blob/master/scripts/imap-brute.nse
+- https://github.com/vanhauser-thc/thc-hydra/blob/master/hydra-imap.c
+- https://github.com/rapid7/metasploit-framework/blob/master/modules/auxiliary/scanner/imap/imap_version.rb
+
+## 内容边界
+
+- 保留服务识别、能力枚举、NTLM 信息、常用命令、邮箱枚举、搜索、邮件读取、认证测试和相关漏洞。
+- 不增加邮件客户端安装教程；Evolution 属于客户端使用方式，不是渗透测试速查核心内容。
+- 不把 IMAP 写成协议教材；RFC 仅作为命令和行为核对来源。
+- 不虚构 Banner、认证成功响应或邮件内容输出。仅使用 HackTricks 原始 NTLM 示例和 Nmap 官方 NSE 输出；其他命令无来源输出时只展示命令。
+- 邮箱读取优先使用 BODY.PEEK[]，避免普通 FETCH 操作改变邮件已读标记。
