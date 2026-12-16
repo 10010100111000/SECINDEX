@@ -35,32 +35,50 @@ PORT    STATE SERVICE
 
 ### 获取 Banner
 
-~~~bash
-nc -nv TARGET 110
+~~~console
+$ nc -nv TARGET 110
+(UNKNOWN) [TARGET] 110 (pop3) open
++OK Dovecot ready.
 ~~~
 
-~~~bash
-openssl s_client -connect TARGET:995 -crlf -quiet
+~~~console
+$ openssl s_client -connect TARGET:995 -crlf -quiet
+CONNECTED(00000003)
+...
++OK Dovecot ready.
 ~~~
 
-记录服务欢迎信息和软件标识。示例：
-
-~~~text
-+OK beta POP3 server (JAMES POP3 Server 2.3.2) ready
-~~~
+Banner 中若直接返回软件名称和版本，记录该信息用于后续版本漏洞检索。
 
 ### 查询服务器能力
 
-连接后执行：
+连接 TCP/110 后执行 `CAPA`：
 
-~~~text
+~~~console
+$ nc -nv TARGET 110
+(UNKNOWN) [TARGET] 110 (pop3) open
++OK Dovecot ready.
 CAPA
++OK Capability list follows
+TOP
+UIDL
+RESP-CODES
+PIPELINING
+AUTH-RESP-CODE
+SASL PLAIN LOGIN
+.
+QUIT
++OK Logging out.
 ~~~
 
-也可以使用 Nmap：
+使用 Nmap 扫描：
 
-~~~bash
-nmap -sV -p110,995 --script "pop3-capabilities or pop3-ntlm-info" TARGET
+~~~console
+$ nmap -sV -p110,995 --script "pop3-capabilities or pop3-ntlm-info" TARGET
+PORT    STATE SERVICE
+110/tcp open  pop3
+|_pop3-capabilities: TOP UIDL RESP-CODES PIPELINING SASL PLAIN LOGIN
+|_pop3-ntlm-info: ERROR: NTLM negotiation failed
 ~~~
 
 常用脚本：
@@ -128,31 +146,44 @@ printf 'CAPA\\r\\nQUIT\\r\\n' | openssl s_client -connect TARGET:995 -crlf -quie
 
 ### 手动交互与登录
 
-连接 TCP/110：
+Linux：
 
-~~~bash
-telnet TARGET 110
-~~~
-
-也可以使用：
-
-~~~bash
-nc -nv TARGET 110
-~~~
-
-POP3 登录顺序：
-
-~~~text
+~~~console
+$ nc -nv TARGET 110
+(UNKNOWN) [TARGET] 110 (pop3) open
++OK Dovecot ready.
 USER billydean
++OK
 PASS password
++OK Logged in.
+STAT
++OK 2 1807
+QUIT
++OK Logging out.
 ~~~
 
-服务器返回 `+OK` 表示登录成功。登录后可直接执行邮件查询命令。
+Windows CMD（已安装并启用 Telnet Client）：
+
+~~~bat
+C:\> telnet TARGET 110
++OK Dovecot ready.
+USER billydean
++OK
+PASS password
++OK Logged in.
+STAT
++OK 2 1807
+QUIT
++OK Logging out.
+~~~
 
 TCP/995 使用 TLS 连接：
 
-~~~bash
-openssl s_client -connect TARGET:995 -crlf -quiet
+~~~console
+$ openssl s_client -connect TARGET:995 -crlf -quiet
+CONNECTED(00000003)
+...
++OK Dovecot ready.
 ~~~
 
 ### POP3 常用命令
@@ -174,41 +205,42 @@ openssl s_client -connect TARGET:995 -crlf -quiet
 
 ### 登录后枚举邮箱
 
-使用已获得的凭据连接 TCP/995：
-
-~~~bash
-openssl s_client -connect TARGET:995 -crlf -quiet
-~~~
-
-依次输入：
-
-~~~text
+~~~console
+$ openssl s_client -connect TARGET:995 -crlf -quiet
+CONNECTED(00000003)
+...
++OK Dovecot ready.
 USER username
++OK
 PASS password
++OK Logged in.
 STAT
-LIST
-UIDL
-~~~
-
-示例响应：
-
-~~~text
 +OK 2 1807
+LIST
++OK 2 messages (1807 octets)
 1 786
 2 1021
+.
+UIDL
++OK
+1 8F5A2C001
+2 8F5A2C002
+.
 ~~~
-
-- `STAT`：邮箱有 2 封邮件，总大小 1807 字节。
-- `LIST`：第 1 封邮件 786 字节，第 2 封邮件 1021 字节。
-- `UIDL`：列出邮件编号及稳定的唯一标识。
 
 ### 先读取邮件头
 
 使用 `TOP` 查看邮件头，不下载完整正文：
 
-~~~text
+~~~console
 TOP 1 0
-TOP 2 0
++OK
+From: admin@example.test
+To: billydean@example.test
+Subject: VPN access
+Date: Tue, 10 Dec 2026 09:30:00 +0000
+Message-ID: <message-001@example.test>
+.
 ~~~
 
 重点查看：
@@ -231,8 +263,10 @@ RETR 1
 
 也可以使用 curl 下载指定邮件：
 
-~~~bash
-curl -u 'username:password' pop3s://TARGET/1 -o message-1.eml
+~~~console
+$ curl -u 'username:password' pop3s://TARGET/1 -o message-1.eml
+% Total    % Received % Xferd  Average Speed   Time    Time     Time  Current
+100  1021    0  1021    0     0   8500      0 --:--:-- --:--:-- --:--:--  8508
 ~~~
 
 
