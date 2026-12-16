@@ -193,3 +193,56 @@ Sources checked in this pass:
 - Hydra POP3 module source: https://github.com/vanhauser-thc/thc-hydra/blob/master/hydra-pop3.c
 
 This pass is a source and editorial review. No live POP3 server execution was performed.
+
+
+## Tool and CVE verification pass
+
+### Hydra
+
+Checked the upstream Hydra README and POP3 module source. The documented invocation style is hydra [options] TARGET PROTOCOL, with -S enabling SSL and -s setting the destination port. The POP3 module source documents STARTTLS for TCP/110. The page now uses:
+- hydra -l username -P passwords.txt pop3://TARGET
+- hydra -S -s 995 -l username -P passwords.txt TARGET pop3
+
+The POP3S URI shorthand was removed from the article because the source-backed syntax is the generic -S option with the POP3 module.
+
+### Metasploit
+
+Checked the current Rapid7 pop3_login module source and module documentation. Confirmed the module supports USERNAME, PASSWORD, USER_FILE, PASS_FILE, RPORT and SSL. POP3S requires RPORT 995 and SSL true. The article keeps the module workflow and documents the SSL option.
+
+### curl
+
+Checked curl's official URL syntax. For POP3, the URL path identifies the message number; omitting the number lists waiting messages. Therefore:
+- pop3s://TARGET/ lists messages.
+- pop3s://TARGET/1 retrieves message 1.
+The article keeps these two distinct operations.
+
+### Dovecot logging settings
+
+Updated the config audit to distinguish Dovecot 2.3 and 2.4:
+- Dovecot 2.3 uses auth_debug, auth_debug_passwords and auth_verbose_passwords.
+- Dovecot 2.4 deprecates auth_debug; use log_debug = category=auth. auth_debug_passwords = yes exposes passwords in debug logs.
+Added doveconf -n to inspect effective configuration.
+
+### Additional POP3 CVEs confirmed in NVD
+
+- CVE-2005-1133: IBM iSeries AS/400 POP3 returns distinguishable error messages for existing/non-existing user IDs.
+- CVE-2010-3780: Dovecot 1.2.x before 1.2.15; authenticated remote users can cause master-process outage by disconnecting many POP3 sessions simultaneously.
+- CVE-2014-3430: Dovecot incomplete SSL/TLS handshakes for IMAP/POP3 can leave old connections open and consume resources; affected ranges are stated in NVD.
+- CVE-2021-38084: Courier Mail Server before 1.1.5; a MITM attacker can pipeline commands after POP3 STLS and inject plaintext commands into the encrypted session.
+- CVE-2003-0264 retained: SLMail 5.1.0.4420 includes an overflow through a long POP3 password; public Exploit-DB PoCs target SLMail 5.5 and the version distinction is explicit.
+
+CVE-2020-12673 was removed from the reader-facing POP3 CVE section because NVD/vendor wording identifies the affected product as Dovecot IMAP server; a reproduction over TCP/110 alone is insufficient to classify it as a general POP3 vulnerability.
+
+Sources:
+- Hydra README: https://github.com/vanhauser-thc/thc-hydra
+- Hydra POP3 module: https://github.com/vanhauser-thc/thc-hydra/blob/master/hydra-pop3.c
+- Metasploit module source: https://github.com/rapid7/metasploit-framework/blob/master/modules/auxiliary/scanner/pop3/pop3_login.rb
+- Metasploit module docs: https://github.com/rapid7/metasploit-framework/blob/master/documentation/modules/auxiliary/scanner/pop3/pop3_login.md
+- curl POP3 URL syntax: https://curl.se/docs/url-syntax.html
+- Dovecot 2.3 logging: https://doc.dovecot.org/2.3/admin_manual/logging/
+- Dovecot 2.4 logging: https://doc.dovecot.org/2.4.0/core/admin/logging.html
+- NVD CVE-2005-1133: https://nvd.nist.gov/vuln/detail/CVE-2005-1133
+- NVD CVE-2010-3780: https://nvd.nist.gov/vuln/detail/CVE-2010-3780
+- NVD CVE-2014-3430: https://nvd.nist.gov/vuln/detail/CVE-2014-3430
+- NVD CVE-2021-38084: https://nvd.nist.gov/vuln/detail/CVE-2021-38084
+- NVD CVE-2003-0264: https://nvd.nist.gov/vuln/detail/CVE-2003-0264
