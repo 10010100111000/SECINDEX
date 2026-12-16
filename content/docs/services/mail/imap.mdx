@@ -1,0 +1,325 @@
+---
+title: IMAP
+description: IMAP 服务识别、能力枚举、认证测试、邮箱与邮件内容检索。
+aliases: [Internet Message Access Protocol, IMAP4, IMAPS]
+ports:
+  - number: 143
+    transport: tcp
+    status: default
+    label: IMAP
+  - number: 993
+    transport: tcp
+    status: default
+    label: IMAPS
+family: mail
+priority: core
+---
+
+## 基本信息
+
+IMAP（Internet Message Access Protocol）是应用层邮件访问协议，采用客户端/服务器模型，邮件保留在服务器端，客户端通过同步方式查看和管理邮箱，因此可以从多台设备访问同一邮箱。
+
+| 端口 | 服务 | 连接方式 |
+|---|---|---|
+| TCP/143 | IMAP | 明文连接，可通过 STARTTLS 升级 TLS |
+| TCP/993 | IMAPS | 连接后直接进行 TLS |
+
+## 枚举
+
+### 扫描端口与版本
+
+~~~console
+$ nmap -sV -p143,993 TARGET
+~~~
+
+### 获取 Banner
+
+TCP/143：
+
+~~~console
+$ nc -nv TARGET 143
+
+* OK IMAP server ready.
+~~~
+
+TCP/993：
+
+~~~console
+$ openssl s_client -connect TARGET:993 -crlf -quiet
+~~~
+
+TCP/143 升级 TLS：
+
+~~~console
+$ openssl s_client -starttls imap -connect TARGET:143 -crlf -quiet
+~~~
+
+记录 Banner 中的产品名称、版本和服务器标识。
+
+### 查询 IMAP 能力
+
+连接后执行 `CAPABILITY`：
+
+~~~console
+$ nc -nv TARGET 143
+
+a1 CAPABILITY
+
+* CAPABILITY IMAP4rev1 AUTH=PLAIN AUTH=LOGIN SASL-IR IDLE NAMESPACE
+a1 OK CAPABILITY completed
+~~~
+
+常见能力：
+
+| 能力 | 用途 |
+|---|---|
+| IMAP4rev1 / IMAP4rev2 | 支持的 IMAP 协议版本 |
+| STARTTLS | 支持将 TCP/143 连接升级为 TLS |
+| AUTH=PLAIN | 支持 SASL PLAIN 认证 |
+| AUTH=LOGIN | 支持 LOGIN 认证机制 |
+| IDLE | 支持实时通知邮箱变化 |
+| NAMESPACE | 支持查询邮箱命名空间 |
+| LITERAL+ | 支持非同步字面量传输 |
+
+### Nmap 扩展枚举
+
+~~~console
+$ nmap -p143,993 --script imap-capabilities,imap-ntlm-info TARGET
+~~~
+
+| 脚本 | 用途 |
+|---|---|
+| `imap-capabilities` | 获取 IMAP 服务器支持的能力 |
+| `imap-ntlm-info` | 从 NTLMSSP 响应提取主机名、域名及 Windows 版本 |
+
+### 枚举 NTLM 信息
+
+针对支持 NTLM 认证的 Windows 邮件服务：
+
+~~~console
+$ nc -nv TARGET 143
+
+a1 AUTHENTICATE NTLM
++
+TlRMTVNTUAABAAAAB4IIAAAAAAAAAAAAAAAAAAAAAAA=
+~~~
+
+服务器返回的 NTLM challenge 可能包含 NetBIOS/DNS 主机名、域名及系统版本。也可以使用 Nmap 自动提取：
+
+~~~console
+$ nmap -p143,993 --script imap-ntlm-info TARGET
+~~~
+
+### IMAP 常用交互命令
+
+IMAP 命令必须带客户端标签（tag），服务器响应会使用相同标签结束当前命令。
+
+| 命令 | 用途 |
+|---|---|
+| `CAPABILITY` | 查询服务器支持的功能 |
+| `LOGIN <user> <password>` | 使用用户名和密码登录 |
+| `AUTHENTICATE <mechanism>` | 使用 SASL 认证机制登录 |
+| `LIST "" "*"` | 列出所有邮箱和文件夹 |
+| `LSUB "" "*"` | 列出已订阅邮箱 |
+| `STATUS INBOX (MESSAGES UNSEEN RECENT)` | 查询邮箱邮件数、未读数和近期邮件数 |
+| `SELECT INBOX` | 选择邮箱并进入读写状态 |
+| `EXAMINE INBOX` | 以只读方式选择邮箱 |
+| `SEARCH ALL` | 搜索邮箱中的全部邮件 |
+| `FETCH <n> ALL` | 获取指定邮件的完整概要信息 |
+| `FETCH <n> BODY[]` | 获取指定邮件的完整内容 |
+| `STORE <n> +FLAGS (\\Seen)` | 修改邮件标记，例如设为已读 |
+| `CREATE <mailbox>` | 创建邮箱或文件夹 |
+| `DELETE <mailbox>` | 删除邮箱或文件夹 |
+| `RENAME <old> <new>` | 重命名邮箱或文件夹 |
+| `CLOSE` | 关闭当前选中的邮箱 |
+| `LOGOUT` | 退出 IMAP 会话 |
+
+完整命令：[IMAP Crib Sheet](https://donsutherland.org/crib/imap)。
+
+### 登录并枚举邮箱
+
+TCP/993：
+
+~~~console
+$ openssl s_client -connect TARGET:993 -crlf -quiet
+
+a1 LOGIN username password
+
+a1 OK LOGIN completed
+
+a2 LIST "" "*"
+
+* LIST (\\HasNoChildren) "/" "INBOX"
+* LIST (\\HasNoChildren) "/" "Sent"
+* LIST (\\HasNoChildren) "/" "Drafts"
+a2 OK LIST completed
+
+a3 STATUS INBOX (MESSAGES UNSEEN RECENT)
+
+* STATUS INBOX (MESSAGES 24 UNSEEN 3 RECENT 0)
+a3 OK STATUS completed
+~~~
+
+先通过 `LIST` 查看邮箱目录，再使用 `STATUS` 查看目标邮箱中的邮件数量和未读数量。
+
+### 搜索邮件
+
+选择邮箱后执行搜索：
+
+~~~text
+a4 SELECT INBOX
+
+a5 SEARCH ALL
+
+* SEARCH 1 2 3 4 5 6
+a5 OK SEARCH completed
+~~~
+
+常用搜索条件：
+
+| 条件 | 用途 |
+|---|---|
+| `ALL` | 搜索全部邮件 |
+| `UNSEEN` | 搜索未读邮件 |
+| `SEEN` | 搜索已读邮件 |
+| `FROM "admin@example.com"` | 按发件人搜索 |
+| `TO "user@example.com"` | 按收件人搜索 |
+| `SUBJECT "password"` | 按主题搜索 |
+| `BODY "password"` | 按正文内容搜索 |
+| `TEXT "password"` | 在邮件头和正文中搜索 |
+| `SINCE 16-Dec-2026` | 搜索指定日期之后的邮件 |
+
+组合条件示例：
+
+~~~text
+a6 SEARCH UNSEEN SUBJECT "password"
+
+* SEARCH 3 8
+a6 OK SEARCH completed
+~~~
+
+### 读取邮件
+
+读取第 2 封邮件的邮件头：
+
+~~~text
+a7 FETCH 2 BODY[HEADER]
+
+* 2 FETCH (BODY[HEADER] {245}
+From: admin@example.test
+To: user@example.test
+Subject: VPN credentials
+Date: Tue, 15 Dec 2026 09:30:00 +0000
+)
+a7 OK FETCH completed
+~~~
+
+读取完整邮件：
+
+~~~text
+a8 FETCH 2 BODY[]
+
+* 2 FETCH (BODY[] {1024}
+[邮件头与正文内容]
+)
+a8 OK FETCH completed
+~~~
+
+只获取主题和发件人：
+
+~~~text
+a9 FETCH 1:5 BODY[HEADER.FIELDS (SUBJECT FROM)]
+
+* 1 FETCH (BODY[HEADER.FIELDS (SUBJECT FROM)] {72}
+From: admin@example.test
+Subject: Password reset
+)
+a9 OK FETCH completed
+~~~
+
+### 使用 curl 枚举和下载邮件
+
+列出邮箱：
+
+~~~console
+$ curl --user username 'imaps://TARGET/'
+~~~
+
+列出 INBOX 中的邮件：
+
+~~~console
+$ curl --user username 'imaps://TARGET/INBOX?ALL'
+~~~
+
+搜索正文包含 password 的邮件：
+
+~~~console
+$ curl --user username 'imaps://TARGET/INBOX?TEXT%20password'
+~~~
+
+下载 INBOX 中第 1 封邮件：
+
+~~~console
+$ curl --user username 'imaps://TARGET/INBOX;MAILINDEX=1' -o mail-1.eml
+~~~
+
+curl 会提示输入密码。实验环境使用自签名证书时可添加 `-k`；真实目标应验证证书，不要默认关闭证书校验。
+
+## 漏洞发现
+
+### 用户名与认证机制检查
+
+查看 `CAPABILITY` 返回的认证机制，检查是否允许明文连接直接使用 LOGIN 或 PLAIN。TCP/143 应先确认是否支持 STARTTLS，并对比升级 TLS 前后的能力列表。
+
+### 检查 NTLM 信息泄露
+
+如果服务器支持 `AUTHENTICATE NTLM`，检查 NTLM challenge 是否泄露内部主机名、域名和系统版本。优先使用前面的 Nmap `imap-ntlm-info` 脚本。
+
+### 查询邮件服务器漏洞
+
+根据 Banner 确认产品和版本，再查询对应安全公告及 CVE。常见实现包括 Dovecot、Cyrus IMAP、Courier、Microsoft Exchange。
+
+- [NVD 漏洞数据库](https://nvd.nist.gov/)
+- [Dovecot Security Advisories](https://dovecot.org/security.html)
+- [Cyrus IMAP Security](https://www.cyrusimap.org/imap/reference/manpages/systemcommands.html)
+- [Microsoft Security Update Guide](https://msrc.microsoft.com/update-guide)
+
+## 利用
+
+### IMAP 认证口令测试
+
+使用 Hydra 测试已知用户名和密码字典：
+
+~~~console
+$ hydra -l username -P passwords.txt imap://TARGET
+~~~
+
+IMAPS：
+
+~~~console
+$ hydra -S -s 993 -l username -P passwords.txt TARGET imap
+~~~
+
+多个用户名测试同一个密码：
+
+~~~console
+$ hydra -S -s 993 -L users.txt -p 'Password123' TARGET imap
+~~~
+
+### 使用 curl 搜索和下载邮件
+
+已获得凭据后，使用前面的 curl 命令列出邮箱、搜索邮件并下载指定邮件。下载后在本地检索凭据：
+
+~~~console
+$ grep -Eini 'password|passwd|username|credential|token|secret' *.eml
+~~~
+
+## 参考资料
+
+- [HackTricks — Pentesting IMAP](https://book.hacktricks.wiki/en/network-services-pentesting/pentesting-imap.html)：IMAP 枚举、NTLM 信息和 curl 操作。
+- [IMAP Crib Sheet](https://donsutherland.org/crib/imap)：常用 IMAP 命令。
+- [Atmail — IMAP Commands](https://www.atmail.com/blog/imap-commands/)：IMAP 搜索与邮件操作。
+- [Nmap imap-ntlm-info](https://nmap.org/nsedoc/scripts/imap-ntlm-info.html)：NTLM 信息枚举。
+- [curl IMAP URL syntax](https://curl.se/docs/url-syntax.html#imap)：IMAP 邮箱、搜索和邮件下载。
+- [RFC 9051 — IMAP4rev2](https://www.rfc-editor.org/rfc/rfc9051)：IMAP 命令和协议定义。
+- [RFC 8314 — Cleartext Considered Obsolete](https://www.rfc-editor.org/rfc/rfc8314)：邮件访问 TLS。
