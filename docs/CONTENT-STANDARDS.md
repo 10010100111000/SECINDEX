@@ -177,3 +177,18 @@ Classify an article by the target and testing objective, not by the operating sy
 Where useful, annotate individual command blocks with optional context: execution platform, execution location, target platform, target service/protocol, access requirement and operation. These are optional command-level attributes, not mandatory article sections.
 
 Do not force every article to have separate “local” and “remote” sections. Use them only when both execution modes are meaningful and the distinction helps the reader.
+
+
+## 10. Service reference article pattern
+
+For Services & Ports, use a phase-oriented flow inspired by practical service references such as HackIndex, while preserving SECINDEX's own structure and Chinese explanations. Recommended phases are Basic Information, Enumeration, Vulnerability Discovery, Exploitation and Post-Exploitation / Follow-on. Include only phases that genuinely apply; do not fill a page with empty or generic sections to satisfy a template.
+
+Each operation should have:
+- a concrete right-TOC heading naming the check or action;
+- a short statement of what it establishes;
+- a minimal, verified command or protocol exchange;
+- relevant prerequisites and transport/authentication context;
+- expected evidence or the next decision, only when it helps;
+- safe handling notes for state-changing commands.
+
+Preserve useful technical depth from HackTricks and other reliable cheatsheets, but distinguish upstream reference material from independent verification. Use RFCs and vendor/tool documentation for protocol semantics and command syntax. Do not copy text verbatim; reorganize, explain and cite sources.
