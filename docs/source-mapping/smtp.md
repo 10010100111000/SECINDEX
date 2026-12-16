@@ -170,3 +170,23 @@ The user's intended scope is confirmed: practical SMTP checks stay together on t
 - SMTP Smuggling Tools: https://github.com/The-Login/SMTP-Smuggling-Tools
 
 This is a source review and documentation correction pass; no live SMTP server was tested.
+
+
+## Final reader-facing cleanup
+
+- Kept all SMTP-specific practical material in `smtp.mdx`; no separate topic pages were created.
+- Removed the Postfix server-administration configuration subsection after the user clarified that defensive configuration guidance is outside this penetration-testing quick reference. The SMTP Smuggling detection methods and relevant CVEs remain.
+- Rechecked Nmap `smtp-brute` arguments against the script: `smtp-brute.auth` selects LOGIN, PLAIN, CRAM-MD5, DIGEST-MD5 or NTLM; the script is categorized `brute` and `intrusive`.
+- Rechecked `smtp-enum-users`: the default method order is RCPT, VRFY, EXPN; valid method argument is a Lua table and the CLI argument is quoted to protect shell braces.
+- Rechecked Metasploit `smtp_enum`: it is a VRFY/EXPN/RCPT username-enumeration module and uses `USER_FILE`; avoid describing it as a credential brute-force module.
+- Rechecked `smtp-open-relay`: official example output is `Server is an open relay (1/16 tests)`, which means one of the predefined sender/recipient combinations succeeded, not that all tests succeeded.
+- Rechecked SMTP Smuggling Scanner README: inbound tests send ordinary and smuggled test messages to the supplied mailbox; outbound tests require an outbound SMTP server, sender, authentication and recipient. Setup-check and actual smuggling checks are separate commands.
+- Reformatted representative SMTP sessions so the command and server response are separated by a blank line, consistent with SECINDEX's command-block style.
+
+Sources:
+- Nmap smtp-brute source: https://github.com/nmap/nmap/blob/master/scripts/smtp-brute.nse
+- Nmap smtp-enum-users source: https://github.com/nmap/nmap/blob/master/scripts/smtp-enum-users.nse
+- Nmap smtp-open-relay source: https://github.com/nmap/nmap/blob/master/scripts/smtp-open-relay.nse
+- Metasploit smtp_enum source: https://github.com/rapid7/metasploit-framework/blob/master/modules/auxiliary/scanner/smtp/smtp_enum.rb
+- SMTP Smuggling Tools README: https://github.com/The-Login/SMTP-Smuggling-Tools
+- smtpsmug README: https://github.com/hannob/smtpsmug
