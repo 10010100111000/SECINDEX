@@ -422,6 +422,7 @@ a2 LOGOUT
 | [CVE-2026-42392](https://nvd.nist.gov/vuln/detail/CVE-2026-42392) | 启用 URLAUTH 时，已认证用户发送无效 IMAP URLFETCH，错误响应可能包含未初始化内存 | OX Dovecot Pro：2.3.0–2.3.22.1、3.0.0–3.0.6、3.1.0–3.1.5；CE：2.3.0–2.4.4 |
 | [CVE-2026-52687](https://nvd.nist.gov/vuln/detail/CVE-2026-52687) | 已认证用户通过 IMAP COMPRESS ZSTD 选择高内存开销的压缩算法并建立多个连接，可导致进程内存耗尽 | OX Dovecot Pro：2.3.11–2.3.22.1、3.0.0–3.0.6、3.1.0–3.1.5；CE：2.3.11–2.4.4 |
 | [CVE-2026-40017](https://nvd.nist.gov/vuln/detail/CVE-2026-40017) | 可投递特制邮件，使 IMAP THREAD 在处理 References 头时发生哈希碰撞，造成 CPU 消耗 | OX Dovecot Pro：2.3.0–2.3.22.1、3.0.0–3.0.6、3.1.0–3.1.5；CE：2.3.0–2.4.4 |
+| [CVE-2026-40015](https://nvd.nist.gov/vuln/detail/CVE-2026-40015) | 已认证用户可对 imap-hibernate 服务建立大量连接并发送无效命令，触发进程崩溃 | OX Dovecot Pro：2.3.0–2.3.22.1、3.0.0–3.0.6、3.1.0–3.1.5；CE：2.3.0–2.4.4 |
 | [CVE-2026-40203](https://nvd.nist.gov/vuln/detail/CVE-2026-40203) | 启用 IMAP COMPRESS=DEFLATE 时，可通过压缩响应长度推测邮箱中是否存在特定内容，属于 CRIME 类侧信道 | OX Dovecot Pro：2.3.0–2.3.22.1、3.0.0–3.0.6、3.1.0–3.1.5；CE：2.3.0–2.4.4 |
 | [CVE-2026-33603](https://nvd.nist.gov/vuln/detail/CVE-2026-33603) | SCRAM TLS Channel Binding 处理缺陷；位于客户端与服务器之间的攻击者可通过特制 Base64 交换伪造 Channel Binding | OX Dovecot Pro 3.1.0–3.1.4；CE 2.4.0–2.4.3 |
 | [CVE-2026-73208](https://nvd.nist.gov/vuln/detail/CVE-2026-73208) | 配置多个 OAuth2 scope 时，部分远程 Token 验证路径可能只检查其中一个 scope，导致权限不足的 Token 通过认证 | OX Dovecot Pro：2.3.13–2.3.22.1、3.0.0–3.0.6、3.1.0–3.1.5；CE：2.3.13–2.4.4；需启用 OAuth2 认证及多 scope 配置 |
@@ -517,3 +518,4 @@ $ hydra -S -s 993 -L users.txt -p 'Password123' TARGET imap -t 3 -W 5
 - [Dovecot CVE-2026-40203](https://dovecot.org/security.html)：IMAP COMPRESS 响应长度侧信道。
 - [Dovecot CVE-2026-33603](https://dovecot.org/security.html)：SCRAM TLS Channel Binding 认证问题。
 - [Dovecot CVE-2026-73208](https://dovecot.org/security.html)：OAuth2 scope 验证问题。
+- [Dovecot CVE-2026-40015](https://dovecot.org/security.html)：IMAP Hibernate 服务崩溃。
