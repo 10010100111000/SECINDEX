@@ -314,6 +314,75 @@ EHLO test
 
 检查 AUTH PLAIN/LOGIN 是否只在 TLS 建立后提供。PLAIN/LOGIN 的认证数据采用 Base64 编码，本身不提供加密。
 
+### SMTP Smuggling 检查
+
+SMTP Smuggling 利用发送端与接收端对邮件结束标记的解析差异。发送端将异常换行序列作为邮件正文转发，接收端却将其识别为 `DATA` 结束标记，后续内容便可能被解析为新的 SMTP 事务。
+
+重点检查：
+
+- 发送端是否原样转发非标准换行。
+- 接收端是否接受非标准 `DATA` 结束序列。
+- 两端是否对裸 LF、裸 CR 和点号透明处理采用不同规则。
+- 邮件是否通过 `DATA` 传输；`BDAT` 使用长度分帧，经典 Smuggling 路径不同。
+
+常见检测工具：
+
+~~~console
+$ git clone https://github.com/hannob/smtpsmug
+$ cd smtpsmug
+$ make
+$ ./smtpsmug -s TARGET -p 25 -t owned-recipient@example.test
+~~~
+
+检查中继服务器的入站和出站行为：
+
+~~~console
+$ git clone https://github.com/The-Login/SMTP-Smuggling-Tools
+$ cd SMTP-Smuggling-Tools
+$ python3 smtp_smuggling_scanner.py owned-recipient@example.test
+~~~
+
+工具会测试接收端对不同结束序列的处理。出站测试需要配置可用的 SMTP Relay、端口及认证信息。
+
+**判断重点：** 不能只看扫描器报告某种换行被接受。需要确认发送端是否转发该字节序列，以及接收端是否将后续数据解析为第二封邮件。只对自有或授权的发件、收件系统测试。
+
+参考：[SEC Consult — SMTP Smuggling: Spoofing E-Mails Worldwide](https://sec-consult.com/blog/detail/smtp-smuggling-spoofing-e-mails-worldwide/) · [Postfix — SMTP Smuggling](https://www.postfix.org/smtp-smuggling.html)。
+
+### 邮件域名身份验证记录
+
+检查 SPF：
+
+~~~console
+$ dig +short TXT example.com
+~~~
+
+检查 DMARC：
+
+~~~console
+$ dig +short TXT _dmarc.example.com
+~~~
+
+检查 DKIM（需要已知 selector）：
+
+~~~console
+$ dig +short TXT selector._domainkey.example.com
+~~~
+
+检查 MTA-STS：
+
+~~~console
+$ dig +short TXT _mta-sts.example.com
+$ curl -sS https://mta-sts.example.com/.well-known/mta-sts.txt
+~~~
+
+检查 SMTP TLS 报告策略：
+
+~~~console
+$ dig +short TXT _smtp._tls.example.com
+~~~
+
+这些记录用于检查邮件域名的发件身份验证和传输安全策略。重点查看 SPF 的 `-all` / `~all`、DMARC 的 `p=` 与对齐策略、DKIM 公钥记录，以及 MTA-STS 的 `mode` 和 MX 匹配范围。
+
 ### Nmap SMTP 漏洞脚本
 
 ~~~console
@@ -321,6 +390,17 @@ $ nmap -p25 --script smtp-vuln-cve2010-4344,smtp-vuln-cve2011-1720,smtp-vuln-cve
 ~~~
 
 脚本针对特定历史漏洞进行检测。扫描结果需结合 MTA 产品、版本和发行版补丁状态核对。
+
+### 常见邮件服务器 CVE
+
+| CVE | 产品 | 漏洞与检查重点 |
+|---|---|---|
+| [CVE-2019-10149](https://nvd.nist.gov/vuln/detail/CVE-2019-10149) | Exim 4.87–4.91 | 本地或远程邮件投递路径中的命令执行；检查版本、补丁及邮件投递配置 |
+| [CVE-2023-51766](https://nvd.nist.gov/vuln/detail/CVE-2023-51766) | Exim 4.97 及之前受影响版本 | SMTP Smuggling；检查 DATA、PIPELINING、CHUNKING 处理及是否已升级至修复版本 |
+| [CVE-2023-51765](https://nvd.nist.gov/vuln/detail/CVE-2023-51765) | Sendmail 8.17.2 及之前受影响版本 | SMTP Smuggling；核对 Sendmail 版本和发行版补丁 |
+| [CVE-2024-####](https://nvd.nist.gov/) | 邮件网关 / MTA | 根据实际产品与版本在 NVD 和厂商公告中检索，不按端口猜测漏洞 |
+
+Exim CVE-2019-10149 还需核对邮件投递身份、可触发的本地投递路径和厂商回移补丁；不能只凭 Banner 判断可利用。
 
 ### 查询邮件服务器漏洞
 
@@ -349,7 +429,6 @@ $ hydra -l user@example.test -P passwords.txt -s 587 TARGET smtp -m TLS -t 3
 - `-m TLS`：使用 STARTTLS。
 - `-t`：并发任务数。
 
-
 密码喷洒：每轮对用户名列表使用一个密码，轮次之间留出间隔：
 
 ~~~console
@@ -371,7 +450,6 @@ $ swaks --to recipient@example.test --from tester@example.test --server TARGET -
 ~~~console
 $ swaks --to recipient@example.test --from tester@example.test --server TARGET --port 587 --tls --auth LOGIN --auth-user tester@example.test
 ~~~
-
 
 
 swaks 会提示输入密码。检查 SMTP 响应中的认证结果、发件人/收件人接受情况及最终队列响应。
