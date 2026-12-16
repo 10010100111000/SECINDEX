@@ -114,6 +114,79 @@ $ nmap -p110,995 --script pop3-capabilities,pop3-ntlm-info TARGET
 
 输出字段来自 Nmap 官方脚本文档：[pop3-capabilities](https://nmap.org/nsedoc/scripts/pop3-capabilities.html) · [pop3-ntlm-info](https://nmap.org/nsedoc/scripts/pop3-ntlm-info.html)。
 
+### APOP 认证
+
+检查 Banner 是否包含 APOP 时间戳：
+
+~~~console
+$ nc -nv TARGET 110
+
++OK POP3 server ready <1896.697170952@dbc.mtview.ca.us>
+~~~
+
+使用 APOP 登录时，客户端计算：
+
+~~~text
+MD5(<timestamp> + <shared-secret>)
+~~~
+
+RFC 1939 示例：
+
+~~~console
+$ nc -nv TARGET 110
+
+APOP mrose c4c9334bac560ecc979e58001b3e22fb
+
++OK mrose's maildrop has 2 messages (320 octets)
+~~~
+
+示例共享密码为 `tanstaaf`。摘要必须使用服务器本次连接返回的完整时间戳计算，不能复用其他会话的摘要。APOP 只用于认证，不加密后续邮件传输；仍应优先使用 TLS。
+
+### SASL 认证
+
+先通过 `CAPA` 查看 `SASL` 行公布的机制。若支持列表在执行 STLS 前后发生变化，使用 TLS 建立后的机制列表。
+
+TCP/110 先升级 TLS：
+
+~~~console
+$ openssl s_client -starttls pop3 -connect TARGET:110 -crlf -quiet
+
+CAPA
++OK List of capabilities follows
+SASL PLAIN DIGEST-MD5 GSSAPI ANONYMOUS
+IMPLEMENTATION POP3 server
+.
+~~~
+
+使用 SASL PLAIN 登录（RFC 5034 示例凭据为 test / test）：
+
+~~~console
+AUTH PLAIN dGVzdAB0ZXN0AHRlc3Q=
+
++OK Maildrop locked and ready
+~~~
+
+若服务端未接受初始响应，也可使用分步交互：
+
+~~~text
+AUTH PLAIN
+
++
+dGVzdAB0ZXN0AHRlc3Q=
+
++OK Maildrop locked and ready
+~~~
+
+检查匿名认证：
+
+~~~console
+AUTH ANONYMOUS c2lyaGM=
+
++OK Maildrop locked and ready
+~~~
+
+`c2lyaGM=` 是字符串 `sirhc` 的 Base64 编码，用作匿名访问的追踪标识，不是账户密码。登录成功后检查匿名会话能读取哪些邮箱内容及可执行哪些操作。
+
 ### 常用交互命令
 
 | 命令 | 用途 |
@@ -121,6 +194,8 @@ $ nmap -p110,995 --script pop3-capabilities,pop3-ntlm-info TARGET
 | `CAPA` | 列出服务器支持的扩展能力 |
 | `USER <username>` | 提交邮箱用户名 |
 | `PASS <password>` | 提交邮箱密码 |
+| `APOP <username> <digest>` | 使用服务器 Banner 中的时间戳和共享密码计算 MD5 摘要并登录 |
+| `AUTH <mechanism> [response]` | 使用 CAPA 公布的 SASL 机制进行认证 |
 | `STAT` | 返回邮件总数和邮箱总字节数 |
 | `LIST [<n>]` | 列出邮件编号和大小；指定编号时只返回该邮件 |
 | `UIDL [<n>]` | 列出邮件唯一标识；指定编号时只返回该邮件 |
@@ -190,6 +265,29 @@ RETR 1
 只读枚举使用 `STAT`、`LIST`、`UIDL`、`TOP`、`RETR`。不要执行 `DELE`；成功执行 `QUIT` 后会提交删除标记。
 
 ## 漏洞发现
+
+### APOP 与 SASL 认证机制检查
+
+检查 CAPA 中公布的认证机制：
+
+~~~console
+$ nc -nv TARGET 110
+
+CAPA
++OK Capability list follows
+SASL PLAIN LOGIN ANONYMOUS
+STLS
+.
+~~~
+
+重点检查：
+
+- 是否公布 APOP 时间戳并接受 APOP 登录。
+- SASL 是否公布 PLAIN、LOGIN、CRAM-MD5、ANONYMOUS 等机制。
+- PLAIN/LOGIN 是否只能在 TLS 建立后使用。
+- ANONYMOUS 登录是否成功，以及匿名会话获得的邮箱访问权限。
+
+SASL PLAIN 和 LOGIN 应在 TLS 会话中使用。RFC 5034 要求服务端支持在 STLS 建立前禁用明文密码机制的配置。
 
 ### 用户名枚举
 
@@ -393,6 +491,7 @@ $ grep -Eiorh 'https?://[^[:space:]<>"]+' *.eml | sort -u
 - [RFC 2449 — POP3 Extension Mechanism](https://www.rfc-editor.org/rfc/rfc2449.html)：CAPA 与扩展能力。
 - [RFC 2595 — Using TLS with IMAP, POP3 and ACAP](https://www.rfc-editor.org/rfc/rfc2595.html)：STLS。
 - [RFC 5034 — POP3 SASL Authentication Mechanism](https://www.rfc-editor.org/rfc/rfc5034.html)：POP3 AUTH 与 SASL。
+- [RFC 4505 — SASL ANONYMOUS](https://www.rfc-editor.org/rfc/rfc4505.html)：匿名认证机制。
 - [Nmap POP3 NSE](https://nmap.org/nsedoc/scripts/)：POP3 服务枚举脚本。
 - [Dovecot 安全公告](https://dovecot.org/security.html)：Dovecot 漏洞与修复版本。
 - [Dovecot 认证配置](https://doc.dovecot.org/main/core/config/auth.html)：认证和日志配置。
