@@ -94,9 +94,9 @@ PORT    STATE SERVICE
 
 分别查询两个端口的能力：
 
-~~~bash
-printf 'CAPA\\r\\nQUIT\\r\\n' | nc -nv TARGET 110
-printf 'CAPA\\r\\nQUIT\\r\\n' | openssl s_client -connect TARGET:995 -crlf -quiet 2>/dev/null
+~~~console
+$ printf 'CAPA\\r\\nQUIT\\r\\n' | nc -nv TARGET 110
+$ printf 'CAPA\\r\\nQUIT\\r\\n' | openssl s_client -connect TARGET:995 -crlf -quiet 2>/dev/null
 ~~~
 
 对比两端的 `SASL`、`STLS`、`UIDL`、`TOP`。重点检查 TCP/110 是否在未升级 TLS 时公布并允许使用 PLAIN/LOGIN。
@@ -105,14 +105,14 @@ printf 'CAPA\\r\\nQUIT\\r\\n' | openssl s_client -connect TARGET:995 -crlf -quie
 
 先查看 TCP/110 的能力：
 
-~~~bash
-printf 'CAPA\\r\\nQUIT\\r\\n' | nc -nv TARGET 110
+~~~console
+$ printf 'CAPA\\r\\nQUIT\\r\\n' | nc -nv TARGET 110
 ~~~
 
 再使用测试账户检查 USER/PASS 是否必须先执行 STLS：
 
-~~~bash
-printf 'USER testuser\\r\\nPASS testpass\\r\\nQUIT\\r\\n' | nc -nv TARGET 110
+~~~console
+$ printf 'USER testuser\\r\\nPASS testpass\\r\\nQUIT\\r\\n' | nc -nv TARGET 110
 ~~~
 
 若服务器接受 USER/PASS 并进入密码验证，而未要求先执行 STLS，则该连接允许明文认证。测试时只使用专用测试账户，不发送真实凭据。
@@ -121,9 +121,9 @@ printf 'USER testuser\\r\\nPASS testpass\\r\\nQUIT\\r\\n' | nc -nv TARGET 110
 
 ### 检查是否完全没有 TLS
 
-~~~bash
-nmap -sV -p110,995 TARGET
-printf 'CAPA\\r\\nQUIT\\r\\n' | nc -nv TARGET 110 | grep -i STLS
+~~~console
+$ nmap -sV -p110,995 TARGET
+$ printf 'CAPA\\r\\nQUIT\\r\\n' | nc -nv TARGET 110 | grep -i STLS
 ~~~
 
 如果 TCP/995 未开放，且 TCP/110 的 CAPA 不提供 STLS，则该服务没有提供 POP3 TLS 连接方式。
@@ -132,14 +132,14 @@ printf 'CAPA\\r\\nQUIT\\r\\n' | nc -nv TARGET 110 | grep -i STLS
 
 TCP/110：
 
-~~~bash
-printf 'CAPA\\r\\nQUIT\\r\\n' | nc -nv TARGET 110 | grep -i SASL
+~~~console
+$ printf 'CAPA\\r\\nQUIT\\r\\n' | nc -nv TARGET 110 | grep -i SASL
 ~~~
 
 TCP/995：
 
-~~~bash
-printf 'CAPA\\r\\nQUIT\\r\\n' | openssl s_client -connect TARGET:995 -crlf -quiet 2>/dev/null | grep -i SASL
+~~~console
+$ printf 'CAPA\\r\\nQUIT\\r\\n' | openssl s_client -connect TARGET:995 -crlf -quiet 2>/dev/null | grep -i SASL
 ~~~
 
 比较两端公布的认证机制。PLAIN/LOGIN 不提供凭据加密；检查它们是否能在未建立 TLS 的连接中使用。
@@ -277,16 +277,16 @@ $ curl -u 'username:password' pop3s://TARGET/1 -o message-1.eml
 
 ### Nmap 服务识别与脚本扫描
 
-~~~bash
-nmap -sV -p110,995 --script "pop3-capabilities or pop3-ntlm-info" TARGET
+~~~console
+$ nmap -sV -p110,995 --script "pop3-capabilities or pop3-ntlm-info" TARGET
 ~~~
 
 ### Hydra 口令测试
 
 已知用户名时：
 
-~~~bash
-hydra -l username -P passwords.txt TARGET pop3
+~~~console
+$ hydra -l username -P passwords.txt TARGET pop3
 ~~~
 
 ### Metasploit 版本识别
@@ -317,8 +317,8 @@ auth_verbose_passwords
 
 ### 检查 TLS 证书
 
-~~~bash
-openssl s_client -connect TARGET:995 -servername mail.example.test </dev/null 2>/dev/null \
+~~~console
+$ openssl s_client -connect TARGET:995 -servername mail.example.test </dev/null 2>/dev/null \
   | openssl x509 -noout -subject -issuer -dates -ext subjectAltName
 ~~~
 
