@@ -4,6 +4,7 @@ import { createRelativeLink } from 'fumadocs-ui/mdx';
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import { getMDXComponents } from '@/components/mdx';
+import { DocsBreadcrumb } from '@/components/docs-breadcrumb';
 
 export default async function Page(props: PageProps<'/docs/[[...slug]]'>) {
   const params = await props.params;
@@ -27,6 +28,7 @@ export default async function Page(props: PageProps<'/docs/[[...slug]]'>) {
     <DocsPage
       toc={toc}
       full={page.data.full}
+      breadcrumb={{ component: <DocsBreadcrumb /> }}
       tableOfContent={{ style: 'block' }}
       tableOfContentPopover={{ style: 'block' }}
     >

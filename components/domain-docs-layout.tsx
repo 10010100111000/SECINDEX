@@ -1,6 +1,5 @@
 'use client';
 
-import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { DocsLayout } from 'fumadocs-ui/layouts/notebook';
 import type * as PageTree from 'fumadocs-core/page-tree';
@@ -63,7 +62,7 @@ export function DomainDocsLayout({
     return (
       <div className="min-h-screen bg-fd-background text-fd-foreground">
         <GlobalHeader />
-        <main className="mx-auto w-full max-w-[1280px] px-4 py-4 md:px-6 md:py-5">
+        <main className="mx-auto w-full max-w-[1440px] px-4 py-6 md:px-6 lg:px-8">
           {children}
         </main>
       </div>
@@ -84,15 +83,6 @@ export function DomainDocsLayout({
       sidebar={{
         collapsible: true,
         defaultOpenLevel: 2,
-        banner: domain ? (
-          <Link
-            href={domain.href}
-            className="flex items-center gap-1.5 rounded-lg border bg-fd-secondary/50 px-2.5 py-1.5 text-xs font-medium text-fd-muted-foreground transition-colors hover:bg-fd-accent hover:text-fd-accent-foreground"
-          >
-            <span aria-hidden>←</span>
-            <span>返回「{domain.label}」总览</span>
-          </Link>
-        ) : undefined,
       }}
     >
       {children}

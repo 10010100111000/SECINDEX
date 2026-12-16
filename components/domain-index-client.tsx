@@ -39,61 +39,82 @@ export function DomainIndexClient({
       .filter((group) => group.items.length > 0);
   }, [groups, q]);
 
+  const totalCount = useMemo(
+    () => visibleGroups.reduce((sum, group) => sum + group.items.length, 0),
+    [visibleGroups],
+  );
+
   const gridClass =
     columns === 2
-      ? 'grid grid-cols-1 gap-px sm:grid-cols-2'
-      : 'grid grid-cols-1 gap-px sm:grid-cols-2 lg:grid-cols-3';
+      ? 'grid grid-cols-1 gap-x-10 gap-y-8 sm:grid-cols-2'
+      : 'grid grid-cols-1 gap-x-10 gap-y-8 sm:grid-cols-2 lg:grid-cols-3';
 
   return (
-    <div className="not-prose space-y-3">
-      <div className="flex items-center justify-end">
-        <div className="relative w-full max-w-xs">
+    <div className="not-prose space-y-6">
+      <div className="flex items-center gap-3">
+        <label className="relative flex-1">
+          <span className="sr-only">筛选当前栏目专题</span>
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-fd-muted-foreground"
+          >
+            <circle cx="11" cy="11" r="8" />
+            <path d="m21 21-4.3-4.3" />
+          </svg>
           <input
-            aria-label="过滤当前栏目专题"
             type="search"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="过滤当前栏目专题…"
-            className="h-8 w-full rounded-lg border bg-fd-card px-2.5 text-xs text-fd-foreground outline-none transition-colors placeholder:text-fd-muted-foreground focus:border-fd-primary"
+            placeholder="筛选当前栏目专题…"
+            className="h-9 w-full rounded-lg border bg-fd-background pl-9 pr-3 text-sm text-fd-foreground outline-none transition-colors placeholder:text-fd-muted-foreground focus:border-fd-primary"
           />
-        </div>
+        </label>
+        <span className="shrink-0 font-mono text-xs tabular-nums text-fd-muted-foreground">
+          {totalCount} 项
+        </span>
       </div>
 
       {visibleGroups.length === 0 ? (
-        <div className="rounded-xl border bg-fd-card px-4 py-10 text-center text-sm text-fd-muted-foreground">
+        <p className="py-10 text-center text-sm text-fd-muted-foreground">
           {groups.length === 0 ? '该栏目专题内容建设中。' : '没有匹配的专题。'}
-        </div>
+        </p>
       ) : (
-        <div className="overflow-hidden rounded-xl border bg-fd-border">
-          <div className={gridClass}>
-            {visibleGroups.map((group) => (
-              <section key={group.title} className="flex min-w-0 flex-col bg-fd-card px-4 py-3.5">
-                <div className="mb-2 flex items-baseline justify-between gap-2 border-b pb-2">
-                  <h2 className="text-xs font-semibold text-fd-foreground">{group.title}</h2>
-                  <span className="font-mono text-xs tabular-nums text-fd-muted-foreground">
-                    {group.items.length}
-                  </span>
-                </div>
-                <ul className="flex flex-col">
-                  {group.items.map((item) => (
-                    <li key={item.href}>
-                      <Link
-                        href={item.href}
-                        className="-mx-1.5 flex items-baseline justify-between gap-3 rounded-md px-1.5 py-1.5 text-sm transition-colors hover:bg-fd-accent"
-                      >
-                        <span className="truncate font-medium text-fd-foreground">{item.title}</span>
-                        {item.description ? (
-                          <span className="hidden max-w-[52%] truncate text-xs text-fd-muted-foreground sm:inline">
-                            {item.description}
-                          </span>
-                        ) : null}
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            ))}
-          </div>
+        <div className={gridClass}>
+          {visibleGroups.map((group) => (
+            <section key={group.title} className="min-w-0 space-y-2">
+              <div className="flex items-baseline justify-between gap-2 border-b pb-2">
+                <h2 className="text-sm font-semibold text-fd-foreground">{group.title}</h2>
+                <span className="font-mono text-xs tabular-nums text-fd-muted-foreground">
+                  {group.items.length}
+                </span>
+              </div>
+              <ul className="flex flex-col">
+                {group.items.map((item) => (
+                  <li key={item.href}>
+                    <Link
+                      href={item.href}
+                      className="group flex items-baseline justify-between gap-3 border-b border-fd-border/50 py-2 text-sm transition-colors hover:border-fd-foreground/30 hover:text-fd-primary"
+                    >
+                      <span className="truncate font-medium text-fd-foreground transition-colors group-hover:text-fd-primary">
+                        {item.title}
+                      </span>
+                      {item.description ? (
+                        <span className="hidden max-w-[55%] truncate text-xs text-fd-muted-foreground sm:inline">
+                          {item.description}
+                        </span>
+                      ) : null}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
         </div>
       )}
     </div>
