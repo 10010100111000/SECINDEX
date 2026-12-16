@@ -272,9 +272,9 @@ Recommended high-level flow (include only phases that fit the service):
 2. **Enumeration** — identify the service, inspect banners/capabilities, query unauthenticated information, and enumerate objects or features.
 3. **Vulnerability Discovery** — validate weak authentication, insecure transport, exposed functions, configuration mistakes and relevant version-specific issues.
 4. **Exploitation** — show a concrete authorized validation or access path when one exists; avoid generic brute-force sections when the service does not justify them.
-5. **Post-Exploitation / Follow-on** — explain what an obtained account/session/data set can reveal and link to the next relevant domain or service.
+5. **Post-Exploitation / Follow-on (optional)** — include only when the service has concrete, service-specific follow-on operations. Do not add a generic post-exploitation section to services that do not have one.
 
-Do not force every service to contain all five phases. A short protocol with only a useful enumeration path may need only Basic Information and Enumeration. A database or directory service may need several distinct authenticated and unauthenticated paths.
+Do not force every service to contain all five phases; Post-Exploitation is optional and often unnecessary. A short protocol with only a useful enumeration path may need only Basic Information and Enumeration. A database or directory service may need several distinct authenticated and unauthenticated paths.
 
 Within each phase:
 - Use operation-specific headings that make the right TOC actionable.
