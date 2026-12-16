@@ -108,3 +108,28 @@ Sources:
 - Password Spraying 控制并发和尝试间隔，关注 Exchange/Dovecot 的失败登录响应和锁定行为。
 
 这些操作已并入 IMAP 正文；未引用 HackIndex 作为读者正文的资料来源，来源只记录在本文件。
+
+
+## Fourth round: current Dovecot IMAP CVE coverage
+
+Added CVEs from the 2026 Dovecot Security Advisory 3/2026. These are actual IMAP-path issues and were selected for the service reference; administrative remediation steps were not copied into the page.
+
+- CVE-2026-42391: unauthenticated pre-login IMAP ID with excessive parameters causes memory/CPU growth and can terminate imap-login processes. Affected OX Dovecot Pro: 2.3.0–<2.3.22.2, 3.0.0–<3.0.7, 3.1.0–<3.1.6; CE: 2.3.0–<2.4.5.
+- CVE-2026-27852: a crafted email header with excessive addresses/MIME parameters can exhaust memory when the message is read over IMAP. Same affected Pro/CE version branches as stated by the vendor advisory.
+- CVE-2026-33607: authenticated IMAP LIST matching can consume excessive CPU. Affected Pro: 2.3.x before 3.0.7, 3.1.0–<3.1.6; CE: 2.3.0–<2.4.5.
+- CVE-2026-40014: crafted message headers can make IMAP THREAD consume disproportionate CPU when a client processes the message. Affected Pro: 2.3.0–<2.3.22.2, 3.0.0–<3.0.7, 3.1.0–<3.1.6; CE: 2.3.0–<2.4.5.
+- CVE-2026-42392: when URLAUTH is enabled, an authenticated user can send invalid IMAP URLFETCH and receive uninitialized memory in the error response. OX Dovecot Pro: 2.3.0–<3.1.6; CE: 2.3.0–<2.4.5. Debian tracker notes that its bookworm 2.3 package is not affected because the vulnerable code was introduced in 2.4.0; use distro package status, not upstream range alone.
+- CVE-2026-52687: an authenticated user can select an IMAP compression algorithm with high decompression memory requirements and open multiple connections to exhaust memory. OX Dovecot Pro: 2.3.11–<2.3.22.2, 3.0.0–<3.0.7, 3.1.0–<3.1.6; CE: 2.3.11–<2.4.5.
+
+Primary sources:
+- Dovecot Security Advisory 3/2026: https://documentation.open-xchange.com/dovecot/security/advisories/html/2026/oxdc-adv-2026-0003.html
+- Dovecot security advisories: https://dovecot.org/security.html
+- Debian CVE-2026-42391: https://security-tracker.debian.org/tracker/CVE-2026-42391
+- Debian CVE-2026-42392: https://security-tracker.debian.org/tracker/CVE-2026-42392
+- Debian CVE-2026-33607: https://security-tracker.debian.org/tracker/CVE-2026-33607
+- Debian CVE-2026-52687: https://security-tracker.debian.org/tracker/CVE-2026-52687
+- Red Hat CVE-2026-27852: https://access.redhat.com/security/cve/cve-2026-27852
+- Red Hat CVE-2026-42391: https://access.redhat.com/security/cve/cve-2026-42391
+- Red Hat CVE-2026-42392: https://access.redhat.com/security/cve/cve-2026-42392
+
+No public exploit was identified in the vendor advisory for these issues; the page records the vulnerability conditions and affected versions, not fabricated PoC commands.
