@@ -322,11 +322,23 @@ a17 FETCH 2 BODY.PEEK[2]
 $ curl --user username 'imaps://TARGET/INBOX/;MAILINDEX=2/;SECTION=2' -o attachment.part
 ~~~
 
-先查看 `BODY.PEEK[2.MIME]` 返回的 `Content-Transfer-Encoding`。若为 Base64，再执行解码；若为 quoted-printable，使用 `quoted-printable` 解码工具处理：
+先查看 `BODY.PEEK[2.MIME]` 返回的 `Content-Transfer-Encoding`，按编码方式解码。
+
+Base64：
 
 ~~~console
-$ file attachment.part
 $ base64 -d attachment.part > attachment.bin
+~~~
+
+quoted-printable：
+
+~~~console
+$ perl -MMIME::QuotedPrint -0777 -ne 'print decode_qp($_)' attachment.part > attachment.bin
+~~~
+
+检查解码后的文件类型：
+
+~~~console
 $ file attachment.bin
 ~~~
 
