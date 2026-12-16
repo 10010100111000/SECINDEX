@@ -110,6 +110,35 @@ msf auxiliary(scanner/imap/imap_version) > set RPORT 143
 msf auxiliary(scanner/imap/imap_version) > run
 ~~~
 
+### 对比 TLS 前后的能力
+
+TCP/143 先查询未加密连接的能力：
+
+~~~console
+$ printf 'a0 CAPABILITY\\r\\na1 LOGOUT\\r\\n' | nc -nv TARGET 143
+~~~
+
+TCP/143 建立 STARTTLS 后重新查询：
+
+~~~console
+$ openssl s_client -starttls imap -connect TARGET:143 -crlf -quiet
+
+a0 CAPABILITY
+a1 LOGOUT
+~~~
+
+TCP/993：
+
+~~~console
+$ printf 'a0 CAPABILITY\\r\\na1 LOGOUT\\r\\n' | openssl s_client -connect TARGET:993 -crlf -quiet 2>/dev/null
+~~~
+
+对比 `STARTTLS`、`LOGINDISABLED` 和 `AUTH=`：
+
+- TCP/143 出现 `LOGINDISABLED`：服务器禁止在 TLS 建立前使用 LOGIN。
+- TCP/143 未出现 `LOGINDISABLED`：继续使用测试账户验证是否接受明文 LOGIN。
+- TLS 建立后重新查询 CAPABILITY，确认是否出现新的 AUTH 机制。
+
 ### 枚举 NTLM 信息
 
 针对支持 NTLM 认证的 Windows 邮件服务：
@@ -305,9 +334,35 @@ $ grep -Eini 'password|passwd|username|credential|token|secret' *.eml
 
 ## 漏洞发现
 
-### 用户名与认证机制检查
+### 检查明文认证
 
-查看 `CAPABILITY` 返回的认证机制，检查是否允许明文连接直接使用 LOGIN 或 PLAIN。TCP/143 应先确认是否支持 STARTTLS，并对比升级 TLS 前后的能力列表。
+查看 TCP/143 的 CAPABILITY，确认是否提供 STARTTLS 和 LOGINDISABLED。再使用专用测试账户验证 TLS 前是否接受 LOGIN：
+
+~~~console
+$ printf 'a1 LOGIN testuser wrongpassword\\r\\na2 LOGOUT\\r\\n' | nc -nv TARGET 143
+~~~
+
+若服务器返回普通的 `NO [AUTHENTICATIONFAILED]`，说明它已处理明文 LOGIN 请求；若返回 `NO [PRIVACYREQUIRED]` 或要求先执行 STARTTLS，则拒绝明文认证。
+
+检查 TLS 证书：
+
+~~~console
+$ openssl s_client -connect TARGET:993 -servername mail.example.test 2>/dev/null | openssl x509 -noout -subject -issuer -dates -ext subjectAltName
+~~~
+
+### 用户名有效性测试
+
+使用已知存在和不存在的用户名，配合相同的错误密码比较响应：
+
+~~~console
+$ printf 'a1 LOGIN no_such_user wrongpassword\\r\\na2 LOGOUT\\r\\n' | openssl s_client -connect TARGET:993 -crlf -quiet 2>/dev/null | grep -E 'a1|NO|BAD'
+~~~
+
+~~~console
+$ printf 'a1 LOGIN known_user wrongpassword\\r\\na2 LOGOUT\\r\\n' | openssl s_client -connect TARGET:993 -crlf -quiet 2>/dev/null | grep -E 'a1|NO|BAD'
+~~~
+
+比较两次响应的状态码、错误文本和响应时间。若均返回相同的 `AUTHENTICATIONFAILED`，当前响应未提供可靠的用户名区分依据。
 
 ### 检查 NTLM 信息泄露
 
@@ -358,11 +413,13 @@ IMAPS：
 $ hydra -S -s 993 -l username -P passwords.txt TARGET imap
 ~~~
 
-多个用户名测试同一个密码：
+多个用户名测试同一个密码（Password Spraying）：
 
 ~~~console
-$ hydra -S -s 993 -L users.txt -p 'Password123' TARGET imap
+$ hydra -S -s 993 -L users.txt -p 'Password123' TARGET imap -t 3 -W 5
 ~~~
+
+优先使用从 SMTP、LDAP 或其他服务中确认的用户名列表。先手动比较成功与失败响应，再进行受控测试；出现锁定或速率限制迹象时停止。
 
 ## 参考资料
 
