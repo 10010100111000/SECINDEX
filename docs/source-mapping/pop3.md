@@ -48,3 +48,26 @@ Status: first source-mapped service article. This file records which sources inf
 - Nmap script intent/categories: checked against official NSE documentation.
 - Command execution against a live test server: not yet performed.
 - Therefore the page must not be labelled runtime-tested.
+
+
+## Additional implementation CVE research
+
+The POP3 article now includes only Dovecot issues with a documented POP3 relationship or a clearly stated Dovecot authentication-path condition. It does not list every Dovecot CVE under POP3.
+
+| CVE | Relevance to POP3 | Evidence and editorial treatment |
+|---|---|---|
+| CVE-2019-3814 | Explicitly affects Dovecot IMAP/POP3/ManageSieve/Submission clients under a specific client-certificate authentication configuration | Vendor's original advisory states the affected protocols, configuration flags, vulnerable/fixed versions and authentication impact. Included with its exact configuration prerequisites. |
+| CVE-2014-3430 | Explicitly affects incomplete TLS handshakes for IMAP/POP3 connections | NVD and Debian tracker describe remote resource exhaustion due to old connections not being closed. Included as an old version-specific TLS-handshake issue. |
+| CVE-2019-7524 | Explicitly affects Dovecot's POP3-UIDL plugin and FTS index header handling | Vendor advisory says exploitation requires direct write access to Dovecot index files. Included as a local prerequisite issue, not a remote POP3 command exploit. |
+| CVE-2025-59028 | Dovecot core SASL authentication path; relevant only where the affected Dovecot version and POP3 SASL AUTH path are in use | Vendor advisory and Ubuntu notice describe invalid Base64 SASL data disconnecting the login process from the auth server. Included with the SASL and version condition; not labelled a POP3 parser bug. |
+
+Sources:
+- https://dovecot.org/pipermail/dovecot/2019-February/114575.html
+- https://dovecot.org/list/dovecot-news/2019-March/000403.html
+- https://www.openwall.com/lists/oss-security/2019/03/28/1
+- https://nvd.nist.gov/vuln/detail/CVE-2014-3430
+- https://security-tracker.debian.org/tracker/CVE-2014-3430
+- https://ubuntu.com/security/notices/USN-8136-1
+- https://dovecot.org/security.html
+
+Editorial rule: CVEs for a multi-protocol implementation must not automatically be presented as POP3 vulnerabilities. State whether the affected component is the POP3 protocol handler, shared authentication path, a plugin used by POP3, or a local server-side component, and include the required configuration/privilege conditions.
