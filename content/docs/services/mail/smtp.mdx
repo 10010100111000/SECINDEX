@@ -458,7 +458,21 @@ smtpd_forbid_bare_newline = normalize
 smtpd_forbid_bare_newline_exclusions = $mynetworks
 ~~~
 
-Postfix 3.8.5、3.7.10、3.6.14、3.5.24 提供长期修复；旧版本可按官方公告检查对应补丁。较旧版本可先使用官方短期缓解配置：`normalize` 会规范化裸 LF，`reject` 则拒绝裸 LF。还要检查 exclusions 是否将不可信来源排除在保护之外。
+Postfix 3.8.5、3.7.10、3.6.14、3.5.24 提供长期修复；旧版本可按官方公告检查对应补丁。较旧版本可先使用官方短期缓解配置：
+
+~~~text
+smtpd_data_restrictions = reject_unauth_pipelining
+smtpd_discard_ehlo_keywords = chunking, silent-discard
+~~~
+
+Postfix 3.9、3.8.1、3.7.6、3.6.10、3.5.20 及更新的相应分支还可使用：
+
+~~~text
+smtpd_forbid_unauth_pipelining = yes
+smtpd_discard_ehlo_keywords = chunking, silent-discard
+~~~
+
+这组短期配置主要阻止利用命令流水线的攻击路径；它不能替代对异常换行的长期修复。`normalize` 会规范化裸 LF，`reject` 则拒绝裸 LF。还要检查 exclusions 是否将不可信来源排除在保护之外。
 
 参考：[Postfix — SMTP Smuggling](https://www.postfix.org/smtp-smuggling.html)。
 
