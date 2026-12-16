@@ -68,9 +68,9 @@ IMPLEMENTATION Shlemazle-Plotz-v302
 .
 QUIT
 +OK Logging out.
+~~~
 
 以上为 RFC 2449 中的 CAPA 示例。
-~~~
 
 TCP/995：
 
@@ -167,7 +167,7 @@ TOP 1 0
 RETR 1
 
 +OK 120 octets
-<the POP3 server sends message 1>
+[邮件内容由服务器返回]
 .
 ~~~
 
@@ -331,15 +331,15 @@ $ hydra -S -s 995 -L users.txt -p 'Winter2026!' TARGET pop3
 ~~~console
 $ msfconsole
 
-msf6 > use auxiliary/scanner/pop3/pop3_login
-msf6 auxiliary(scanner/pop3/pop3_login) > set RHOSTS 192.168.1.10
-msf6 auxiliary(scanner/pop3/pop3_login) > set USERNAME alice
-msf6 auxiliary(scanner/pop3/pop3_login) > set PASSWORD password123
-msf6 auxiliary(scanner/pop3/pop3_login) > set RPORT 110
-msf6 auxiliary(scanner/pop3/pop3_login) > run
+msf > use auxiliary/scanner/pop3/pop3_login
+msf auxiliary(scanner/pop3/pop3_login) > set rhosts 127.0.0.1
+msf auxiliary(scanner/pop3/pop3_login) > set username alice
+msf auxiliary(scanner/pop3/pop3_login) > set password password123
+msf auxiliary(scanner/pop3/pop3_login) > run
 
-[+] 192.168.1.10:110 - Success: 'alice:password123' '+OK Logged in.'
-[*] Scanned 1 of 1 hosts (100% complete)
+[+] 127.0.0.1:110 - 127.0.0.1:110 - Success: 'alice:password123' '+OK Logged in.'
+[!] 127.0.0.1:110 - No active DB -- Credential data will not be saved!
+[*] 127.0.0.1:110 - Scanned 1 of 1 hosts (100% complete)
 [*] Auxiliary module execution completed
 ~~~
 
