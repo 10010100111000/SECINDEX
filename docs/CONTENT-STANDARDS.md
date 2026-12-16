@@ -181,7 +181,7 @@ Do not force every article to have separate “local” and “remote” section
 
 ## 10. Service reference article pattern
 
-For Services & Ports, use a phase-oriented flow inspired by practical service references such as HackIndex, while preserving SECINDEX's own structure and Chinese explanations. Recommended phases are Basic Information, Enumeration, Vulnerability Discovery, Exploitation and Post-Exploitation / Follow-on. Include only phases that genuinely apply; do not fill a page with empty or generic sections to satisfy a template.
+For Services & Ports, use a phase-oriented flow inspired by practical service references such as HackIndex, while preserving SECINDEX's own structure and Chinese explanations. Use only phases supported by the service's actual attack surface. Common phases are Basic Information, Enumeration, Vulnerability Discovery and Exploitation. **Post-Exploitation is not a default service section**; include follow-on actions only when they are a direct, service-specific part of the testing workflow and have concrete commands or checks. Do not add generic credential harvesting, lateral movement or persistence sections merely to complete a template.
 
 Each operation should have:
 - a concrete right-TOC heading naming the check or action;
@@ -198,7 +198,7 @@ Preserve useful technical depth from HackTricks and other reliable cheatsheets, 
 
 Do not build a service article from a single cheatsheet. For each service, compare HackTricks, HackIndex, at least one additional reputable cheatsheet/practical reference, and the applicable RFC/vendor/official tool documentation. Use cheatsheets to discover practical checks and useful organization; use standards and official documentation to settle protocol semantics, command behavior and tool options.
 
-Create a source-mapping note for each researched service. Record each source's actual contribution, conflicting claims, what SECINDEX adopted or intentionally omitted, and the verification state. Do not silently merge incompatible advice or copy upstream prose. Preserve useful technical depth, rewrite in Chinese, and explain prerequisites, what each command establishes, expected evidence and the next testing decision.
+Create a source-mapping note for each researched service. Record each source's actual contribution, conflicting claims, what SECINDEX adopted or intentionally omitted, and the verification state. Do not silently merge incompatible advice or copy upstream prose. Preserve useful technical depth, rewrite in Chinese, and explain only the prerequisites and command effects needed to perform the check. Do not turn a cheatsheet into protocol theory or general security education.
 
 Use separate labels for source-reviewed, standards/tool-doc-checked and live-tested. A successful build or reading official documentation does not mean commands were executed against a live service.
 
