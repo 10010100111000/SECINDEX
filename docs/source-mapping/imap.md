@@ -283,3 +283,42 @@ Verified:
 - Nmap `imap-brute` supports LOGIN, PLAIN, CRAM-MD5, DIGEST-MD5 and NTLM; `imap-brute.auth`, `userdb` and `passdb` are documented script arguments.
 - Hydra lists IMAP/IMAPS modules, uses `-S` for SSL connections and `-s` to specify a port. Its current change log notes TLS behavior for mail modules; keep the explicit SSL mode for implicit-TLS port 993.
 - These are command-reference checks only; no live IMAP server was available, so no runtime-tested claim is made.
+
+
+## Eighth round: Cyrus IMAP vulnerability coverage and NTLM enumeration scope
+
+### Cyrus IMAP upstream and distribution advisories
+
+Primary sources:
+- Cyrus IMAP 3.12.3 release notes: https://www.cyrusimap.org/3.12/imap/download/release-notes/3.12/x/3.12.3.html
+- Cyrus IMAP 3.10.3 release notes: https://www.cyrusimap.org/3.10/imap/download/release-notes/3.10/x/3.10.3.html
+- Cyrus IMAP 3.8.7 release notes: https://www.cyrusimap.org/3.8/imap/download/release-notes/3.8/x/3.8.7.html
+- Debian LTS DLA-4766-1: https://lists.debian.org/debian-lts-announce/2026/09/msg00001.html
+- Debian package update: https://tracker.debian.org/news/1793174/accepted-cyrus-imapd-361-4deb12u5-source-amd64-all-into-oldstable-security/
+- Ubuntu USN-9513-1: https://ubuntu.com/security/notices/USN-9513-1
+
+Added the nine Cyrus issues confirmed by upstream release notes:
+- CVE-2026-47081: XAPPLEPUSHSERVICE mailbox-existence oracle and APNS push hijack. The upstream advisory explicitly states that this does not disclose mailbox message content.
+- CVE-2026-47082: Sieve vacation `:fcc` delivery bypasses destination mailbox ACL checks.
+- CVE-2026-47083: ESEARCH cross-user folder enumeration and content-existence oracle; matching UIDs can be disclosed, but arbitrary message bodies are not read.
+- CVE-2026-47084: non-admin users can invoke LOCALDELETE and delete mailboxes without permission.
+- CVE-2026-47085: URLAUTH token forgery for a mailbox lacking an authorization key, using a predictable empty mboxkey.
+- CVE-2026-47086: GENURLAUTH can issue tokens without checking ACL_READ on the target mailbox.
+- CVE-2026-47087: existing URLAUTH URLs remain usable after the authorizer's mailbox access is revoked.
+- CVE-2026-47088: nested MIME comment parsing can read past the message boundary and disclose heap contents to an authenticated user.
+- CVE-2026-47089: LISTRIGHTS is not restricted to users with admin rights on the target mailbox and discloses mailbox ACL principals/rights.
+
+Upstream fixes are present in Cyrus IMAP 3.12.3, 3.10.3 and 3.8.7 release lines. Debian backported the fixes to bookworm 3.6.1-4+deb12u5 and trixie 3.10.2-1+deb13u2; Ubuntu publishes release-specific package fixed versions in USN-9513-1. Do not compare only upstream version strings when the distribution has backported patches.
+
+### Scope decisions
+
+- These issues are listed under Cyrus IMAP because they affect the Cyrus IMAP server and its mailbox authorization paths. CVE-2026-47082 is specifically the Sieve vacation `:fcc` delivery path, not a command sent directly by an IMAP client; it is included because it bypasses mailbox ACLs in the same mail-store.
+- No exploit transcript or success response was invented. Most issues require an authenticated account, a particular extension, a mailbox ACL state, or Sieve/URLAUTH configuration. The page describes the preconditions and what to check rather than giving destructive mailbox-operation commands.
+- Exchange is not given a speculative IMAP-only CVE list. Its IMAP4 service is an optional protocol endpoint of Exchange; vulnerabilities should be tied to the exact Exchange product/build and Microsoft Security Update Guide entry. An NTLM response alone does not prove a specific Exchange build or vulnerability.
+
+### Nmap NTLM script scope
+
+Primary source:
+- https://nmap.org/nsedoc/scripts/imap-ntlm-info.html
+
+The official Nmap script documentation states that the script sends an IMAP NTLM authentication request with null credentials and extracts NetBIOS, DNS and OS build information from the NTLMSSP response. It is categorized `default`, `discovery` and `safe`. The article now states this prerequisite and no longer shows a fixed manual Exchange banner/challenge transcript as if it were a reusable server response.
