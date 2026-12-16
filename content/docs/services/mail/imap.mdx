@@ -253,28 +253,6 @@ a10 SEARCH SINCE 01-Jan-2026
 | `TEXT "password"` | 在邮件头和正文中搜索 |
 | `SINCE 01-Jan-2026` | 搜索指定日期之后的邮件 |
 
-常用搜索条件：
-
-| 条件 | 用途 |
-|---|---|
-| `ALL` | 搜索全部邮件 |
-| `UNSEEN` | 搜索未读邮件 |
-| `SEEN` | 搜索已读邮件 |
-| `FROM "admin@example.com"` | 按发件人搜索 |
-| `TO "user@example.com"` | 按收件人搜索 |
-| `SUBJECT "password"` | 按主题搜索 |
-| `BODY "password"` | 按正文内容搜索 |
-| `TEXT "password"` | 在邮件头和正文中搜索 |
-| `SINCE 16-Dec-2026` | 搜索指定日期之后的邮件 |
-
-组合条件示例：
-
-~~~text
-a6 SEARCH UNSEEN SUBJECT "password"
-
-* SEARCH 3 8
-a6 OK SEARCH completed
-~~~
 
 ### 读取邮件
 
@@ -375,10 +353,6 @@ a1 NO [AUTHENTICATIONFAILED] Authentication failed.
 ~~~
 
 比较两次响应的状态码、错误文本和响应时间。若均返回相同的 `AUTHENTICATIONFAILED`，当前响应未提供可靠的用户名区分依据。
-
-### 检查 NTLM 信息泄露
-
-如果服务器支持 `AUTHENTICATE NTLM`，检查 NTLM challenge 是否泄露内部主机名、域名和系统版本。优先使用前面的 Nmap `imap-ntlm-info` 脚本。
 
 ### Dovecot IMAP 相关 CVE
 
