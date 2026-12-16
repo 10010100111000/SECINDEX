@@ -1,6 +1,6 @@
 ---
 title: NFS
-description: NFS 服务发现、导出目录枚举与挂载权限检查。
+description: NFSv3/NFSv4 服务识别、导出目录枚举、挂载测试与导出权限配置审计速查。
 aliases: [Network File System]
 ports:
   - number: 2049
@@ -13,32 +13,104 @@ family: file-sharing
 priority: core
 ---
 
-## 服务识别
+## 基本信息
 
-~~~bash
-nmap -p111,2049 -sV TARGET
-rpcinfo -p TARGET
+NFS（Network File System）基于 ONC RPC（程序号 `100003`）提供网络文件系统共享，主端口为 TCP/UDP 2049。
+
+| 版本 | RFC | 端口与依赖 | 认证模型 |
+|---|---|---|---|
+| NFSv3 | RFC 1813 | 主服务 2049 + 依赖 `rpcbind`（111）、`mountd`（动态或 20048）、`nlockmgr` / `statd` | 默认 `AUTH_SYS`（信任客户端上报的 UID/GID），无内建用户密码校验 |
+| NFSv4 (4.0/4.1/4.2) | RFC 7530 / 8881 | 将挂载与锁合入协议本体，仅需 TCP/2049，无需 `rpcbind` 与 `MOUNT` 协议 | 强制实现 Kerberos（`krb5`/`krb5i`/`krb5p`），但常仍配置为 `AUTH_SYS`（`sec=sys`） |
+
+- **关联服务**：NFSv3 依赖端口映射器定位 `mountd` 等辅助 RPC 服务，见 [RPCBind](/docs/services/directory-auth/rpcbind)。
+
+## 枚举
+
+### 服务识别与 RPC 程序查询
+
+扫描 111 与 2049 端口并查询已注册的 RPC 程序与版本：
+
+~~~console
+$ nmap -p111,2049 -sV TARGET
+$ rpcinfo -p TARGET
 ~~~
 
-## 枚举导出目录
+- 若 `rpcinfo -p` 返回 `nfs`（`100003`）与 `mountd`（`100005`）的 `2/3/4` 版本及端口，即可确认目标支持的 NFS 版本与辅助端口。
+- 若目标仅开放 TCP/2049（纯 NFSv4 环境），`rpcinfo -p` 可能无法连接 111 端口，需直接尝试 NFSv4 挂载根伪文件系统 `/`。
 
-~~~bash
-showmount -e TARGET
+### 枚举导出目录
+
+使用 `showmount` 查询 NFSv3 `mountd` 暴露的导出列表（Export List）及允许挂载的主机/网段：
+
+~~~console
+$ showmount -e TARGET
 ~~~
 
-NFSv4 环境不一定通过 showmount 暴露导出列表；需要结合 RPC 服务和实际版本判断。
+- **适用限制**：`showmount -e` 依赖 `mountd` 服务。仅启用 NFSv4 且关闭了 `mountd` 网络监听的服务器不会响应 `showmount -e`。
 
-## 挂载导出目录
+### Nmap NFS 扩展枚举
 
-~~~bash
-sudo mkdir -p /mnt/nfs
-sudo mount -t nfs TARGET:/EXPORT /mnt/nfs
+| 脚本 | 用途 |
+|---|---|
+| `nfs-showmount` | 查询导出目录及允许访问的网段（等效 `showmount -e`） |
+| `nfs-ls` | 挂载导出目录并列出文件与 NFSv3 访问权限（`Read`/`Lookup`/`Modify`/`Extend`/`Delete`/`Execute`） |
+| `nfs-statfs` | 获取导出目录的磁盘容量与文件系统统计信息 |
+
+~~~console
+$ nmap -p111,2049 --script nfs-showmount,nfs-ls,nfs-statfs TARGET
 ~~~
 
-## 检查访问权限
+脚本说明参考 Nmap 官方文档：[nfs-showmount](https://nmap.org/nsedoc/scripts/nfs-showmount.html) · [nfs-ls](https://nmap.org/nsedoc/scripts/nfs-ls.html) · [nfs-statfs](https://nmap.org/nsedoc/scripts/nfs-statfs.html)。
 
-挂载成功后，检查文件属主、UID/GID 映射、读写权限及 root_squash 等导出选项。不要仅凭可挂载就认定可以读取或写入所有文件。
+### 挂载导出目录
+
+创建本地挂载点并挂载目标导出目录：
+
+~~~console
+$ sudo mkdir -p /mnt/nfs
+$ sudo mount -t nfs TARGET:/EXPORT /mnt/nfs -o nolock
+~~~
+
+- 若服务端仅开放 NFSv4 且 `showmount -e` 无响应，可直接挂载伪文件系统根目录 `/`：
+
+~~~console
+$ sudo mount -t nfs4 TARGET:/ /mnt/nfs -o ro
+~~~
+
+- 常用只读与兼容性挂载参数：
+  - `-o ro`：以只读方式挂载，避免审计期间误修改远程文件。
+  - `-o nolock`：禁用本地 NLM 锁请求，避免因防火墙阻断 `nlockmgr`/`statd` 导致挂载阻塞。
+  - `-o vers=3` 或 `-o vers=4`：显式指定协议版本；Linux 客户端默认从 4.2 向下协商。
+- 审计结束后卸载目录：
+
+~~~console
+$ sudo umount /mnt/nfs
+~~~
+
+## 漏洞与配置发现
+
+### 过度宽泛的导出范围
+
+检查 `showmount -e TARGET` 输出的允许网段：
+- 若导出规则为 `*`、`0.0.0.0/0` 或包含整个办公/服务器网段，任意可达主机均可挂载该共享。
+- 检查导出目录中是否包含用户主目录（如 `/home`）、SSH 密钥（`.ssh/id_rsa`）、备份归档或应用配置文件。
+
+### AUTH_SYS 身份信任与 UID/GID 映射
+
+在默认 `sec=sys`（`AUTH_SYS`）模式下，NFS 服务端直接信任客户端内核上报的数字 UID 与 GID，不验证用户凭据：
+- 挂载后执行 `ls -lan /mnt/nfs` 查看文件与目录的数字 UID/GID（而非本地 `/etc/passwd` 映射后的用户名）。
+- 若目标目录属主为非 `0` 的普通 UID（例如 `1001`）且未配置 `all_squash`，拥有本地客户端高权限的用户可通过切换或创建对应 UID 的本地账户读取受限文件。
+
+### `no_root_squash` 权限配置检查
+
+Linux `/etc/exports` 默认启用 `root_squash`，将客户端 UID `0`（`root`）映射为服务端匿名账户 `nobody`（通常为 `65534`）。若导出配置了 `no_root_squash` 且允许写入（`rw`），客户端 `root` 写入的文件将在服务端保留 `UID 0` 属主与权限位。
+
+检查方式（确认共享为可写且需要验证 `root_squash` 状态时）：
+1. 查看已挂载目录的导出选项或测试写入文件后的属主 UID：若客户端 `root` 创建的文件在 `ls -lan` 中显示属主为 `65534`（或 `nobody`），说明 `root_squash` 生效；若显示属主为 `0`，则存在 `no_root_squash`。
+2. 对 `all_squash` 配置，所有客户端 UID/GID 都会被统一映射为 `anonuid`/`anongid`（默认 `65534`），测试后应及时清理测试文件。
 
 ## 相关工具
 
-[Nmap](/docs/tools/scanning/nmap) · [RPCBind](/docs/services/directory-auth/rpcbind)
+- [Nmap](/docs/tools/scanning/nmap)
+- [RPCBind](/docs/services/directory-auth/rpcbind)
+- [Linux `exports(5)` 手册](https://man7.org/linux/man-pages/man5/exports.5.html)

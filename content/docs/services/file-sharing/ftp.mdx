@@ -1,6 +1,6 @@
 ---
 title: FTP
-description: FTP 控制连接、数据连接、匿名访问与文件操作检查。
+description: FTP 控制连接、数据连接、匿名访问、TLS 升级与配置审计速查。
 aliases: [File Transfer Protocol, FTPS]
 ports:
   - number: 21
@@ -18,41 +18,181 @@ family: file-sharing
 priority: core
 ---
 
-## 服务识别
+## 基本信息
 
-~~~bash
-nmap -p20,21,990 -sV TARGET
-nmap -p21 --script ftp-anon,ftp-syst TARGET
+FTP（File Transfer Protocol，RFC 959）使用**控制连接**与**数据连接**分离的双通道架构：控制连接默认使用 TCP/21，主动模式下服务端默认从 TCP/20 发起数据连接；被动模式下由服务端返回临时端口供客户端连接。
+
+| 端口 | 协议/模式 | 说明 |
+|---|---|---|
+| TCP/21 | FTP / 显式 FTPS | 默认控制端口；支持通过 `AUTH TLS`（RFC 4217）升级加密 |
+| TCP/20 | FTP-DATA | 主动模式（PORT）下服务端默认源端口 |
+| TCP/990 | 隐式 FTPS | 连接建立即进行 TLS 握手（历史注册用法） |
+
+- **SFTP 边界**：SFTP 是 SSH 子系统（TCP/22），与 FTP/FTPS 协议完全无关；SSH 文件传输见 [SSH](/docs/services/remote-access/ssh)。
+
+## 枚举
+
+### 服务识别与版本探测
+
+~~~console
+$ nmap -p20,21,990 -sV TARGET
 ~~~
 
-## 匿名访问
+记录服务端 Banner 中的实现名称与版本（如 `vsFTPd`、`ProFTPD`、`Pure-FTPd`、`FileZilla Server`、`Microsoft FTP Service`），用于后续版本核对。
 
-~~~bash
-ftp TARGET
+### 获取 Banner 与明文会话检测
+
+TCP/21（明文或显式 FTPS）：
+
+~~~console
+$ nc -nv TARGET 21
+
+220 (vsFTPd 3.0.5)
+
+FEAT
+211-Features:
+ EPRT
+ EPSV
+ MDTM
+ PASV
+ REST STREAM
+ SIZE
+ TVFS
+ UTF8
+211 End
+
+SYST
+215 UNIX Type: L8
+
+QUIT
+221 Goodbye.
 ~~~
 
-匿名访问是否允许取决于服务端配置。连接成功不等于允许读取或写入。
+TCP/990（隐式 FTPS）：
 
-## 文件与目录操作
-
-~~~text
-ls
-pwd
-get FILE
-put FILE
+~~~console
+$ openssl s_client -connect TARGET:990 -crlf -quiet
 ~~~
 
-使用客户端时，区分本地目录和远程工作目录。写入能力需要单独验证。
+- `FEAT`（RFC 2389）列出服务端支持的扩展能力；关注是否包含 `AUTH TLS`、`UTF8`、`MLSD`、`PBSZ`、`PROT`。
+- `SYST` 返回服务端操作系统类型标识。
 
-## 主动与被动模式
+### Nmap 扩展脚本枚举
 
-FTP 控制连接与数据连接分离。主动/被动模式会影响数据连接的建立方向及防火墙要求；排查连接问题时应结合服务端 PASV 响应和实际数据通道。
+| 脚本 | 用途 |
+|---|---|
+| `ftp-anon` | 检测是否允许匿名登录（`anonymous`），允许时列出根目录并标记可写目录 |
+| `ftp-syst` | 发送 `SYST` 和 `STAT` 获取服务端状态、超时与连接加密状态 |
+| `ftp-bounce` | 检测服务端是否允许通过 `PORT` 命令向第三方地址发起代理连接 |
 
-## FTPS 与 SFTP
+~~~console
+$ nmap -p21 --script ftp-anon,ftp-syst,ftp-bounce TARGET
 
-- FTPS 是 FTP 加 TLS，常见显式 TLS 使用 TCP/21，隐式 FTPS 常见 TCP/990。
-- SFTP 是 SSH 文件传输子系统，不是 FTP/FTPS；见 [SSH](/docs/services/remote-access/ssh)。
+PORT   STATE SERVICE
+21/tcp open  ftp
+| ftp-anon: Anonymous FTP login allowed (FTP code 230)
+| -rw-r--r--    1 1170     924            31 Mar 28 2001 .banner
+| drwxr-srwt    2 1170     924          2048 Jul 19 18:48 incoming [NSE: writeable]
+|_Only 6 shown. Use --script-args ftp-anon.maxlist=-1 to see all.
+~~~
+
+脚本说明参考 Nmap 官方文档：[ftp-anon](https://nmap.org/nsedoc/scripts/ftp-anon.html) · [ftp-syst](https://nmap.org/nsedoc/scripts/ftp-syst.html) · [ftp-bounce](https://nmap.org/nsedoc/scripts/ftp-bounce.html)。
+
+### 常用交互命令
+
+建立连接后，可通过原始协议命令直接与控制通道交互：
+
+| 类别 | 命令 | 作用 |
+|---|---|---|
+| 能力查询 | `FEAT` | 列出服务端支持的扩展命令与特性（RFC 2389） |
+| 能力查询 | `SYST` | 查询服务端系统类型 |
+| 能力查询 | `STAT` | 查询当前会话状态或指定路径的状态信息 |
+| 认证与加密 | `AUTH TLS` | 在 TCP/21 控制连接上协商升级为 TLS（RFC 4217） |
+| 认证与加密 | `USER <username>` | 提交登录用户名（匿名常用 `anonymous` 或 `ftp`） |
+| 认证与加密 | `PASS <password>` | 提交密码（匿名常用任意邮箱格式占位符） |
+| 传输保护 | `PBSZ 0` / `PROT P` | 设置 TLS 保护缓冲区大小并启用数据通道加密（Private） |
+| 目录浏览 | `PWD` | 显示当前远程工作目录 |
+| 目录浏览 | `CWD <dir>` | 切换远程工作目录（`CDUP` 返回上级目录） |
+| 目录浏览 | `PASV` / `EPSV` | 请求进入被动模式并获取服务端数据端口 |
+| 传输类型 | `TYPE I` / `TYPE A` | 切换二进制模式（Image）或 ASCII 模式 |
+| 会话控制 | `QUIT` | 关闭控制连接并退出会话 |
+
+- **有状态副作用命令**：`STOR <file>`（上传写入）、`APPE <file>`（追加写入）、`DELE <file>`（删除文件）、`MKD <dir>` / `RMD <dir>`（创建/删除目录）、`RNFR` / `RNTO`（重命名）。评估只读访问时应避免执行写入或删除命令。
+- **完整协议命令参考**：[RFC 959 Section 4.1 (FTP Commands)](https://www.rfc-editor.org/rfc/rfc959) · [RFC 4217 (Securing FTP with TLS)](https://www.rfc-editor.org/rfc/rfc4217)。
+
+### 使用 CLI 客户端进行连接与目录列举
+
+Linux `ftp` / `lftp` 或 `curl` 快速测试（被动模式）：
+
+~~~console
+$ curl -s --list-only ftp://TARGET/ --user anonymous:anonymous@example.com
+$ curl -s --ftp-ssl --list-only ftp://TARGET/ --user USER:PASSWORD
+~~~
+
+- `--ftp-ssl`（或 `--ssl-reqd`）要求通过 `AUTH TLS` 升级加密。
+- 下载单个只读文件核实权限：
+
+~~~console
+$ curl -s ftp://TARGET/pub/README.txt --user anonymous:anonymous@example.com
+~~~
+
+## 漏洞与配置发现
+
+### 匿名访问与可写目录检查
+
+使用 `ftp` 或 `nc` 交互式会话验证匿名登录状态与写权限边界：
+
+~~~console
+$ nc -nv TARGET 21
+
+220 (vsFTPd 3.0.5)
+
+USER anonymous
+331 Please specify the password.
+
+PASS anonymous@example.com
+230 Login successful.
+
+PWD
+257 "/" is the current directory.
+~~~
+
+- 若返回 `230`，确认根目录下哪些目录具有只读权限、哪些目录允许写入（例如 `incoming`、`upload`）。
+- 存在可写目录且该目录同时映射为 Web 根目录或共享目录时，会扩大未授权文件投递影响。
+
+### 明文传输与显式 TLS 降级检查
+
+依据 RFC 4217：
+1. 检查 TCP/21 是否支持 `AUTH TLS`（返回 `234` 表示接受 TLS 协商）；若返回 `500`/`502`/`530`，则控制通道仅支持明文。
+2. 检查服务端是否强制 TLS：直接发送 `USER` 而不先发送 `AUTH TLS`，若服务端仍返回 `331` 而非要求加密（如 `530 Non-anonymous sessions must use encryption`），则允许明文凭据传输。
+3. 检查数据通道保护：RFC 4217 第 9 节规定数据连接初始状态为 `Clear`；即使控制通道已启用 `AUTH TLS`，若客户端未发送 `PBSZ 0` 与 `PROT P`，或服务端未强制 `PROT P`，文件传输数据仍为明文。
+
+~~~console
+$ openssl s_client -connect TARGET:21 -starttls ftp -crlf -quiet
+
+220 (vsFTPd 3.0.5)
+
+AUTH TLS
+234 Proceed with negotiation.
+~~~
+
+### 主动模式与 FTP Bounce 配置检查
+
+在主动模式下，客户端通过 `PORT h1,h2,h3,h4,p1,p2` 指定服务端回连的目标 IP 与端口。若服务端未校验 `PORT` 参数中的 IP 是否与控制连接源 IP 一致，可能允许第三方地址连接（FTP Bounce，RFC 2577）。
+
+- 使用 `nmap -p21 --script ftp-bounce TARGET` 核查服务端是否拒绝跨主机的 `PORT` 指向。
+
+### 常见版本与实现核对
+
+根据 Banner 或 `SYST`/`STAT` 识别出的软件版本，核对已知高危配置或历史漏洞公告：
+
+| 实现与版本 | 关注问题 | 核对条件 |
+|---|---|---|
+| vsFTPd 2.3.4 | 2011 年源码包供应链后门（CVE-2011-2523） | 仅特定时期被篡改的源码分发包受影响，需核对实际构建版本 |
+| ProFTPD 1.3.3c | 2010 年源码包供应链后门（BID 45150） | 仅特定时期被篡改的源码分发包受影响 |
+| ProFTPD 1.3.5 (`mod_copy`) | 未授权文件复制（CVE-2015-3306） | 需启用 `mod_copy` 模块且未限制 `SITE CPFR` / `SITE CPTO` 访问控制 |
 
 ## 相关工具
 
-[Nmap](/docs/tools/scanning/nmap) · [curl](https://curl.se/docs/)
+- [Nmap](/docs/tools/scanning/nmap)
+- [curl 官方文档](https://curl.se/docs/manual.html)

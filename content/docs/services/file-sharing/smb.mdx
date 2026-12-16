@@ -1,6 +1,6 @@
 ---
 title: SMB
-description: SMB 服务识别、匿名访问、共享枚举与认证后检查。
+description: SMB 协议版本与签名识别、空会话/共享枚举、认证后检查与常见配置缺陷速查。
 aliases: [CIFS, Microsoft-DS, Server Message Block]
 ports:
   - number: 445
@@ -9,48 +9,129 @@ ports:
   - number: 139
     transport: tcp
     status: common-alternate
+    label: NetBIOS Session Service
 family: file-sharing
 priority: core
 ---
 
-## 服务识别
+## 基本信息
 
-常见端口：TCP/445（Direct Hosted SMB）、TCP/139（NetBIOS Session Service）。
+SMB（Server Message Block）是 Windows 及 Samba 网络中用于文件共享、打印机共享与命名管道（Named Pipes）通信的协议。
 
-```bash
-nmap -p139,445 -sV TARGET
-nmap -p445 --script smb-protocols,smb-security-mode,smb-os-discovery TARGET
-```
+| 端口 | 协议 | 说明 |
+|---|---|---|
+| TCP/445 | Direct Hosted SMB (`microsoft-ds`) | SMBv2/SMBv3 及现代 Windows 默认端口，直接运行在 TCP 之上 |
+| TCP/139 | NetBIOS Session Service (`netbios-ssn`) | 通过 NetBIOS 会话服务承载 SMBv1/CIFS 通信 |
 
-## 匿名访问
+- **跨栏目边界**：SMB 服务识别、匿名/空会话、共享枚举与 SMB 配置检查归属本页；域用户/组与 Kerberos/NTLM 认证路径见 [Active Directory](/docs/active-directory)。
 
-```bash
-smbclient -N -L //TARGET
-netexec smb TARGET
-```
+## 枚举
 
-匿名会话是否允许列举取决于目标配置。失败不代表 SMB 不存在。
+### 服务识别与方言探测
 
-## 共享枚举
+使用 Nmap 识别端口服务及目标支持的 SMB 方言（SMBv1 / SMBv2 / SMBv3）：
 
-```bash
-smbclient -N //TARGET/SHARE
-smbclient //TARGET/SHARE -U USER
-netexec smb TARGET -u USER -p 'PASSWORD' --shares
-```
+~~~console
+$ nmap -p139,445 -sV TARGET
+$ nmap -p445 --script smb-protocols,smb-security-mode,smb2-security-mode TARGET
+~~~
 
-## 认证后检查
+- `smb-protocols`：探测目标支持的协议方言（`NT LM 0.12 (SMBv1)`、`2.0.2`、`2.1`、`3.0`、`3.0.2`、`3.1.1`），若启用 SMBv1 会标示为不安全。
+- `smb-security-mode` / `smb2-security-mode`：检查质询/响应认证方式与消息签名（Message Signing）策略（`required` 或 `supported but not required`）。
 
-```bash
-netexec smb TARGET -u USER -p 'PASSWORD' --shares
-netexec smb TARGET -u USER -p 'PASSWORD' --users
-```
+使用 NetExec 快速读取主机名、域名、系统版本及签名/SMBv1 状态：
 
-不同枚举结果受账户权限、SMB 策略和服务端配置影响。
+~~~console
+$ netexec smb TARGET
+~~~
+
+### 匿名与空会话共享枚举
+
+列出无需凭据即可访问的共享列表（空会话 / Guest 访问）：
+
+~~~console
+$ smbclient -N -L //TARGET
+$ netexec smb TARGET -u '' -p '' --shares
+$ netexec smb TARGET -u 'guest' -p '' --shares
+~~~
+
+- `-N`：不提示输入密码，以空会话连接；`-L`：列出目标暴露的共享名（如 `ADMIN$`、`C$`、`IPC$` 及自定义业务共享）。
+- 使用 Nmap 脚本枚举共享并区分匿名可读与受限共享：
+
+~~~console
+$ nmap -p445 --script smb-enum-shares TARGET
+~~~
+
+### 连接共享与列举文件
+
+确认可读或可写共享后，使用 `smbclient` 交互访问或执行单次命令：
+
+~~~console
+$ smbclient -N //TARGET/SHARE
+
+smb: \> dir
+smb: \> cd subdir
+smb: \> get config.xml
+smb: \> quit
+~~~
+
+- `smbclient` 常用会话命令：`dir` / `ls`（列目录）、`cd <dir>`（切换目录）、`get <file>`（下载文件）、`mget *`（批量下载，可先执行 `prompt OFF` 关闭逐个确认）、`put <file>`（上传写入）。
+- 若需通过 `SMB` 命名管道枚举用户信息，使用 `rpcclient`（依赖 `IPC$` 空会话或有效凭据）：
+
+~~~console
+$ rpcclient -U "" -N TARGET -c "enumdomusers;enumdomgroups;getdompwinfo"
+~~~
+
+### 认证后共享与权限检查
+
+获取有效凭据或 NTLM Hash 后，检查当前账户对各个共享的 `READ` / `WRITE` 权限：
+
+~~~console
+$ netexec smb TARGET -u USER -p 'PASSWORD' --shares
+$ netexec smb TARGET -u USER -p 'PASSWORD' --shares --filter-shares READ
+$ netexec smb TARGET -u USER -H 'LM_HASH:NT_HASH' --shares
+~~~
+
+使用 `smbclient` 以域账户连接指定共享：
+
+~~~console
+$ smbclient //TARGET/SHARE -U 'DOMAIN\USER%PASSWORD'
+~~~
+
+- 重点关注非默认业务共享上的配置文件、脚本、备份文件及可写目录权限。
+
+## 漏洞与配置发现
+
+### SMB 消息签名未强制要求
+
+当 `smb2-security-mode` 或 `netexec smb TARGET` 显示 `signing:False`（即消息签名仅支持但未强制要求 `message signing enabled but not required`）时，目标在未签名连接中无法校验请求完整性，存在被中间人或 NTLM Relay 转发认证的风险。
+
+- **核对方式**：查看 `nmap -p445 --script smb2-security-mode TARGET` 输出中的 `Message signing enabled and required` 状态。
+
+### SMBv1 启用与已知高危漏洞核对
+
+若 `smb-protocols` 显示目标仍启用 `NT LM 0.12 (SMBv1)`，需进一步核查补丁状态：
+
+~~~console
+$ nmap -p445 --script smb-vuln-ms17-010 TARGET
+~~~
+
+| 漏洞编号 | 适用组件与条件 | 说明 |
+|---|---|---|
+| MS17-010 (`CVE-2017-0144`) | 未打补丁的 Windows SMBv1 服务 | 影响启用 SMBv1 且未安装 2017 年 3 月安全更新的系统 |
+| SMBGhost (`CVE-2020-0796`) | Windows 10 / Server 1903、1909 SMBv3.1.1 | 启用 SMBv3 压缩功能且未安装 2020 年 3 月补丁时受影响 |
+| SambaCry (`CVE-2017-7494`) | Samba 3.5.0 至 4.6.4 之前版本 | 需同时存在可写共享且服务端未禁用加载共享库路径 |
+
+### 过度开放的管理与业务共享
+
+检查以下高风险共享配置：
+1. 匿名或低权限域用户（如 `Authenticated Users` / `Everyone`）对业务共享拥有 `WRITE` 权限。
+2. 非管理员账户意外可访问 `ADMIN$`、`C$` 等管理共享。
+3. 共享中存放明文凭据、部署脚本（如 `SYSVOL` / `NETLOGON` 中的组策略脚本）或虚拟机镜像。
 
 ## 相关工具
 
 - [Nmap](/docs/tools/scanning/nmap)
 - [NetExec](/docs/tools/services/netexec)
 - [Impacket](/docs/tools/active-directory/impacket)
-- [smbclient](https://www.samba.org/samba/docs/current/man-html/smbclient.1.html)
+- [smbclient 官方手册](https://www.samba.org/samba/docs/current/man-html/smbclient.1.html)
