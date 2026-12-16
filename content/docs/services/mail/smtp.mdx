@@ -368,7 +368,7 @@ $ dig +short MX mail.example.com
 $ dig +short MX autodiscover.example.com
 ~~~
 
-检查发现的 MX 是否全部指向预期网关；同时检查邮件服务器是否允许来自非网关地址的直接投递。Microsoft 365 环境还应检查默认 onmicrosoft.com 域的收件策略。
+检查发现的 MX 是否全部指向预期网关；同时检查实际邮件服务器是否允许来自非网关地址的直接投递。Microsoft 365 环境应根据租户域名和 Exchange Online Protection 的 MX 记录，检查是否存在绕过既定邮件安全网关的投递路径。
 
 案例：[The Silent Inbox — How Verified Emails Slip Past Email Security Gateways](https://21ad.netlify.app/blogs/the-silent-inbox-how-verified-emails-slip-past-email-security-gateways/)。
 
@@ -536,6 +536,19 @@ swaks 会提示输入密码。检查 SMTP 响应中的认证结果、发件人/�
 - [RFC 6409 — Message Submission for Mail](https://www.rfc-editor.org/rfc/rfc6409)：邮件提交服务。
 - [RFC 8314 — Cleartext Considered Obsolete](https://www.rfc-editor.org/rfc/rfc8314)：邮件提交与访问的 TLS 要求。
 - [Nmap SMTP NSE Scripts](https://nmap.org/nsedoc/scripts/)：SMTP 枚举及中继测试脚本。
+- [Nmap smtp-brute](https://nmap.org/nsedoc/scripts/smtp-brute.html)：SMTP LOGIN、PLAIN、CRAM-MD5、DIGEST-MD5、NTLM 认证测试。
+- [Nmap smtp-enum-users](https://nmap.org/nsedoc/scripts/smtp-enum-users.html)：VRFY、EXPN、RCPT 用户枚举。
+- [Nmap smtp-open-relay](https://nmap.org/nsedoc/scripts/smtp-open-relay.html)：SMTP 中继测试。
+- [Nmap smtp-vuln-cve2010-4344](https://nmap.org/nsedoc/scripts/smtp-vuln-cve2010-4344.html)：Exim CVE-2010-4344 / CVE-2010-4345 检查。
+- [Nmap smtp-vuln-cve2011-1720](https://nmap.org/nsedoc/scripts/smtp-vuln-cve2011-1720.html)：Postfix Cyrus SASL 内存破坏检查。
+- [Nmap smtp-vuln-cve2011-1764](https://nmap.org/nsedoc/scripts/smtp-vuln-cve2011-1764.html)：Exim DKIM 格式化字符串漏洞检查。
+- [CVE-2010-4344](https://nvd.nist.gov/vuln/detail/CVE-2010-4344)：Exim 堆溢出。
+- [CVE-2010-4345](https://nvd.nist.gov/vuln/detail/CVE-2010-4345)：Exim 本地权限提升。
+- [CVE-2011-1720](https://nvd.nist.gov/vuln/detail/CVE-2011-1720)：Postfix Cyrus SASL 内存破坏。
+- [CVE-2011-1764](https://nvd.nist.gov/vuln/detail/CVE-2011-1764)：Exim DKIM 格式化字符串漏洞。
+- [CVE-2023-51764](https://nvd.nist.gov/vuln/detail/CVE-2023-51764)：Postfix SMTP Smuggling。
+- [CVE-2023-51766](https://nvd.nist.gov/vuln/detail/CVE-2023-51766)：Exim SMTP Smuggling。
+
 - [Exim Security Advisories](https://www.exim.org/static/doc/security/)：Exim 漏洞公告。
 - [Postfix SMTP relay and access control](https://www.postfix.org/SMTPD_ACCESS_README.html)：Postfix 中继与访问控制。
 - [Postfix — SMTP Smuggling](https://www.postfix.org/smtp-smuggling.html)：Postfix 受影响版本、缓解配置和修复版本。
