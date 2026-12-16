@@ -19,9 +19,9 @@
 
 暂不纳入本页的内容：
 
-- SMTP Smuggling：独立攻击技术，后续应建立专题并从 SMTP 页面链接。
-- SPF、DKIM、DMARC 的完整配置分析：属于邮件域名身份验证/邮件安全专题，不在 SMTP 服务速查中展开。
-- Zimbra 日志注入、Exim 特定内存漏洞等长篇漏洞分析：保留为独立漏洞专题候选，不在服务首页复制完整利用研究。
+- SMTP Smuggling 的深入解析、复杂解析器差异和邮件头混淆细节不在服务页展开成长篇研究；但常见检测工具、测试条件、MTA 影响版本和修复配置直接放在 SMTP 页面。
+- SPF、DKIM、DMARC 只保留 DNS 快速检查命令和邮件头结果检查；完整配置部署指南不在本服务速查展开。
+- Zimbra 日志注入、Exim 特定内存漏洞等需要复杂前置条件的研究，在服务页列出识别线索和原始研究链接，不复制长篇漏洞分析。
 - 大规模钓鱼活动和持久化操作：不属于本服务的常规渗透测试速查。
 
 ## 第二轮：其他备忘录补充
@@ -90,7 +90,7 @@
 8. SMTP 漏洞 NSE 入口。
 9. Hydra 认证测试、Password Spraying 和 swaks 邮件提交。
 
-页面不建立强制 Post-Exploitation 章节。SMTP Smuggling、SPF/DKIM/DMARC、特定 MTA 漏洞利用保留为独立专题或后续链接候选。
+页面不建立强制 Post-Exploitation 章节。SMTP Smuggling 检测、常见 MTA CVE、SPF/DKIM/DMARC 快速检查和邮件安全网关/MX 检查均直接纳入 SMTP 服务页；只有解析器差异研究、复杂漏洞利用链等长篇内容才链接原始研究。
 
 
 ### SMTP 交互命令补充
@@ -99,3 +99,35 @@
 
 来源：
 - https://github.com/HackTricks-wiki/hacktricks/blob/master/src/network-services-pentesting/pentesting-smtp/smtp-commands.md
+
+
+## SMTP 页面后续补充（统一保留在服务页）
+
+根据用户明确的内容边界，服务速查应把实用检测内容放在当前 SMTP 页面，不为方便维护而拆分专题。本轮已经将以下内容直接加入 smtp.mdx：
+
+- SMTP Smuggling：原理一句话、必要的发送端/接收端条件、入站/出站检测工具及结果判断。
+- 工具命令已按项目 README 核对：
+  - hannob/smtpsmug：目标主机为位置参数；支持 --port、--tls、--test、--list-tests。
+  - The-Login/SMTP-Smuggling-Tools：依赖 requirements.txt；支持 --setup-check、--sender-domain、--outbound-smtp-server、--port、--starttls 等参数。
+- MTA CVE 快速表：CVE-2023-51764（Postfix）、CVE-2023-51766（Exim）、CVE-2023-51765（Sendmail）、CVE-2019-10149（Exim），列出关键条件和修复线索。
+- Postfix smtpd_forbid_bare_newline 配置检查。
+- SPF、DMARC、DKIM、MTA-STS、TLS-RPT DNS 快速检查。
+- 邮件安全网关 MX 路由检查与 DSN/邮件头信息收集。
+
+研究资料：
+- HackTricks SMTP Smuggling: https://github.com/HackTricks-wiki/hacktricks/blob/master/src/network-services-pentesting/pentesting-smtp/smtp-smuggling.md
+- Hanno Böck smtpsmug README/source: https://github.com/hannob/smtpsmug
+- The-Login SMTP Smuggling Tools README: https://github.com/The-Login/SMTP-Smuggling-Tools
+- Postfix SMTP Smuggling: https://www.postfix.org/smtp-smuggling.html
+- Exim CVE-2023-51766 advisory: https://github.com/Exim/exim/blob/master/doc/doc-txt/cve-2023-51766
+- NVD CVE-2023-51764: https://nvd.nist.gov/vuln/detail/CVE-2023-51764
+- NVD CVE-2023-51765: https://nvd.nist.gov/vuln/detail/CVE-2023-51765
+- NVD CVE-2023-51766: https://nvd.nist.gov/vuln/detail/CVE-2023-51766
+- Exim CVE-2019-10149: https://www.exim.org/static/doc/security/CVE-2019-10149.txt
+- SEC Consult iCloud header smuggling: https://sec-consult.com/blog/detail/from-anyoneicloudcom-spoofing-arbitrary-apple-icloud-identities
+
+Important research notes:
+- CVE-2023-51766 Exim is conditional: inbound Exim offers PIPELINING and CHUNKING, DATA is used rather than BDAT, and a relay forwards one of the affected malformed end-of-data sequences. Upstream fixed it in 4.97.1.
+- CVE-2023-51764 Postfix requires attention to configuration and package patch state. Official Postfix guidance documents fixed releases 3.8.5, 3.7.10, 3.6.14 and 3.5.24 and recommends smtpd_forbid_bare_newline=normalize, with exclusions considered carefully.
+- CVE-2019-10149 affects Exim 4.87–4.91 inclusive, but successful exploitation depends on specific non-default delivery configuration; vendor package backports must be checked.
+- SMTP Smuggling scanner results must not be reported as confirmed vulnerability solely because an individual server accepts malformed input. Confirm the A-to-B relay path and raw received message.
