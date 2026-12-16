@@ -322,3 +322,14 @@ Primary source:
 - https://nmap.org/nsedoc/scripts/imap-ntlm-info.html
 
 The official Nmap script documentation states that the script sends an IMAP NTLM authentication request with null credentials and extracts NetBIOS, DNS and OS build information from the NTLMSSP response. It is categorized `default`, `discovery` and `safe`. The article now states this prerequisite and no longer shows a fixed manual Exchange banner/challenge transcript as if it were a reusable server response.
+
+
+### Cyrus IMAP authentication configuration reference
+
+Primary source:
+- https://www.cyrusimap.org/imap/reference/manpages/configs/imapd.conf.html
+
+The article adds a short configuration-review note:
+- `allowplaintext` controls cleartext password use. The Cyrus documentation states that, by default, cleartext-password authentication requires TLS/SSL before the mechanisms are advertised or allowed.
+- `tls_required` requires a TLS/SSL layer before any authentication mechanism is advertised or allowed.
+- These are server configuration values, not values that can be reliably inferred from a remote capability response. The article explicitly separates remote protocol observation from an authorized configuration review.
