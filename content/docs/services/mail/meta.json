@@ -2,6 +2,7 @@
   "title": "邮件与消息",
   "pages": [
     "pop3",
-    "smtp"
+    "smtp",
+    "imap"
   ]
 }
