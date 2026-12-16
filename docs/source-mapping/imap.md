@@ -203,3 +203,29 @@ Primary sources:
 - Dovecot CVE-2026-40203: https://dovecot.org/security.html
 - Dovecot CVE-2026-33603: https://dovecot.org/security.html
 - Dovecot CVE-2026-73208: https://dovecot.org/security.html
+
+
+## Sixth round: authentication semantics and Dovecot advisory corrections
+
+### RFC 9051 authentication behavior
+
+Primary source:
+- https://www.rfc-editor.org/rfc/rfc9051.html
+
+Clarified the distinction between the `LOGIN` command and SASL authentication mechanisms:
+
+- `LOGINDISABLED` specifically disables the IMAP `LOGIN` command on a cleartext connection. A server must return a tagged `NO` even when the supplied credentials would otherwise be valid; it does not validate the username or password.
+- After successful STARTTLS negotiation, the client must discard cached capability information and should issue `CAPABILITY` again. The server may advertise a different set of capabilities after TLS negotiation and authentication.
+- `AUTH=...` advertises a SASL mechanism. It must not be described as proof that authentication has occurred, nor should the `LOGINDISABLED` rule for `LOGIN` be generalized to every `AUTHENTICATE` mechanism.
+- For PLAIN or other password-bearing SASL mechanisms, the article directs readers to verify that use occurs over TLS or another protected channel rather than claiming RFC 9051 requires every SASL mechanism to be hidden on cleartext connections.
+
+### Dovecot CVE corrections
+
+Primary sources:
+- https://dovecot.org/security.html
+- https://lists.debian.org/debian-lts-announce/2026/10/msg00066.html
+- https://www.mail-archive.com/dovecot-news%40dovecot.org/msg00458.html
+
+- Corrected CVE-2026-73208: the issue is confusion between OAuth2 `aud` and `scope` claims when the token response lacks a scope claim. An audience identifies the intended recipient; it does not define the permissions granted by the token.
+- Added CVE-2026-73209: crafted compressed data can trigger recursive decompression behavior, exhaust the stack and crash the affected process. It requires valid credentials.
+- Vendor fixed-version thresholds for both issues: OX Dovecot Pro 2.3.22.2, 3.0.7 and 3.1.6; OX Dovecot CE 2.4.5. Distribution packages may backport fixes; check the distribution security tracker and package changelog rather than comparing upstream version strings alone.
