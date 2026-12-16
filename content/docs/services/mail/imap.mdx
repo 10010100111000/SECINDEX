@@ -90,7 +90,21 @@ $ nmap -p143,993 --script imap-capabilities,imap-ntlm-info TARGET
 | `imap-capabilities` | 获取 IMAP 服务器支持的能力 |
 | `imap-ntlm-info` | 从 NTLMSSP 响应提取主机名、域名及 Windows 版本 |
 
-以上能力输出来自 Nmap 官方脚本示例。
+NTLM 信息输出示例：
+
+~~~text
+143/tcp open imap
+| imap-ntlm-info:
+|   Target_Name: ACTIVEIMAP
+|   NetBIOS_Domain_Name: ACTIVEIMAP
+|   NetBIOS_Computer_Name: IMAP-TEST2
+|   DNS_Domain_Name: somedomain.com
+|   DNS_Computer_Name: imap-test2.somedomain.com
+|   DNS_Tree_Name: somedomain.com
+|_  Product_Version: 6.1.7601
+~~~
+
+以上能力和 NTLM 字段来自 Nmap 官方脚本示例。
 
 ### Shodan 搜索
 
