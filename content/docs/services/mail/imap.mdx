@@ -428,6 +428,8 @@ a2 CAPABILITY
 
 对比 TLS 前后的能力列表，确认认证机制是否只在受保护连接上开放。RFC 9051 要求客户端在 STARTTLS 成功后重新获取能力列表。
 
+**Cyrus IMAP 认证行为：** Cyrus 的 `allowplaintext` 控制是否允许在线路上传输明文口令；默认配置要求先建立 TLS/SSL，再公布或允许明文口令认证机制。`tls_required` 则要求任何认证机制在公布或允许使用前都必须先建立 TLS。若有权限读取服务器配置，应结合这两个选项判断认证策略；仅从远程能力列表不能反推出具体配置值。
+
 检查 TLS 证书：
 
 ~~~console
@@ -468,7 +470,7 @@ a2 LOGOUT
 | [CVE-2026-40015](https://nvd.nist.gov/vuln/detail/CVE-2026-40015) | 已认证用户可对 imap-hibernate 服务建立大量连接并发送无效命令，触发进程崩溃 | OX Dovecot Pro：2.3.0–2.3.22.1、3.0.0–3.0.6、3.1.0–3.1.5；CE：2.3.0–2.4.4 |
 | [CVE-2026-40203](https://nvd.nist.gov/vuln/detail/CVE-2026-40203) | 启用 IMAP 压缩时，同一会话的多个响应复用压缩状态；能够向用户投递邮件并观察其 IMAP 流量大小的攻击者，可验证短邮件正文是否匹配猜测文本。该问题可泄露候选内容是否匹配，研究未证明能够恢复任意未知内容 | OX Dovecot Pro：2.3.0–2.3.22.1、3.0.0–3.0.6、3.1.0–3.1.5；CE：2.3.0–2.4.4 |
 | [CVE-2026-33603](https://nvd.nist.gov/vuln/detail/CVE-2026-33603) | SCRAM TLS Channel Binding 处理缺陷；位于客户端与服务器之间的攻击者可通过特制 Base64 交换伪造 Channel Binding | OX Dovecot Pro 3.1.0–3.1.4；CE 2.4.0–2.4.3 |
-| [CVE-2026-73208](https://nvd.nist.gov/vuln/detail/CVE-2026-73208) | OAuth2 Token 响应缺少 `scope` claim 时，Dovecot 错误地使用 `aud`（受众）claim 代替权限范围进行检查；攻击者可利用用途不匹配的 Token 通过认证 | OX Dovecot Pro：2.3.13–2.3.22.1、3.0.0–3.0.6、3.1.0–3.1.5；CE：2.3.13–2.4.4；需使用 OAuth2 远程 Token 验证 | 
+| [CVE-2026-73208](https://nvd.nist.gov/vuln/detail/CVE-2026-73208) | OAuth2 Token 响应缺少 `scope` claim 时，Dovecot 错误地使用 `aud`（受众）claim 代替权限范围进行检查；攻击者可利用用途不匹配的 Token 通过认证 | OX Dovecot Pro：2.3.13–2.3.22.1、3.0.0–3.0.6、3.1.0–3.1.5；CE：2.3.13–2.4.4；需使用 OAuth2 远程 Token 验证 |
 | [CVE-2026-73209](https://nvd.nist.gov/vuln/detail/CVE-2026-73209) | 已认证用户发送包含零长度帧的特制 IMAP COMPRESS 数据包，可导致 imap 或 imap-login 进程崩溃 | OX Dovecot Pro：2.3.0–2.3.22.1、3.0.0–3.0.6、3.1.0–3.1.5；CE：2.3.0–2.4.4 |
 
 Dovecot 2026 年安全公告列出了这些漏洞的产品分支和修复版本。发行版可能回移补丁，按系统包版本核对：
