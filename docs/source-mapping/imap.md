@@ -154,3 +154,8 @@ CVE sources:
 - CVE-2026-52687: https://security-tracker.debian.org/tracker/CVE-2026-52687
 - CVE-2026-40014: https://nvd.nist.gov/vuln/detail/CVE-2026-40014
 - CVE-2026-27852: https://nvd.nist.gov/vuln/detail/CVE-2026-27852
+
+
+### IMAP extension command quick reference
+
+Added only the extension commands directly relevant to the reviewed checks/CVEs: ID (CVE-2026-42391), THREAD (CVE-2026-40014), URLFETCH/URLAUTH (CVE-2026-42392), and COMPRESS (CVE-2026-52687), alongside STARTTLS. Added their RFC links for syntax lookup; the page remains a penetration-testing quick reference rather than an extension-protocol tutorial.
