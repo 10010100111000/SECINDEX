@@ -131,3 +131,42 @@ Important research notes:
 - CVE-2023-51764 Postfix requires attention to configuration and package patch state. Official Postfix guidance documents fixed releases 3.8.5, 3.7.10, 3.6.14 and 3.5.24 and recommends smtpd_forbid_bare_newline=normalize, with exclusions considered carefully.
 - CVE-2019-10149 affects Exim 4.87–4.91 inclusive, but successful exploitation depends on specific non-default delivery configuration; vendor package backports must be checked.
 - SMTP Smuggling scanner results must not be reported as confirmed vulnerability solely because an individual server accepts malformed input. Confirm the A-to-B relay path and raw received message.
+
+
+## Final SMTP technical review and added coverage
+
+The user's intended scope is confirmed: practical SMTP checks stay together on the SMTP service page. This pass reviewed Nmap NSE docs/source, Postfix SMTP-smuggling guidance, Exim's CVE-2023-51766 advisory, Hydra's SMTP module and the SMTP-smuggling tool READMEs.
+
+### Corrections and additions
+- Corrected the Nmap smtp-open-relay sample output to the official 1/16 tests example; the script reports successful test combinations, not a fixed 16/16.
+- Quoted Nmap's smtp-enum-users.methods={...} argument so shell brace expansion does not split it.
+- Added Nmap smtp-brute for LOGIN, PLAIN, CRAM-MD5, DIGEST-MD5 and NTLM. Marked it as brute/intrusive and included the smtp-brute.auth selector.
+- Expanded the Nmap historical vulnerability scan with exact targets:
+  - CVE-2010-4344 / CVE-2010-4345: Exim heap overflow and local privilege escalation.
+  - CVE-2011-1720: Postfix using Cyrus SASL mechanisms other than PLAIN/LOGIN.
+  - CVE-2011-1764: Exim 4.70–4.75 with DKIM enabled.
+- Added corresponding CVE and Nmap script links in the reader-facing references.
+- Corrected the Microsoft 365 mail-gateway note: assess the tenant's actual MX / Exchange Online Protection route rather than assuming onmicrosoft.com is the relevant MX hostname.
+- Added Postfix short-term SMTP-smuggling mitigations:
+  - smtpd_data_restrictions = reject_unauth_pipelining
+  - smtpd_discard_ehlo_keywords = chunking, silent-discard
+  - For applicable releases, smtpd_forbid_unauth_pipelining = yes.
+  These reduce command-pipelining attack paths; they do not replace the long-term malformed-line-ending fix.
+- Retained the long-term Postfix smtpd_forbid_bare_newline = normalize configuration and exclusions review.
+- SMTP Smuggling tool commands were checked against their actual project READMEs. smtpsmug uses host as positional argument, --test, --port, and --tls (implicit TLS). SMTP-Smuggling-Tools takes a recipient address, sends inbound test messages, and requires relay options for outbound checks.
+
+### Sources used for this pass
+- Nmap smtp-open-relay: https://nmap.org/nsedoc/scripts/smtp-open-relay.html
+- Nmap smtp-enum-users: https://nmap.org/nsedoc/scripts/smtp-enum-users.html
+- Nmap smtp-brute: https://nmap.org/nsedoc/scripts/smtp-brute.html
+- Nmap smtp-vuln-cve2010-4344: https://nmap.org/nsedoc/scripts/smtp-vuln-cve2010-4344.html
+- Nmap smtp-vuln-cve2011-1720: https://nmap.org/nsedoc/scripts/smtp-vuln-cve2011-1720.html
+- Nmap smtp-vuln-cve2011-1764: https://nmap.org/nsedoc/scripts/smtp-vuln-cve2011-1764.html
+- Postfix SMTP Smuggling: https://www.postfix.org/smtp-smuggling.html
+- Exim CVE-2023-51766: https://github.com/Exim/exim/blob/master/doc/doc-txt/cve-2023-51766
+- NCSC Exim vulnerabilities: https://www.ncsc.gov.uk/news/exim-mail-server-vulnerabilities-advisory
+- CSA Singapore CVE-2019-10149: https://www.csa.gov.sg/alerts-and-advisories/alerts/al-2020-018/
+- Hanno Böck smtpsmug: https://github.com/hannob/smtpsmug
+- SMTP Smuggling Tools: https://github.com/The-Login/SMTP-Smuggling-Tools
+
+This is a source review and documentation correction pass; no live SMTP server was tested.
