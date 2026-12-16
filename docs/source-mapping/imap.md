@@ -133,3 +133,24 @@ Primary sources:
 - Red Hat CVE-2026-42392: https://access.redhat.com/security/cve/cve-2026-42392
 
 No public exploit was identified in the vendor advisory for these issues; the page records the vulnerability conditions and affected versions, not fabricated PoC commands.
+
+
+## Editorial cleanup and current CVE verification
+
+- Removed the repeated IMAP search-condition table and unverified sample SEARCH output.
+- Removed the repeated NTLM information subsection from Vulnerability Discovery; NTLM enumeration is already covered once in Enumeration.
+- Removed mailbox administration commands (CREATE, DELETE, RENAME, STORE, CLOSE) from the compact command list. Kept mailbox and message discovery operations.
+- Changed mailbox triage to use EXAMINE and BODY.PEEK, avoiding unintended message-state changes during read-only enumeration.
+- Added actual pre-/post-STARTTLS CAPABILITY comparison using LOGINDISABLED, AUTH methods and STARTTLS; this is one of the key practical checks from HackIndex.
+- Added known-valid/invalid username response comparison and manual success/failure response confirmation before Hydra.
+- Added current Dovecot IMAP CVEs from Dovecot Security Advisory 3/2026: CVE-2026-42391, CVE-2026-27852, CVE-2026-33607, CVE-2026-40014, CVE-2026-42392 and CVE-2026-52687. Version ranges follow OX Dovecot CE/Pro advisory; Debian tracker is referenced where distro package backports/status differ.
+- No server-administrator mitigation or configuration instructions were added; the page records test surface, exploit conditions and affected versions only.
+
+CVE sources:
+- Dovecot Security Advisory 3/2026: https://documentation.open-xchange.com/dovecot/security/advisories/html/2026/oxdc-adv-2026-0003.html
+- CVE-2026-42391: https://security-tracker.debian.org/tracker/CVE-2026-42391
+- CVE-2026-42392: https://security-tracker.debian.org/tracker/CVE-2026-42392
+- CVE-2026-33607: https://security-tracker.debian.org/tracker/CVE-2026-33607
+- CVE-2026-52687: https://security-tracker.debian.org/tracker/CVE-2026-52687
+- CVE-2026-40014: https://nvd.nist.gov/vuln/detail/CVE-2026-40014
+- CVE-2026-27852: https://nvd.nist.gov/vuln/detail/CVE-2026-27852
