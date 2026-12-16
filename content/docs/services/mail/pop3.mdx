@@ -275,8 +275,8 @@ $ doveconf -n | grep -E '^(log_debug|auth_debug|auth_debug_passwords|auth_verbos
 |---|---|---|
 | [CVE-2003-0264](https://nvd.nist.gov/vuln/detail/CVE-2003-0264) | Seattle Lab Mail（SLMail）5.1.0.4420；POP3 密码处理缓冲区溢出 | 远程提交超长 POP3 密码，可导致代码执行 |
 | [CVE-2005-1133](https://nvd.nist.gov/vuln/detail/CVE-2005-1133) | IBM iSeries AS/400 POP3 用户枚举 | 对比有效与无效用户的错误响应 |
-| [CVE-2010-3780](https://nvd.nist.gov/vuln/detail/CVE-2010-3780) | Dovecot 1.2.x 早于 1.2.15；大量 POP3 会话同时断开可导致 master 进程中断 | 需要通过认证建立多个会话，再同时断开 |
-| [CVE-2014-3430](https://nvd.nist.gov/vuln/detail/CVE-2014-3430) | Dovecot 1.1 至 2.2.12.12、Dovecot EE 早于 2.1.7.7；不完整 SSL/TLS 握手导致连接未正确关闭 | 远程反复发起不完整 POP3 TLS 握手，可造成资源耗尽 |
+| [CVE-2010-3780](https://nvd.nist.gov/vuln/detail/CVE-2010-3780) | Dovecot 1.2.x 早于 1.2.15；已认证的远程用户同时断开大量 POP3 会话，可导致 master 进程中断 | 需要通过认证建立多个会话，再同时断开 |
+| [CVE-2014-3430](https://nvd.nist.gov/vuln/detail/CVE-2014-3430) | 上游 Dovecot 1.1 至 2.2.12.12 之前；Dovecot EE 2.1.x 早于 2.1.7.7、2.2.x 早于 2.2.12.12。不完整 SSL/TLS 握手导致连接未正确关闭 | 远程反复发起不完整 POP3 TLS 握手，可造成资源耗尽 |
 | [CVE-2021-38084](https://nvd.nist.gov/vuln/detail/CVE-2021-38084) | Courier Mail Server 1.1.5 之前的 POP3 组件；STLS 后命令流水线注入 | 中间人攻击者在 STLS 后注入明文命令 |
 
 NVD 记录的受影响版本为 SLMail 5.1.0.4420；公开利用代码还包括针对 SLMail 5.5 的版本。不要将不同版本的利用偏移直接混用。
@@ -285,6 +285,22 @@ NVD 记录的受影响版本为 SLMail 5.1.0.4420；公开利用代码还包括�
 
 
 ## 利用
+
+### Nmap POP3 口令测试
+
+~~~console
+$ nmap -p110,995 --script pop3-brute TARGET
+~~~
+
+指定认证方式：
+
+~~~console
+$ nmap -p110 --script pop3-brute --script-args pop3loginmethod=SASL-PLAIN TARGET
+~~~
+
+`pop3loginmethod` 支持 `USER`、`SASL-PLAIN`、`SASL-LOGIN`、`SASL-CRAM-MD5` 和 `APOP`。该脚本属于 Nmap 的 `intrusive`、`brute` 类别，会执行用户名和密码猜测。
+
+脚本说明：[Nmap pop3-brute](https://nmap.org/nsedoc/scripts/pop3-brute.html)。
 
 ### Hydra 口令测试
 
