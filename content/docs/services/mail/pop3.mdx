@@ -314,3 +314,18 @@ openssl s_client -connect TARGET:995 -servername mail.example.test </dev/null 2>
 - [Dovecot Security Advisories](https://dovecot.org/security.html)
 - [Debian Security Tracker — Dovecot](https://security-tracker.debian.org/tracker/source-package/dovecot)
 - [Ubuntu Security Notices — Dovecot](https://ubuntu.com/security/notices?package=dovecot)
+
+## 进一步查阅
+
+- [RFC 1939 — POP3](https://www.rfc-editor.org/rfc/rfc1939.html)：POP3 命令、会话状态和邮件操作。
+- [RFC 2449 — POP3 Extension Mechanism](https://www.rfc-editor.org/rfc/rfc2449.html)：CAPA 与扩展能力。
+- [RFC 2595 — Using TLS with IMAP, POP3 and ACAP](https://www.rfc-editor.org/rfc/rfc2595.html)：STLS 升级。
+- [RFC 5034 — POP3 SASL Authentication Mechanism](https://www.rfc-editor.org/rfc/rfc5034.html)：POP3 AUTH 与 SASL。
+- [Nmap pop3-capabilities](https://nmap.org/nsedoc/scripts/pop3-capabilities.html)：能力枚举脚本。
+- [Nmap pop3-ntlm-info](https://nmap.org/nsedoc/scripts/pop3-ntlm-info.html)：NTLM 信息枚举脚本。
+- [Nmap pop3-brute](https://nmap.org/nsedoc/scripts/pop3-brute.html)：POP3 口令测试脚本。
+- [Dovecot 官方安全公告](https://dovecot.org/security.html)：Dovecot 产品安全漏洞和修复版本。
+- [Dovecot 认证配置](https://doc.dovecot.org/main/core/config/auth.html)：认证机制与日志配置。
+- [CVE-2003-0264 — NVD](https://nvd.nist.gov/vuln/detail/CVE-2003-0264)：SLMail POP3 密码处理缓冲区溢出。
+- [CVE-2020-12673 — Dovecot 公告](https://dovecot.org/list/dovecot-news/2020-August/000442.html)：NTLM 认证处理导致 auth 服务崩溃。
+
