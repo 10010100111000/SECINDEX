@@ -49,7 +49,7 @@ function PortBadgeList({ ports, query }: { ports: number[]; query: string }) {
   return (
     <span
       title={ports.join(', ')}
-      className="ml-3 flex shrink-0 items-center gap-1.5 font-mono text-xs tabular-nums text-fd-muted-foreground"
+      className="ml-2 flex shrink-0 items-center gap-1 font-mono text-xs tabular-nums text-fd-muted-foreground"
     >
       <span className="transition-colors group-hover:text-fd-foreground">
         {visible.join(', ')}
@@ -92,24 +92,9 @@ export function PortIndexClient({
       .filter((family) => family.services.length > 0);
   }, [families, filtered]);
 
-  const portColumns = useMemo(() => {
-    const colCount = filtered.length >= 6 ? 3 : filtered.length >= 3 ? 2 : 1;
-    const perCol = Math.ceil(filtered.length / colCount);
-    return Array.from({ length: colCount }, (_, index) =>
-      filtered.slice(index * perCol, (index + 1) * perCol),
-    ).filter((col) => col.length > 0);
-  }, [filtered]);
-
-  const colGridClass =
-    portColumns.length === 3
-      ? 'grid-cols-1 lg:grid-cols-3 lg:divide-x'
-      : portColumns.length === 2
-        ? 'grid-cols-1 sm:grid-cols-2 sm:divide-x'
-        : 'grid-cols-1';
-
   return (
-    <div className="not-prose space-y-8">
-      <section aria-label="端口与服务快速索引" className="space-y-4">
+    <div className="not-prose space-y-6">
+      <section aria-label="端口与服务快速索引" className="space-y-3">
         <div className="flex items-center gap-3">
           <label className="relative flex-1">
             <span className="sr-only">搜索端口、服务或别名</span>
@@ -140,28 +125,23 @@ export function PortIndexClient({
         </div>
 
         {filtered.length === 0 ? (
-          <div className="rounded-lg border border-fd-border bg-fd-card px-4 py-10 text-center text-sm text-fd-muted-foreground">
+          <div className="rounded-lg border border-fd-border bg-fd-card px-4 py-8 text-center text-sm text-fd-muted-foreground">
             没有匹配的服务，请检查端口号、服务名称或别名。
           </div>
         ) : (
           <div className="overflow-hidden rounded-lg border border-fd-border bg-fd-card">
-            <div className={`grid divide-y divide-fd-border lg:divide-y-0 ${colGridClass}`}>
-              {portColumns.map((column, colIndex) => (
-                <ul key={colIndex} className="divide-y divide-fd-border/70">
-                  {column.map((service) => (
-                    <li key={service.href}>
-                      <Link
-                        href={service.href}
-                        className="group flex items-center justify-between px-3.5 py-2.5 text-sm transition-colors hover:bg-fd-accent/60"
-                      >
-                        <span className="min-w-0 truncate font-medium text-fd-foreground transition-colors group-hover:text-fd-primary">
-                          {service.title}
-                        </span>
-                        <PortBadgeList ports={service.allPorts} query={q} />
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
+            <div className="-mb-px -mr-px grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
+              {filtered.map((service) => (
+                <Link
+                  key={service.href}
+                  href={service.href}
+                  className="group flex min-w-0 items-center justify-between border-b border-r border-fd-border/80 px-3 py-2 text-[13px] transition-colors hover:bg-fd-accent/60"
+                >
+                  <span className="min-w-0 truncate font-medium text-fd-foreground transition-colors group-hover:text-fd-primary">
+                    {service.title}
+                  </span>
+                  <PortBadgeList ports={service.allPorts} query={q} />
+                </Link>
               ))}
             </div>
           </div>
@@ -169,7 +149,7 @@ export function PortIndexClient({
       </section>
 
       {visibleFamilies.length > 0 && (
-        <section aria-label="按服务类型查找" className="space-y-4 border-t border-fd-border pt-7">
+        <section aria-label="按服务类型查找" className="space-y-3 border-t border-fd-border pt-6">
           <div className="flex items-baseline justify-between">
             <h2 className="text-sm font-semibold text-fd-foreground">按服务类型</h2>
             <span className="font-mono text-xs tabular-nums text-fd-muted-foreground">
@@ -177,13 +157,13 @@ export function PortIndexClient({
             </span>
           </div>
 
-          <div className="grid grid-cols-1 items-start gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-1 items-start gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {visibleFamilies.map((family) => (
               <div
                 key={family.key}
                 className="overflow-hidden rounded-lg border border-fd-border bg-fd-card"
               >
-                <div className="flex items-center justify-between border-b border-fd-border bg-fd-muted/35 px-3.5 py-2">
+                <div className="flex items-center justify-between border-b border-fd-border bg-fd-muted/35 px-3 py-1.5">
                   <h3 className="text-xs font-semibold text-fd-foreground">{family.title}</h3>
                   <span className="font-mono text-xs tabular-nums text-fd-muted-foreground">
                     {family.services.length}
@@ -194,7 +174,7 @@ export function PortIndexClient({
                     <li key={service.href}>
                       <Link
                         href={service.href}
-                        className="group flex items-center justify-between px-3.5 py-2 text-sm transition-colors hover:bg-fd-accent/60"
+                        className="group flex items-center justify-between px-3 py-1.5 text-[13px] transition-colors hover:bg-fd-accent/60"
                       >
                         <span className="min-w-0 truncate font-medium text-fd-foreground transition-colors group-hover:text-fd-primary">
                           {service.title}

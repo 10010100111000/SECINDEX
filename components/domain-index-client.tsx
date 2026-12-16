@@ -46,11 +46,11 @@ export function DomainIndexClient({
 
   const gridClass =
     columns === 2
-      ? 'grid grid-cols-1 items-start gap-4 sm:grid-cols-2'
-      : 'grid grid-cols-1 items-start gap-4 sm:grid-cols-2 lg:grid-cols-3';
+      ? 'grid grid-cols-1 items-start gap-3 sm:grid-cols-2'
+      : 'grid grid-cols-1 items-start gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4';
 
   return (
-    <div className="not-prose space-y-5">
+    <div className="not-prose space-y-4">
       <div className="flex items-center gap-3">
         <label className="relative flex-1">
           <span className="sr-only">筛选当前栏目专题</span>
@@ -81,7 +81,7 @@ export function DomainIndexClient({
       </div>
 
       {visibleGroups.length === 0 ? (
-        <div className="rounded-lg border border-fd-border bg-fd-card px-4 py-10 text-center text-sm text-fd-muted-foreground">
+        <div className="rounded-lg border border-fd-border bg-fd-card px-4 py-8 text-center text-sm text-fd-muted-foreground">
           {groups.length === 0 ? '该栏目专题内容建设中。' : '没有匹配的专题。'}
         </div>
       ) : (
@@ -91,7 +91,7 @@ export function DomainIndexClient({
               key={group.title}
               className="overflow-hidden rounded-lg border border-fd-border bg-fd-card"
             >
-              <div className="flex items-center justify-between border-b border-fd-border bg-fd-muted/35 px-3.5 py-2">
+              <div className="flex items-center justify-between border-b border-fd-border bg-fd-muted/35 px-3 py-1.5">
                 <h2 className="text-xs font-semibold text-fd-foreground">{group.title}</h2>
                 <span className="font-mono text-xs tabular-nums text-fd-muted-foreground">
                   {group.items.length}
@@ -102,13 +102,13 @@ export function DomainIndexClient({
                   <li key={item.href}>
                     <Link
                       href={item.href}
-                      className="group flex items-baseline justify-between gap-3 px-3.5 py-2.5 text-sm transition-colors hover:bg-fd-accent/60"
+                      className="group flex items-baseline justify-between gap-2.5 px-3 py-1.5 text-[13px] transition-colors hover:bg-fd-accent/60"
                     >
                       <span className="truncate font-medium text-fd-foreground transition-colors group-hover:text-fd-primary">
                         {item.title}
                       </span>
                       {item.description ? (
-                        <span className="hidden max-w-[55%] truncate text-xs text-fd-muted-foreground sm:inline">
+                        <span className="hidden max-w-[50%] truncate text-xs text-fd-muted-foreground sm:inline">
                           {item.description}
                         </span>
                       ) : null}
