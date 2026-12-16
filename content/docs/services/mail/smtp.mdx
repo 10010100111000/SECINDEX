@@ -501,6 +501,12 @@ $ nmap -p25,465,587 --script smtp-brute TARGET
 $ nmap -p587 --script smtp-brute --script-args smtp-brute.auth=LOGIN TARGET
 ~~~
 
+指定用户名和密码字典：
+
+~~~console
+$ nmap -p587 --script smtp-brute --script-args 'userdb=users.txt,passdb=passwords.txt,smtp-brute.auth=LOGIN' TARGET
+~~~
+
 脚本属于 `brute`、`intrusive` 类别。限制测试范围，并确认账户锁定策略。
 
 ### SMTP 认证口令测试
