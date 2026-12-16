@@ -229,3 +229,57 @@ Primary sources:
 - Corrected CVE-2026-73208: the issue is confusion between OAuth2 `aud` and `scope` claims when the token response lacks a scope claim. An audience identifies the intended recipient; it does not define the permissions granted by the token.
 - Added CVE-2026-73209: crafted compressed data can trigger recursive decompression behavior, exhaust the stack and crash the affected process. It requires valid credentials.
 - Vendor fixed-version thresholds for both issues: OX Dovecot Pro 2.3.22.2, 3.0.7 and 3.1.6; OX Dovecot CE 2.4.5. Distribution packages may backport fixes; check the distribution security tracker and package changelog rather than comparing upstream version strings alone.
+
+
+## Seventh round: message identity, MIME section numbering and current CVE wording
+
+### RFC 9051 message numbers and MIME parts
+
+Primary source:
+- https://www.rfc-editor.org/rfc/rfc9051.html
+
+Verified and clarified:
+- Ordinary `FETCH` and `SEARCH` use message sequence numbers in the currently selected mailbox. `UID FETCH` and `UID SEARCH` use message UIDs.
+- Message sequence numbers can change as mailbox contents change. A UID is stable within the mailbox's `UIDVALIDITY` epoch; scripts that persist message references should retain both `UIDVALIDITY` and UID.
+- `BODYSTRUCTURE` part numbering is not equivalent to a fixed “attachment number”. Multipart parts receive sequential numbers; nested multipart parts use dotted numbering (for example, `2.1`). A non-multipart message has part 1. The reader must inspect the returned structure and choose the actual leaf body part.
+- `BODY.PEEK[<section>.MIME]` reads the MIME header for the selected part; `BODY.PEEK[<section>]` retrieves that part without implicitly setting `\\Seen`.
+
+### curl IMAP URL syntax
+
+Primary source:
+- https://curl.se/docs/url-syntax.html#imap
+
+Verified:
+- `MAILINDEX=n` selects a message by message sequence number.
+- `UID=n` selects a message by UID; UID is scoped to the mailbox's UIDVALIDITY.
+- `SECTION=n` selects a MIME body section. It is independent of MAILINDEX/UID, which select the message.
+- curl's IMAP URL search query returns message sequence numbers by default; a custom `UID SEARCH` request is required when UID results are needed.
+- The article now includes both a MAILINDEX attachment-download example and a UID-based alternative.
+
+### Dovecot CVE wording corrections
+
+Primary sources:
+- https://dovecot.org/security.html
+- https://documentation.open-xchange.com/dovecot/security/advisories/html/2026/oxdc-adv-2026-0003.html
+- https://access.redhat.com/security/cve/cve-2026-73209
+- https://access.redhat.com/security/cve/cve-2026-52687
+- https://access.redhat.com/security/cve/cve-2026-40203
+
+Corrected:
+- CVE-2026-52687 specifically concerns IMAP `COMPRESS ZSTD` and excessive decompression-state memory in `imap-login`; the issue can terminate the process and its proxied connections. It is not a generic claim about every compression algorithm.
+- CVE-2026-73209 is triggered by an IMAP COMPRESS packet containing zero-length frames. The previous description of recursive decompression was inaccurate and has been replaced.
+- CVE-2026-40203 is a cross-response compression-state side channel. The documented result is confirmation of whether a small message body matches attacker-chosen text when the attacker can deliver mail and observe the user's IMAP traffic size. The advisory does not demonstrate recovery of arbitrary unknown content; the page no longer labels it generically as a CRIME-style secret-recovery attack.
+- CVE-2026-73208 remains an OAuth2 authentication bypass involving the use of an `aud` claim as a substitute for a missing `scope` claim. These claims express different concepts.
+
+### Nmap and Hydra command checks
+
+Primary sources:
+- https://nmap.org/nsedoc/scripts/imap-brute.html
+- https://nmap.org/book/nse-usage.html
+- https://github.com/vanhauser-thc/thc-hydra/blob/master/hydra.1
+- https://github.com/vanhauser-thc/thc-hydra/blob/master/CHANGES
+
+Verified:
+- Nmap `imap-brute` supports LOGIN, PLAIN, CRAM-MD5, DIGEST-MD5 and NTLM; `imap-brute.auth`, `userdb` and `passdb` are documented script arguments.
+- Hydra lists IMAP/IMAPS modules, uses `-S` for SSL connections and `-s` to specify a port. Its current change log notes TLS behavior for mail modules; keep the explicit SSL mode for implicit-TLS port 993.
+- These are command-reference checks only; no live IMAP server was available, so no runtime-tested claim is made.
