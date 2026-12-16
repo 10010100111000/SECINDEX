@@ -384,18 +384,36 @@ $ grep -Eini 'password|passwd|username|credential|token|secret' *.eml
 
 ## 漏洞发现
 
-### 检查明文认证
+### 检查明文认证限制
 
-TCP/143 连接后，在 STARTTLS 之前使用专用测试账户发送 LOGIN：
+先在 TCP/143 的未加密连接中查询能力：
 
 ~~~console
 $ nc -nv TARGET 143
 
-a1 LOGIN testuser wrongpassword
-a2 LOGOUT
+a1 CAPABILITY
 ~~~
 
-检查服务器是否返回 `LOGINDISABLED`、`PRIVACYREQUIRED` 或处理了认证请求。单看 `CAPABILITY` 中存在 `STARTTLS`，不能证明服务器强制加密认证。
+重点检查：
+
+| 返回能力 / 响应 | 判断 |
+|---|---|
+| `LOGINDISABLED` | 服务器禁用当前明文连接上的 `LOGIN`。即使提交正确凭据也会返回带标签的 `NO`，且不会验证用户名和密码；不能据此判断账户是否存在或密码是否正确。 |
+| `STARTTLS` | 服务器支持将当前连接升级为 TLS；单独出现该能力不代表服务器已强制保护认证。 |
+| `AUTH=PLAIN`、`AUTH=LOGIN` | 服务器公布对应 SASL 认证机制。若在未加密连接上公布使用明文密码的机制，应继续核对是否按 RFC 9051 的要求阻止明文认证。 |
+| `NO [PRIVACYREQUIRED]` | 当前操作因连接缺少机密性保护而被拒绝；先协商 TLS 或改连隐式 TLS 端口。 |
+
+若要验证认证是否确实被限制，只使用授权范围内的专用测试账户；不要把明文口令测试用于真实用户账户。服务器公布 `LOGINDISABLED` 时，不要继续发送 `LOGIN` 来判断凭据有效性，因为该命令会在检查凭据前被拒绝。
+
+完成 STARTTLS 后重新查询能力：
+
+~~~console
+$ openssl s_client -starttls imap -connect TARGET:143 -crlf -quiet
+
+a2 CAPABILITY
+~~~
+
+对比 TLS 前后的能力列表，确认认证机制是否只在受保护连接上开放。RFC 9051 要求客户端在 STARTTLS 成功后重新获取能力列表。
 
 检查 TLS 证书：
 
@@ -437,7 +455,8 @@ a2 LOGOUT
 | [CVE-2026-40015](https://nvd.nist.gov/vuln/detail/CVE-2026-40015) | 已认证用户可对 imap-hibernate 服务建立大量连接并发送无效命令，触发进程崩溃 | OX Dovecot Pro：2.3.0–2.3.22.1、3.0.0–3.0.6、3.1.0–3.1.5；CE：2.3.0–2.4.4 |
 | [CVE-2026-40203](https://nvd.nist.gov/vuln/detail/CVE-2026-40203) | 启用 IMAP COMPRESS=DEFLATE 时，可通过压缩响应长度推测邮箱中是否存在特定内容，属于 CRIME 类侧信道 | OX Dovecot Pro：2.3.0–2.3.22.1、3.0.0–3.0.6、3.1.0–3.1.5；CE：2.3.0–2.4.4 |
 | [CVE-2026-33603](https://nvd.nist.gov/vuln/detail/CVE-2026-33603) | SCRAM TLS Channel Binding 处理缺陷；位于客户端与服务器之间的攻击者可通过特制 Base64 交换伪造 Channel Binding | OX Dovecot Pro 3.1.0–3.1.4；CE 2.4.0–2.4.3 |
-| [CVE-2026-73208](https://nvd.nist.gov/vuln/detail/CVE-2026-73208) | 配置多个 OAuth2 scope 时，部分远程 Token 验证路径可能只检查其中一个 scope，导致权限不足的 Token 通过认证 | OX Dovecot Pro：2.3.13–2.3.22.1、3.0.0–3.0.6、3.1.0–3.1.5；CE：2.3.13–2.4.4；需启用 OAuth2 认证及多 scope 配置 |
+| [CVE-2026-73208](https://nvd.nist.gov/vuln/detail/CVE-2026-73208) | OAuth2 Token 响应缺少 `scope` claim 时，Dovecot 错误地使用 `aud`（受众）claim 代替权限范围进行检查；攻击者可利用用途不匹配的 Token 通过认证 | OX Dovecot Pro：2.3.13–2.3.22.1、3.0.0–3.0.6、3.1.0–3.1.5；CE：2.3.13–2.4.4；需使用 OAuth2 远程 Token 验证 | 
+| [CVE-2026-73209](https://nvd.nist.gov/vuln/detail/CVE-2026-73209) | 已认证用户发送特制压缩数据，触发 IMAP 解压处理递归，耗尽调用栈并使进程崩溃 | OX Dovecot Pro：2.3.0–2.3.22.1、3.0.0–3.0.6、3.1.0–3.1.5；CE：2.3.0–2.4.4 |
 
 Dovecot 2026 年安全公告列出了这些漏洞的产品分支和修复版本。发行版可能回移补丁，按系统包版本核对：
 
