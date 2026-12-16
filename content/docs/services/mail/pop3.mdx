@@ -72,6 +72,60 @@ nmap -sV -p110,995 --script "pop3-capabilities or pop3-ntlm-info" TARGET
 
 脚本说明：[Nmap POP3 NSE](https://nmap.org/nsedoc/scripts/)。
 
+### 对比 TCP/110 与 TCP/995
+
+分别查询两个端口的能力：
+
+~~~bash
+printf 'CAPA\\r\\nQUIT\\r\\n' | nc -nv TARGET 110
+printf 'CAPA\\r\\nQUIT\\r\\n' | openssl s_client -connect TARGET:995 -crlf -quiet 2>/dev/null
+~~~
+
+对比两端的 `SASL`、`STLS`、`UIDL`、`TOP`。重点检查 TCP/110 是否在未升级 TLS 时公布并允许使用 PLAIN/LOGIN。
+
+### 检查 STLS 是否强制
+
+先查看 TCP/110 的能力：
+
+~~~bash
+printf 'CAPA\\r\\nQUIT\\r\\n' | nc -nv TARGET 110
+~~~
+
+再使用测试账户检查 USER/PASS 是否必须先执行 STLS：
+
+~~~bash
+printf 'USER testuser\\r\\nPASS testpass\\r\\nQUIT\\r\\n' | nc -nv TARGET 110
+~~~
+
+若服务器接受 USER/PASS 并进入密码验证，而未要求先执行 STLS，则该连接允许明文认证。测试时只使用专用测试账户，不发送真实凭据。
+
+强制 TLS 的服务会在 STLS 前拒绝认证请求。CAPA 中出现 STLS 只代表支持 TLS 升级，不代表服务器强制使用 TLS。
+
+### 检查是否完全没有 TLS
+
+~~~bash
+nmap -sV -p110,995 TARGET
+printf 'CAPA\\r\\nQUIT\\r\\n' | nc -nv TARGET 110 | grep -i STLS
+~~~
+
+如果 TCP/995 未开放，且 TCP/110 的 CAPA 不提供 STLS，则该服务没有提供 POP3 TLS 连接方式。
+
+### 检查 SASL 认证机制
+
+TCP/110：
+
+~~~bash
+printf 'CAPA\\r\\nQUIT\\r\\n' | nc -nv TARGET 110 | grep -i SASL
+~~~
+
+TCP/995：
+
+~~~bash
+printf 'CAPA\\r\\nQUIT\\r\\n' | openssl s_client -connect TARGET:995 -crlf -quiet 2>/dev/null | grep -i SASL
+~~~
+
+比较两端公布的认证机制。PLAIN/LOGIN 不提供凭据加密；检查它们是否能在未建立 TLS 的连接中使用。
+
 ### 手动交互与登录
 
 连接 TCP/110：
@@ -176,9 +230,9 @@ run
 
 ## 弱点检查
 
-### 检查认证日志中的密码记录
+### 检查认证日志是否记录密码
 
-检查 Dovecot 等 POP3 服务端认证日志配置：
+Dovecot 配置中检查以下选项：
 
 ~~~text
 auth_debug
@@ -186,11 +240,27 @@ auth_debug_passwords
 auth_verbose_passwords
 ~~~
 
-重点检查是否启用了会记录明文密码的调试选项。若启用，认证日志可能保存用户提交的密码。配置项说明应结合实际邮件服务实现及版本核对。
+`auth_debug_passwords` 用于控制认证调试日志中的密码记录。检查配置文件及运行时生效值，确认是否记录明文密码。
 
-### 查询已知漏洞
+### 查询 POP3 服务端 CVE
 
-先根据 Banner 确认 POP3 服务端软件和版本，再查询对应产品的安全公告与 CVE。不要仅凭端口号判断产品或漏洞。
+先从 Banner 确认产品和版本，再按产品查询漏洞。以下漏洞有明确的 POP3 服务或 POP3 认证路径关联：
+
+| CVE | 产品 / 影响 | 利用条件 |
+|---|---|---|
+| [CVE-2003-0264](https://nvd.nist.gov/vuln/detail/CVE-2003-0264) | Seattle Lab Mail（SLMail）5.1.0.4420；POP3 PASS 处理存在缓冲区溢出 | 远程发送超长 POP3 密码；公开利用针对 SLMail 5.5，需核对具体版本 |
+| [CVE-2020-12673](https://nvd.nist.gov/vuln/detail/CVE-2020-12673) | Dovecot NTLM 认证处理越界读取，可导致 auth 服务崩溃 | 受影响 Dovecot 版本且启用 NTLM 认证；属于共享认证组件问题 |
+
+利用与公告：
+
+- [Exploit-DB 643 — SLMail POP3 PASS Buffer Overflow](https://www.exploit-db.com/exploits/643)
+- [Exploit-DB 16399 — SLMail 5.5 Metasploit Exploit](https://www.exploit-db.com/exploits/16399)
+- [Dovecot CVE-2020-12673 安全公告](https://dovecot.org/list/dovecot-news/2020-August/000442.html)
+- [Openwall — CVE-2020-12673 技术公告](https://www.openwall.com/lists/oss-security/2020/08/12/2)
+
+其他 Dovecot CVE 需要确认受影响组件是否包含 POP3 或其共享认证路径；仅影响 IMAP、SMTP、Sieve 的漏洞不列为 POP3 漏洞。
+
+产品漏洞数据库：
 
 - [NVD — CVE Search](https://nvd.nist.gov/)
 - [Dovecot Security Advisories](https://dovecot.org/security.html)
