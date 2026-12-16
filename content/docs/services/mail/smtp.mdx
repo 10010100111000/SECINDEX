@@ -106,6 +106,25 @@ EHLO test.example
 $ nmap -p25,465,587 --script smtp-commands TARGET
 ~~~
 
+### 常用交互命令
+
+| 命令 | 用途 |
+|---|---|
+| `EHLO <domain>` | 向服务器标识客户端并查询 ESMTP 扩展能力 |
+| `HELO <domain>` | 使用传统 SMTP 问候命令，不查询扩展能力 |
+| `MAIL FROM:<address>` | 设置本次邮件事务的信封发件人 |
+| `RCPT TO:<address>` | 添加邮件信封收件人，可重复添加多个收件人 |
+| `DATA` | 开始提交邮件头和正文，以单独一行的 `.` 结束 |
+| `RSET` | 取消当前邮件事务，清除发件人和收件人，不断开连接 |
+| `VRFY <user>` | 请求验证用户或邮箱地址 |
+| `EXPN <list>` | 请求展开邮件列表并返回成员 |
+| `AUTH <mechanism>` | 使用 EHLO 公布的认证机制开始登录 |
+| `STARTTLS` | 请求将当前 SMTP 连接升级为 TLS；升级后重新发送 EHLO |
+| `NOOP` | 检查 SMTP 会话是否仍可用 |
+| `QUIT` | 结束 SMTP 会话 |
+
+完整命令参考：[RFC 5321 — SMTP](https://www.rfc-editor.org/rfc/rfc5321.html)。认证扩展：[RFC 4954 — SMTP AUTH](https://www.rfc-editor.org/rfc/rfc4954.html)。
+
 ### 枚举 NTLM 信息
 
 针对支持 NTLM 认证的 Windows SMTP 服务：
