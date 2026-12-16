@@ -1,6 +1,6 @@
 ---
 title: POP3
-description: POP3 服务识别、手动枚举、认证测试与邮件读取。
+description: POP3 服务识别、能力枚举、认证测试与邮件读取。
 aliases: [POP, Post Office Protocol 3, POP3S]
 ports:
   - number: 110
@@ -19,38 +19,32 @@ priority: core
 
 | 端口 | 服务 | 连接方式 |
 |---|---|---|
-| TCP/110 | POP3 | 明文连接，可通过 STLS 升级 TLS |
-| TCP/995 | POP3S | 隐式 TLS |
+| TCP/110 | POP3 | 可通过 STLS 升级 TLS |
+| TCP/995 | POP3S | 连接后直接进行 TLS |
 
 ## 枚举
 
-### 服务识别与 Banner
+### 服务识别
 
 ~~~console
 $ nmap -sV -p110,995 TARGET
-
-PORT    STATE SERVICE
-110/tcp open  pop3
-995/tcp open  pop3
 ~~~
 
-手动获取 Banner：
+### 获取 Banner
+
+TCP/110：
 
 ~~~console
 $ nc -nv TARGET 110
-
-+OK POP3 server ready.
 ~~~
 
 TCP/995：
 
 ~~~console
 $ openssl s_client -connect TARGET:995 -crlf -quiet
-
-+OK POP3 server ready.
 ~~~
 
-记录 Banner 中的产品名称和版本，用于后续 CVE 检索。以上 Banner 为格式示例，实际内容以目标响应为准。
+记录服务器欢迎信息中的产品名称和版本，用于后续漏洞检索。
 
 ### 查询服务器能力
 
@@ -59,11 +53,10 @@ TCP/110：
 ~~~console
 $ nc -nv TARGET 110
 
-+OK POP3 server ready.
-
 CAPA
 +OK Capability list follows
 TOP
+USER
 UIDL
 RESP-CODES
 PIPELINING
@@ -77,62 +70,52 @@ QUIT
 TCP/995：
 
 ~~~console
-$ printf 'CAPA\\r\\nQUIT\\r\\n' | openssl s_client -connect TARGET:995 -crlf -quiet 2>/dev/null
+$ printf 'CAPA\r\nQUIT\r\n' | openssl s_client -connect TARGET:995 -crlf -quiet 2>/dev/null
 ~~~
 
-重点查看：
+常见能力：
 
 | 能力 | 用途 |
 |---|---|
 | USER | 支持 USER/PASS 用户名密码认证 |
 | SASL | 列出支持的 SASL 认证机制 |
 | STLS | 支持在 TCP/110 会话中升级 TLS |
-| TOP | 支持读取邮件头和指定行数的正文 |
+| TOP | 支持读取邮件头及指定行数的正文 |
 | UIDL | 支持查询邮件唯一标识 |
-| PIPELINING | 支持命令流水线 |
+| PIPELINING | 支持连续发送多条命令 |
 | IMPLEMENTATION | 返回服务器实现标识 |
 
 ### Nmap 扩展枚举
 
 ~~~console
-$ nmap -sV -p110,995 --script "pop3-capabilities or pop3-ntlm-info" TARGET
+$ nmap -p110,995 --script pop3-capabilities,pop3-ntlm-info TARGET
 ~~~
 
 | 脚本 | 用途 |
 |---|---|
-| `pop3-capabilities` | 获取 POP3 扩展能力列表 |
-| `pop3-ntlm-info` | 从 NTLMSSP 响应提取主机名、域名和 Windows 版本 |
+| `pop3-capabilities` | 获取服务器支持的 POP3 扩展能力 |
+| `pop3-ntlm-info` | 从 NTLMSSP 响应提取 NetBIOS/DNS 主机名、域名和 Windows 版本 |
+
+官方输出示例（Nmap 文档）：
+
+~~~text
+110/tcp open pop3
+|_pop3-capabilities: USER CAPA RESP-CODES UIDL PIPELINING STLS TOP SASL(PLAIN)
+~~~
+
+NTLM 信息枚举示例：
+
+~~~text
+110/tcp open pop3
+| pop3-ntlm-info:
+|   NetBIOS_Domain_Name: ACTIVEPOP3
+|   NetBIOS_Computer_Name: POP3-TEST2
+|   DNS_Domain_Name: somedomain.com
+|   DNS_Computer_Name: pop3-test2.somedomain.com
+|   Product_Version: 6.1.7601
+~~~
 
 脚本文档：[pop3-capabilities](https://nmap.org/nsedoc/scripts/pop3-capabilities.html) · [pop3-ntlm-info](https://nmap.org/nsedoc/scripts/pop3-ntlm-info.html)。
-
-### 检查 TLS 与认证机制
-
-对比 TCP/110 和 TCP/995 的 CAPA 输出，检查明文连接是否提供 PLAIN/LOGIN，以及 TCP/110 是否支持 STLS。
-
-TCP/110：
-
-~~~console
-$ printf 'CAPA\\r\\nQUIT\\r\\n' | nc -nv TARGET 110
-~~~
-
-TCP/995：
-
-~~~console
-$ printf 'CAPA\\r\\nQUIT\\r\\n' | openssl s_client -connect TARGET:995 -crlf -quiet 2>/dev/null
-~~~
-
-检查 STLS 是否强制：使用专用测试账户，在未执行 STLS 前提交 USER。若服务器允许继续 PASS 认证，则该连接允许明文认证。不要在未加密连接中提交真实密码。
-
-~~~console
-$ nc -nv TARGET 110
-
-+OK POP3 server ready.
-
-USER testuser
-+OK
-~~~
-
-若返回 `+OK`，继续认证前应先确认 TLS 策略；不要在此明文会话中发送真实密码。CAPA 出现 STLS 只表示支持升级，不代表服务器强制升级。
 
 ### POP3 交互命令
 
@@ -141,7 +124,14 @@ USER testuser
 ~~~console
 $ nc -nv TARGET 110
 
-+OK POP3 server ready.
+USER username
+PASS password
+STAT
+LIST
+UIDL
+TOP 1 0
+RETR 1
+QUIT
 ~~~
 
 TCP/995：
@@ -149,7 +139,14 @@ TCP/995：
 ~~~console
 $ openssl s_client -connect TARGET:995 -crlf -quiet
 
-+OK POP3 server ready.
+USER username
+PASS password
+STAT
+LIST
+UIDL
+TOP 1 0
+RETR 1
+QUIT
 ~~~
 
 常用命令：
@@ -171,18 +168,14 @@ $ openssl s_client -connect TARGET:995 -crlf -quiet
 
 完整命令：[RFC 1939 — POP3 命令摘要](https://www.rfc-editor.org/rfc/rfc1939.html#section-9)。
 
-### 登录并枚举邮箱
+### 登录后枚举邮箱
 
-TCP/995 登录：
+使用已获得的凭据连接 TCP/995：
 
 ~~~console
 $ openssl s_client -connect TARGET:995 -crlf -quiet
 
-+OK POP3 server ready.
-
 USER username
-+OK
-
 PASS password
 +OK Logged in.
 
@@ -202,37 +195,9 @@ UIDL
 .
 ~~~
 
-TCP/110 应先建立 STLS，再输入 USER/PASS：
+先用 `LIST` 和 `UIDL` 定位邮件，再使用 `TOP <n> 0` 查看邮件头，最后使用 `RETR <n>` 下载目标邮件。
 
-~~~console
-$ openssl s_client -starttls pop3 -connect TARGET:110 -crlf -quiet
-
-+OK POP3 server ready.
-
-USER username
-+OK
-
-PASS password
-+OK Logged in.
-~~~
-
-### 邮件头筛选与内容读取
-
-先用 `TOP` 查看邮件头：
-
-~~~text
-TOP 1 0
-
-+OK
-From: admin@example.test
-To: user@example.test
-Subject: VPN access
-Date: Tue, 10 Dec 2026 09:30:00 +0000
-Message-ID: <message-001@example.test>
-.
-~~~
-
-重点字段：
+邮件头重点字段：
 
 | 字段 | 用途 |
 |---|---|
@@ -244,51 +209,40 @@ Message-ID: <message-001@example.test>
 | `Message-ID` | 邮件唯一标识 |
 | `X-Originating-IP` | 部分邮件系统记录的客户端来源 IP |
 
-读取选定邮件：
-
-~~~text
-RETR 1
-
-+OK 786 octets
-[邮件头与正文内容]
-.
-~~~
-
 只读枚举使用 `STAT`、`LIST`、`UIDL`、`TOP`、`RETR`。不要执行 `DELE`；成功执行 `QUIT` 后会提交删除标记。
 
 ## 漏洞发现
 
 ### 用户名枚举
 
-POP3 没有 SMTP 的 `VRFY`、`EXPN` 命令。使用已知存在和不存在的测试账户比较 `USER` 响应：
+使用已知存在和不存在的测试账户比较 `USER` 响应：
 
 ~~~console
 $ nc -nv TARGET 110
 
-+OK POP3 server ready.
-
 USER validuser
-+OK
-
 USER invaliduser
--ERR Authentication failed.
 ~~~
 
-若两种用户名返回不同响应，可用于验证账户是否存在。记录服务端实际响应差异。
+若服务器对两个用户名返回不同状态或错误信息，可用于验证账户是否存在。
 
-### 明文认证与 TLS 配置
+### TLS 与认证配置
 
-检查以下项目：
+检查 TCP/110 是否支持 STLS，以及 TCP/995 是否提供隐式 TLS：
 
-| 检查项 | 验证方式 |
-|---|---|
-| 是否提供 POP3S | 检查 TCP/995 TLS 握手 |
-| TCP/110 是否支持 STLS | 查看 CAPA |
-| 是否强制 TLS | STLS 前使用测试账户提交 USER，检查是否允许继续认证 |
-| 是否允许明文 SASL | 对比 TCP/110 与 TCP/995 的 SASL 能力 |
-| 是否限制认证尝试 | 使用授权测试账户检查失败次数、延迟和锁定策略 |
+~~~console
+$ nmap -sV -p110,995 TARGET
+~~~
 
-检查 TLS 证书：
+检查 TCP/110 的 STLS 和 SASL 能力：
+
+~~~console
+$ printf 'CAPA\r\nQUIT\r\n' | nc -nv TARGET 110
+~~~
+
+使用专用测试账户检查服务器是否强制 TLS：在未执行 STLS 前提交 USER，再确认服务器是否允许继续 PASS 认证。不要在未加密连接中提交真实密码。
+
+检查 TCP/995 证书：
 
 ~~~console
 $ openssl s_client -connect TARGET:995 -servername mail.example.test </dev/null 2>/dev/null \
@@ -297,7 +251,7 @@ $ openssl s_client -connect TARGET:995 -servername mail.example.test </dev/null 
 
 ### 认证日志配置
 
-Dovecot 配置中检查：
+有服务器配置读取权限时，检查 Dovecot 的认证日志选项：
 
 ~~~text
 auth_debug = yes
@@ -313,14 +267,11 @@ auth_verbose_passwords = yes
 
 | CVE | 产品 / 影响 | 利用条件 |
 |---|---|---|
-| [CVE-2003-0264](https://nvd.nist.gov/vuln/detail/CVE-2003-0264) | Seattle Lab Mail（SLMail）；POP3 PASS 处理缓冲区溢出 | 公开利用针对 SLMail 5.5，核对具体版本 |
-| [CVE-2020-12673](https://nvd.nist.gov/vuln/detail/CVE-2020-12673) | Dovecot NTLM 认证处理越界读取，可能导致认证服务崩溃 | 受影响版本且启用 NTLM 认证 |
+| [CVE-2003-0264](https://nvd.nist.gov/vuln/detail/CVE-2003-0264) | Seattle Lab Mail（SLMail）5.1.0.4420；包含 POP3 密码处理缓冲区溢出 | 远程提交超长 POP3 密码；公开 Exploit-DB 利用针对 SLMail 5.5，需核对目标版本 |
 
-漏洞资料：
+相关利用资料：[Exploit-DB 643](https://www.exploit-db.com/exploits/643) · [Exploit-DB 16399](https://www.exploit-db.com/exploits/16399)。
 
-- [Exploit-DB 643 — SLMail POP3 PASS 溢出](https://www.exploit-db.com/exploits/643)
-- [Exploit-DB 16399 — SLMail 5.5 利用模块](https://www.exploit-db.com/exploits/16399)
-- [Dovecot CVE-2020-12673 公告](https://dovecot.org/list/dovecot-news/2020-August/000442.html)
+Dovecot 的 [CVE-2020-12673](https://nvd.nist.gov/vuln/detail/CVE-2020-12673) 公告将受影响产品标注为 Dovecot IMAP server，虽然公告复现步骤使用 TCP/110，但不将其直接归类为通用 POP3 漏洞。详见 [Dovecot 原始公告](https://dovecot.org/list/dovecot-news/2020-August/000442.html)。
 
 ## 利用
 
@@ -365,10 +316,6 @@ POP3S 设置 `RPORT 995` 和 `SSL true`。使用 `USER_FILE` 指定用户名列�
 
 模块文档：[Metasploit pop3_login](https://github.com/rapid7/metasploit-framework/blob/master/documentation/modules/auxiliary/scanner/pop3/pop3_login.md)。
 
-### 使用已知凭据登录
-
-已知凭据可使用前文的 OpenSSL 会话登录。登录后通过 `LIST`、`TOP`、`RETR` 读取目标邮件，不需要重复列出连接和登录命令。
-
 ### 使用 curl 下载邮件
 
 列出邮箱：
@@ -383,13 +330,13 @@ $ curl -u 'username:password' pop3s://TARGET/
 $ curl -u 'username:password' pop3s://TARGET/1 -o mail-1.eml
 ~~~
 
-查看 POP3 命令交互：
+查看 curl 与 POP3 服务端之间的命令交互：
 
 ~~~console
 $ curl -v -u 'username:password' pop3s://TARGET/
 ~~~
 
-批量下载前先通过 `STAT` 确认邮件数量，再按编号下载。下载后的邮件可使用 grep 搜索：
+下载后的邮件可使用 grep 搜索：
 
 ~~~console
 $ grep -Eini 'password|passwd|username|credential|token|secret' *.eml
