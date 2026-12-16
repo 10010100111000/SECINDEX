@@ -54,6 +54,7 @@ TCP/110：
 $ nc -nv TARGET 110
 
 CAPA
+
 +OK Capability list follows
 TOP
 USER
@@ -174,12 +175,13 @@ QUIT
 
 ### 登录后枚举邮箱
 
-使用已获得的凭据连接 TCP/995：
+使用已获得的凭据连接 TCP/995。以下交互响应采用 RFC 1939 的标准会话示例：
 
 ~~~console
 $ openssl s_client -connect TARGET:995 -crlf -quiet
 
 USER mrose
+
 +OK mrose is a real hoopy frood
 
 PASS secret
@@ -231,6 +233,7 @@ UIDL
 $ nc -nv TARGET 110
 
 USER frated
+
 -ERR sorry, no mailbox for frated here
 ~~~
 
@@ -259,7 +262,17 @@ $ nmap -sV -p110,995 TARGET
 $ printf 'CAPA\r\nQUIT\r\n' | nc -nv TARGET 110
 ~~~
 
-使用专用测试账户检查服务器是否强制 TLS：在未执行 STLS 前提交 USER，再确认服务器是否允许继续 PASS 认证。不要在未加密连接中提交真实密码。
+使用专用测试账户检查服务器是否强制 TLS。在未执行 STLS 前提交 USER 和一次测试密码：
+
+~~~console
+$ nc -nv TARGET 110
+
+USER testuser
+
+PASS test-password
+~~~
+
+若服务器返回 `-ERR STLS required`，表示要求先升级 TLS；若返回普通密码错误，说明服务器已在未加密连接中处理了 PASS。只使用专用测试账户，不要提交真实凭据。
 
 检查 TCP/995 证书：
 
