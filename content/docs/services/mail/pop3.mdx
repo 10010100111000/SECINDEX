@@ -172,17 +172,25 @@ openssl s_client -connect TARGET:995 -crlf -quiet
 
 完整命令：[RFC 1939 — POP3 Command Summary](https://www.rfc-editor.org/rfc/rfc1939.html#section-9)。
 
-### 查看邮箱与邮件内容
+### 登录后枚举邮箱
 
-登录后执行：
+使用已获得的凭据连接 TCP/995：
 
-~~~text
-STAT
-LIST
-RETR 1
+~~~bash
+openssl s_client -connect TARGET:995 -crlf -quiet
 ~~~
 
-示例：
+依次输入：
+
+~~~text
+USER username
+PASS password
+STAT
+LIST
+UIDL
+~~~
+
+示例响应：
 
 ~~~text
 +OK 2 1807
@@ -190,13 +198,44 @@ RETR 1
 2 1021
 ~~~
 
-读取第一封邮件：
+- `STAT`：邮箱有 2 封邮件，总大小 1807 字节。
+- `LIST`：第 1 封邮件 786 字节，第 2 封邮件 1021 字节。
+- `UIDL`：列出邮件编号及稳定的唯一标识。
+
+### 先读取邮件头
+
+使用 `TOP` 查看邮件头，不下载完整正文：
+
+~~~text
+TOP 1 0
+TOP 2 0
+~~~
+
+重点查看：
+
+- From：发件人
+- To：收件人
+- Subject：邮件主题
+- Date：发送时间
+- Message-ID：邮件标识
+
+先根据主题和发件人筛选邮件，再读取目标邮件正文。
+
+### 下载邮件正文
 
 ~~~text
 RETR 1
 ~~~
 
-服务器会返回邮件头和正文。检查邮件中的用户名、密码、内部系统地址及远程访问信息。
+读取第 1 封邮件的完整内容，包括邮件头和正文。检查密码重置通知、临时凭据、VPN 配置、内部系统地址及附件信息。
+
+也可以使用 curl 下载指定邮件：
+
+~~~bash
+curl -u 'username:password' pop3s://TARGET/1 -o message-1.eml
+~~~
+
+
 
 **注意：** `DELE` 会标记邮件删除，成功执行 `QUIT` 后提交删除。只读检查不要使用 `DELE`。
 
@@ -241,6 +280,15 @@ auth_verbose_passwords
 ~~~
 
 `auth_debug_passwords` 用于控制认证调试日志中的密码记录。检查配置文件及运行时生效值，确认是否记录明文密码。
+
+### 检查 TLS 证书
+
+~~~bash
+openssl s_client -connect TARGET:995 -servername mail.example.test </dev/null 2>/dev/null \
+  | openssl x509 -noout -subject -issuer -dates -ext subjectAltName
+~~~
+
+查看证书主题、签发者、有效期和 SAN 中的 DNS 名称。
 
 ### 查询 POP3 服务端 CVE
 
