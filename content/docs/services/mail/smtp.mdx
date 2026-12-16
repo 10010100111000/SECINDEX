@@ -330,8 +330,8 @@ SMTP Smuggling 利用发送端与接收端对邮件结束标记的解析差异�
 ~~~console
 $ git clone https://github.com/hannob/smtpsmug
 $ cd smtpsmug
-$ make
-$ ./smtpsmug -s TARGET -p 25 -t owned-recipient@example.test
+$ ./smtpsmug --list-tests
+$ ./smtpsmug --test TEST_NAME
 ~~~
 
 检查中继服务器的入站和出站行为：
@@ -339,14 +339,48 @@ $ ./smtpsmug -s TARGET -p 25 -t owned-recipient@example.test
 ~~~console
 $ git clone https://github.com/The-Login/SMTP-Smuggling-Tools
 $ cd SMTP-Smuggling-Tools
+$ pip install -r requirements.txt
 $ python3 smtp_smuggling_scanner.py owned-recipient@example.test
 ~~~
 
-工具会测试接收端对不同结束序列的处理。出站测试需要配置可用的 SMTP Relay、端口及认证信息。
+入站测试会向指定邮箱发送测试邮件；检查是否收到正常测试邮件及额外的 smuggled 测试邮件。出站测试需要配置可用的 SMTP Relay、端口及认证信息：
+
+~~~console
+$ python3 smtp_smuggling_scanner.py owned-recipient@example.test --outbound-smtp-server relay.example.test --port 587 --starttls --sender-address tester@example.test --username tester@example.test --password 'PASSWORD'
+~~~
+
+smtpsmug 会发送多种异常结束序列；需要结合接收端日志或分析服务器判断哪些字节被原样转发。
 
 **判断重点：** 不能只看扫描器报告某种换行被接受。需要确认发送端是否转发该字节序列，以及接收端是否将后续数据解析为第二封邮件。只对自有或授权的发件、收件系统测试。
 
 参考：[SEC Consult — SMTP Smuggling: Spoofing E-Mails Worldwide](https://sec-consult.com/blog/detail/smtp-smuggling-spoofing-e-mails-worldwide/) · [Postfix — SMTP Smuggling](https://www.postfix.org/smtp-smuggling.html)。
+
+### 邮件安全网关与 MX 路由检查
+
+邮件安全网关（SEG）通常通过域名 MX 记录接收外部邮件，再转发至实际邮件服务器。检查是否存在绕过网关的其他入口：
+
+~~~console
+$ dig +short MX example.com
+$ dig +short MX subdomain.example.com
+$ dig +short MX tenant.onmicrosoft.com
+~~~
+
+检查发现的 MX 是否全部指向预期网关；同时检查邮件服务器是否允许来自非网关地址的直接投递。Microsoft 365 环境还应检查默认 onmicrosoft.com 域的收件策略。
+
+案例：[The Silent Inbox — How Verified Emails Slip Past Email Security Gateways](https://21ad.netlify.app/blogs/the-silent-inbox-how-verified-emails-slip-past-email-security-gateways/)。
+
+### 检查退信与邮件头信息
+
+向授权测试域中的不存在地址发送邮件，收集 DSN（Delivery Status Notification）。检查退信和收到的邮件原始头部：
+
+| 字段 | 检查内容 |
+|---|---|
+| `Received` | 邮件经过的服务器、内部主机名和时间 |
+| `Return-Path` | SMTP 信封发件人 |
+| `Authentication-Results` | SPF、DKIM、DMARC 验证结果 |
+| `Received-SPF` | SPF 检查结果及客户端 IP |
+| `X-Virus-Scanned` | 可能暴露邮件安全产品 |
+| `X-Originating-IP` | 部分系统记录的客户端来源 IP |
 
 ### 邮件域名身份验证记录
 
@@ -396,9 +430,10 @@ $ nmap -p25 --script smtp-vuln-cve2010-4344,smtp-vuln-cve2011-1720,smtp-vuln-cve
 | CVE | 产品 | 漏洞与检查重点 |
 |---|---|---|
 | [CVE-2019-10149](https://nvd.nist.gov/vuln/detail/CVE-2019-10149) | Exim 4.87–4.91 | 本地或远程邮件投递路径中的命令执行；检查版本、补丁及邮件投递配置 |
-| [CVE-2023-51766](https://nvd.nist.gov/vuln/detail/CVE-2023-51766) | Exim 4.97 及之前受影响版本 | SMTP Smuggling；检查 DATA、PIPELINING、CHUNKING 处理及是否已升级至修复版本 |
-| [CVE-2023-51765](https://nvd.nist.gov/vuln/detail/CVE-2023-51765) | Sendmail 8.17.2 及之前受影响版本 | SMTP Smuggling；核对 Sendmail 版本和发行版补丁 |
-| [CVE-2024-####](https://nvd.nist.gov/) | 邮件网关 / MTA | 根据实际产品与版本在 NVD 和厂商公告中检索，不按端口猜测漏洞 |
+| [CVE-2023-51764](https://nvd.nist.gov/vuln/detail/CVE-2023-51764) | Postfix | SMTP Smuggling；检查裸 LF 处理和 smtpd_forbid_bare_newline 配置 |
+| [CVE-2023-51766](https://nvd.nist.gov/vuln/detail/CVE-2023-51766) | Exim 4.87–4.97 | SMTP Smuggling；检查 DATA 与 CHUNKING/BDAT 的处理差异，4.97.1 修复 |
+| [CVE-2023-51765](https://nvd.nist.gov/vuln/detail/CVE-2023-51765) | Sendmail 8.17.2 及之前受影响版本 | SMTP Smuggling；核对 Sendmail 版本及 8.18.1 或发行版回移补丁 |
+| [CVE-2019-10149](https://nvd.nist.gov/vuln/detail/CVE-2019-10149) | Exim 4.87–4.91 | 邮件投递路径中的远程命令执行；检查版本、投递配置及厂商补丁 |
 
 Exim CVE-2019-10149 还需核对邮件投递身份、可触发的本地投递路径和厂商回移补丁；不能只凭 Banner 判断可利用。
 
