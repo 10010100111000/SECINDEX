@@ -1,4 +1,7 @@
 {
   "title": "邮件与消息",
-  "pages": ["pop3"]
+  "pages": [
+    "pop3",
+    "smtp"
+  ]
 }
