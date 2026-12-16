@@ -221,7 +221,7 @@ $ smtp-user-enum -M RCPT -U users.txt -t TARGET -D example.com
 Nmap：
 
 ~~~console
-$ nmap -p25 --script smtp-enum-users TARGET
+$ nmap -p25 --script smtp-enum-users --script-args smtp-enum-users.methods={VRFY,EXPN,RCPT} TARGET
 ~~~
 
 Metasploit：
@@ -246,21 +246,36 @@ Open Relay 允许未认证用户通过目标 SMTP 服务器向外部域投递邮
 
 ~~~console
 $ nmap -p25,465,587 --script smtp-open-relay TARGET
+
+25/tcp open  smtp
+|_smtp-open-relay: Server is an open relay (16/16 tests)
 ~~~
 
-手动检查时，使用自己控制的发件人和外部测试收件人。在 RCPT TO 被接受后执行 RSET，停止邮件事务，不发送邮件正文：
+先用 SMTP 命令检查外部收件人是否被接受；此步骤只验证 RCPT 阶段，不足以单独确认邮件能够中继：
 
 ~~~console
 $ nc -nv TARGET 25
 
 EHLO test
 MAIL FROM:<probe@external.test>
+250 2.1.0 Sender OK
+
 RCPT TO:<owned-recipient@another-domain.test>
+250 2.1.5 Recipient OK
+
 RSET
+250 2.0.0 Reset state
 QUIT
+221 2.0.0 Bye
 ~~~
 
-外部收件人被接受只是中继测试的一个判断点；还需结合服务器是否要求认证、是否限制来源网络及后续投递策略确认。
+使用自己控制的外部收件箱完成一次实际投递，确认是否为 Open Relay：
+
+~~~console
+$ swaks --to owned-recipient@another-domain.test --from probe@external.test --server TARGET
+~~~
+
+只有服务器接受外部到外部的邮件并完成投递，才能确认存在可利用的开放中继。
 
 ### 检查 TLS 与认证机制
 
@@ -280,9 +295,13 @@ EHLO test
 
 检查 AUTH PLAIN/LOGIN 是否只在 TLS 建立后提供。PLAIN/LOGIN 的认证数据采用 Base64 编码，本身不提供加密。
 
-### 检查 SMTP 用户枚举
+### Nmap SMTP 漏洞脚本
 
-结合前面的 VRFY、EXPN、RCPT TO 响应，对比有效和无效邮箱地址。确认服务器是否泄露用户、别名或邮件列表成员。
+~~~console
+$ nmap -p25 --script smtp-vuln-cve2010-4344,smtp-vuln-cve2011-1720,smtp-vuln-cve2011-1764 TARGET
+~~~
+
+脚本针对特定历史漏洞进行检测。扫描结果需结合 MTA 产品、版本和发行版补丁状态核对。
 
 ### 查询邮件服务器漏洞
 
@@ -311,6 +330,20 @@ $ hydra -L users.txt -p 'Password123' -s 587 TARGET smtp -m TLS -t 3
 - `-m TLS`：使用 STARTTLS。
 - `-t`：并发任务数。
 
+单账户测试（先确认账户锁定策略）：
+
+~~~console
+$ hydra -l user@example.test -P passwords.txt -s 587 TARGET smtp -m TLS -t 3
+~~~
+
+密码喷洒：每轮对用户名列表使用一个密码，轮次之间留出间隔：
+
+~~~console
+$ hydra -L users.txt -p 'Password123' -s 587 TARGET smtp -m TLS -t 3 -W 5
+~~~
+
+先使用少量授权测试账户确认成功与失败响应，再开展密码测试。若出现临时拒绝或速率限制响应，停止测试并调整范围与间隔。
+
 ### 使用 swaks 发送测试邮件
 
 使用 swaks 验证 SMTP 邮件提交、TLS 和认证配置。收件地址应使用授权测试邮箱：
@@ -319,11 +352,13 @@ $ hydra -L users.txt -p 'Password123' -s 587 TARGET smtp -m TLS -t 3
 $ swaks --to recipient@example.test --from tester@example.test --server TARGET --port 587 --tls
 ~~~
 
-认证提交：
+认证提交（密码由 swaks 交互提示输入）：
 
 ~~~console
 $ swaks --to recipient@example.test --from tester@example.test --server TARGET --port 587 --tls --auth LOGIN --auth-user tester@example.test
 ~~~
+
+
 
 swaks 会提示输入密码。检查 SMTP 响应中的认证结果、发件人/收件人接受情况及最终队列响应。
 
