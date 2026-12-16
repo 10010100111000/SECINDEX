@@ -122,39 +122,7 @@ NTLM 信息枚举示例：
 
 脚本文档：[pop3-capabilities](https://nmap.org/nsedoc/scripts/pop3-capabilities.html) · [pop3-ntlm-info](https://nmap.org/nsedoc/scripts/pop3-ntlm-info.html)。
 
-### POP3 交互命令
-
-连接 TCP/110：
-
-~~~console
-$ nc -nv TARGET 110
-
-USER username
-PASS password
-STAT
-LIST
-UIDL
-TOP 1 0
-RETR 1
-QUIT
-~~~
-
-TCP/995：
-
-~~~console
-$ openssl s_client -connect TARGET:995 -crlf -quiet
-
-USER username
-PASS password
-STAT
-LIST
-UIDL
-TOP 1 0
-RETR 1
-QUIT
-~~~
-
-常用命令：
+### 常用交互命令
 
 | 命令 | 用途 |
 |---|---|
@@ -201,9 +169,17 @@ UIDL
 1 whqtswO00WBw418f9t5JxYwZ
 2 QhdPYR:00WBw1Ph7x7
 .
+
+TOP 1 0
+
+RETR 1
+
++OK 120 octets
+<the POP3 server sends message 1>
+.
 ~~~
 
-登录、STAT、LIST 和 UIDL 的响应采用 RFC 1939 示例。
+登录、STAT、LIST、UIDL 和 RETR 的响应采用 RFC 1939 示例。
 
 先用 `LIST` 和 `UIDL` 定位邮件，再使用 `TOP <n> 0` 查看邮件头，最后使用 `RETR <n>` 下载目标邮件。
 
@@ -250,17 +226,7 @@ USER mrose
 
 ### TLS 与认证配置
 
-检查 TCP/110 是否支持 STLS，以及 TCP/995 是否提供隐式 TLS：
-
-~~~console
-$ nmap -sV -p110,995 TARGET
-~~~
-
-检查 TCP/110 的 STLS 和 SASL 能力：
-
-~~~console
-$ printf 'CAPA\r\nQUIT\r\n' | nc -nv TARGET 110
-~~~
+使用枚举阶段的 CAPA 结果确认 TCP/110 是否公布 STLS，以及是否提供 SASL 认证机制。TCP/995 的 TLS 握手和证书信息在本节检查。
 
 使用专用测试账户检查服务器是否强制 TLS。在未执行 STLS 前提交 USER 和一次测试密码：
 
@@ -272,7 +238,7 @@ USER testuser
 PASS test-password
 ~~~
 
-若服务器返回 `-ERR STLS required`，表示要求先升级 TLS；若返回普通密码错误，说明服务器已在未加密连接中处理了 PASS。只使用专用测试账户，不要提交真实凭据。
+若服务器明确返回要求先执行 STLS 的错误，表示强制 TLS；若进入普通密码验证流程，则该连接允许在 TLS 建立前提交密码。只使用专用测试账户，不要提交真实凭据。
 
 检查 TCP/995 证书：
 
