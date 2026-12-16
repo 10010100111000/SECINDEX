@@ -393,12 +393,34 @@ $ nmap -p110,995 --script pop3-brute TARGET
 指定认证方式：
 
 ~~~console
+$ nmap -p110 --script pop3-brute --script-args pop3loginmethod=APOP TARGET
+~~~
+
+~~~console
+$ nmap -p110 --script pop3-brute --script-args pop3loginmethod=SASL-CRAM-MD5 TARGET
+~~~
+
+~~~console
 $ nmap -p110 --script pop3-brute --script-args pop3loginmethod=SASL-PLAIN TARGET
 ~~~
 
 `pop3loginmethod` 支持 `USER`、`SASL-PLAIN`、`SASL-LOGIN`、`SASL-CRAM-MD5` 和 `APOP`。该脚本属于 Nmap 的 `intrusive`、`brute` 类别，会执行用户名和密码猜测。
 
 脚本说明：[Nmap pop3-brute](https://nmap.org/nsedoc/scripts/pop3-brute.html)。
+
+使用 APOP 认证方式：
+
+~~~console
+$ hydra -m APOP -l username -P passwords.txt TARGET pop3
+~~~
+
+使用 SASL CRAM-MD5：
+
+~~~console
+$ hydra -m CRAM-MD5 -l username -P passwords.txt TARGET pop3
+~~~
+
+`-m` 指定 POP3 模块使用的认证机制。可用机制以当前 Hydra 版本及编译时 TLS 支持为准。
 
 ### Hydra 口令测试
 
