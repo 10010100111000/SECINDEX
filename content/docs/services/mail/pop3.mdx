@@ -1,6 +1,6 @@
 ---
 title: POP3
-description: POP3 服务识别、手动枚举、自动化扫描与认证测试。
+description: POP3 服务识别、手动枚举、认证测试与邮件读取。
 aliases: [POP, Post Office Protocol 3, POP3S]
 ports:
   - number: 110
@@ -17,50 +17,49 @@ priority: core
 
 ## 基本信息
 
-POP3（Post Office Protocol 3）用于从远程邮件服务器获取邮件。常见端口：
-
-| 端口 | 服务 |
-|---|---|
-| TCP/110 | POP3 |
-| TCP/995 | POP3 over TLS |
-
-扫描结果示例：
-
-~~~text
-PORT    STATE SERVICE
-110/tcp open  pop3
-~~~
+| 端口 | 服务 | 连接方式 |
+|---|---|---|
+| TCP/110 | POP3 | 明文连接，可通过 STLS 升级 TLS |
+| TCP/995 | POP3S | 隐式 TLS |
 
 ## 枚举
 
-### 获取 Banner
+### 服务识别与 Banner
+
+~~~console
+$ nmap -sV -p110,995 TARGET
+
+PORT    STATE SERVICE
+110/tcp open  pop3
+995/tcp open  pop3
+~~~
+
+手动获取 Banner：
 
 ~~~console
 $ nc -nv TARGET 110
 
-(UNKNOWN) [TARGET] 110 (pop3) open
-+OK Dovecot ready.
++OK POP3 server ready.
 ~~~
+
+TCP/995：
 
 ~~~console
 $ openssl s_client -connect TARGET:995 -crlf -quiet
 
-CONNECTED(00000003)
-...
-+OK Dovecot ready.
++OK POP3 server ready.
 ~~~
 
-Banner 中若直接返回软件名称和版本，记录该信息用于后续版本漏洞检索。
+记录 Banner 中的产品名称和版本，用于后续 CVE 检索。以上 Banner 为格式示例，实际内容以目标响应为准。
 
 ### 查询服务器能力
 
-连接 TCP/110 后执行 `CAPA`：
+TCP/110：
 
 ~~~console
 $ nc -nv TARGET 110
 
-(UNKNOWN) [TARGET] 110 (pop3) open
-+OK Dovecot ready.
++OK POP3 server ready.
 
 CAPA
 +OK Capability list follows
@@ -68,176 +67,118 @@ TOP
 UIDL
 RESP-CODES
 PIPELINING
-AUTH-RESP-CODE
 SASL PLAIN LOGIN
+STLS
 .
 QUIT
 +OK Logging out.
 ~~~
 
-使用 Nmap 扫描：
+TCP/995：
+
+~~~console
+$ printf 'CAPA\\r\\nQUIT\\r\\n' | openssl s_client -connect TARGET:995 -crlf -quiet 2>/dev/null
+~~~
+
+重点查看：
+
+| 能力 | 用途 |
+|---|---|
+| USER | 支持 USER/PASS 用户名密码认证 |
+| SASL | 列出支持的 SASL 认证机制 |
+| STLS | 支持在 TCP/110 会话中升级 TLS |
+| TOP | 支持读取邮件头和指定行数的正文 |
+| UIDL | 支持查询邮件唯一标识 |
+| PIPELINING | 支持命令流水线 |
+| IMPLEMENTATION | 返回服务器实现标识 |
+
+### Nmap 扩展枚举
 
 ~~~console
 $ nmap -sV -p110,995 --script "pop3-capabilities or pop3-ntlm-info" TARGET
 ~~~
 
-重点查看 `pop3-capabilities` 返回的扩展列表，以及 `pop3-ntlm-info` 提取的主机和域信息。
-
-常用脚本：
-
-| 脚本 | 作用 |
+| 脚本 | 用途 |
 |---|---|
-| `pop3-capabilities` | 查询服务器支持的 POP3 扩展和认证能力 |
-| `pop3-ntlm-info` | 通过 NTLMSSP 响应提取主机名、域名和 Windows 版本 |
+| `pop3-capabilities` | 获取 POP3 扩展能力列表 |
+| `pop3-ntlm-info` | 从 NTLMSSP 响应提取主机名、域名和 Windows 版本 |
 
-脚本说明：[Nmap POP3 NSE](https://nmap.org/nsedoc/scripts/)。
+脚本文档：[pop3-capabilities](https://nmap.org/nsedoc/scripts/pop3-capabilities.html) · [pop3-ntlm-info](https://nmap.org/nsedoc/scripts/pop3-ntlm-info.html)。
 
-### 对比 TCP/110 与 TCP/995
+### 检查 TLS 与认证机制
 
-分别查询两个端口的能力：
+对比 TCP/110 和 TCP/995 的 CAPA 输出，检查明文连接是否提供 PLAIN/LOGIN，以及 TCP/110 是否支持 STLS。
+
+TCP/110：
 
 ~~~console
 $ printf 'CAPA\\r\\nQUIT\\r\\n' | nc -nv TARGET 110
+~~~
 
+TCP/995：
+
+~~~console
 $ printf 'CAPA\\r\\nQUIT\\r\\n' | openssl s_client -connect TARGET:995 -crlf -quiet 2>/dev/null
 ~~~
 
-对比两端的 `SASL`、`STLS`、`UIDL`、`TOP`。重点检查 TCP/110 是否在未升级 TLS 时公布并允许使用 PLAIN/LOGIN。
-
-### 检查 STLS 是否强制
-
-先查看 TCP/110 的能力：
-
-~~~console
-$ printf 'CAPA\\r\\nQUIT\\r\\n' | nc -nv TARGET 110
-~~~
-
-再使用测试账户检查 USER/PASS 是否必须先执行 STLS：
-
-~~~console
-$ printf 'USER testuser\\r\\nPASS testpass\\r\\nQUIT\\r\\n' | nc -nv TARGET 110
-~~~
-
-若服务器接受 USER/PASS 并进入密码验证，而未要求先执行 STLS，则该连接允许明文认证。测试时只使用专用测试账户，不发送真实凭据。
-
-强制 TLS 的服务会在 STLS 前拒绝认证请求。CAPA 中出现 STLS 只代表支持 TLS 升级，不代表服务器强制使用 TLS。
-
-### 检查是否完全没有 TLS
-
-~~~console
-$ nmap -sV -p110,995 TARGET
-$ printf 'CAPA\\r\\nQUIT\\r\\n' | nc -nv TARGET 110 | grep -i STLS
-~~~
-
-如果 TCP/995 未开放，且 TCP/110 的 CAPA 不提供 STLS，则该服务没有提供 POP3 TLS 连接方式。
-
-### 用户名枚举
-
-POP3 没有 SMTP 的 `VRFY`、`EXPN` 命令。通过 `USER` 比较已知有效和无效用户名的响应：
+检查 STLS 是否强制：使用专用测试账户，在未执行 STLS 前提交 USER。若服务器允许继续 PASS 认证，则该连接允许明文认证。不要在未加密连接中提交真实密码。
 
 ~~~console
 $ nc -nv TARGET 110
 
 +OK POP3 server ready.
 
-USER validuser
+USER testuser
 +OK
-
-USER invaliduser
--ERR Authentication failed.
 ~~~
 
-若服务端在 `USER` 阶段就对有效和无效用户名返回不同响应，可用于验证账户是否存在。部分服务会统一返回 `+OK`，需继续到 `PASS` 阶段比较认证失败响应。
+若返回 `+OK`，继续认证前应先确认 TLS 策略；不要在此明文会话中发送真实密码。CAPA 出现 STLS 只表示支持升级，不代表服务器强制升级。
 
-### 检查 SASL 认证机制
+### POP3 交互命令
 
-TCP/110：
+连接 TCP/110：
 
 ~~~console
-$ printf 'CAPA\\r\\nQUIT\\r\\n' | nc -nv TARGET 110 | grep -i SASL
+$ nc -nv TARGET 110
+
++OK POP3 server ready.
 ~~~
 
 TCP/995：
 
 ~~~console
-$ printf 'CAPA\\r\\nQUIT\\r\\n' | openssl s_client -connect TARGET:995 -crlf -quiet 2>/dev/null | grep -i SASL
-~~~
-
-比较两端公布的认证机制。PLAIN/LOGIN 不提供凭据加密；检查它们是否能在未建立 TLS 的连接中使用。
-
-### 手动交互与登录
-
-Linux：
-
-~~~console
-$ nc -nv TARGET 110
-
-(UNKNOWN) [TARGET] 110 (pop3) open
-+OK Dovecot ready.
-
-USER billydean
-+OK
-
-PASS password
-+OK Logged in.
-
-STAT
-+OK 2 1807
-
-QUIT
-+OK Logging out.
-~~~
-
-Windows CMD（已安装并启用 Telnet Client）：
-
-~~~bat
-C:\> telnet TARGET 110
-+OK Dovecot ready.
-USER billydean
-+OK
-PASS password
-+OK Logged in.
-STAT
-+OK 2 1807
-QUIT
-+OK Logging out.
-~~~
-
-TCP/995 使用 TLS 连接：
-
-~~~console
 $ openssl s_client -connect TARGET:995 -crlf -quiet
 
-CONNECTED(00000003)
-...
-+OK Dovecot ready.
++OK POP3 server ready.
 ~~~
 
-### POP3 常用命令
+常用命令：
 
-| 命令 | 作用 |
+| 命令 | 用途 |
 |---|---|
+| `CAPA` | 列出服务器支持的扩展能力 |
 | `USER <username>` | 提交邮箱用户名 |
 | `PASS <password>` | 提交邮箱密码 |
-| `STAT` | 返回邮件数量和邮箱总大小 |
+| `STAT` | 返回邮件总数和邮箱总字节数 |
 | `LIST` | 列出邮件编号及每封邮件大小 |
-| `RETR <n>` | 读取第 n 封邮件的完整内容 |
+| `UIDL` | 列出邮件编号及对应唯一标识 |
+| `TOP <n> <lines>` | 读取第 n 封邮件的邮件头及正文前指定行数 |
+| `RETR <n>` | 下载第 n 封邮件的完整内容 |
+| `NOOP` | 发送空操作，检查会话是否仍有效 |
+| `RSET` | 取消当前会话中所有邮件删除标记 |
 | `DELE <n>` | 将第 n 封邮件标记为删除 |
-| `RSET` | 取消当前会话中所有删除标记 |
-| `TOP <n> <lines>` | 读取第 n 封邮件的邮件头及指定行数的正文 |
-| `CAPA` | 列出服务器支持的扩展能力 |
-| `QUIT` | 结束会话；提交已标记的邮件删除操作 |
+| `QUIT` | 结束会话并提交已标记的删除操作 |
 
-完整命令：[RFC 1939 — POP3 Command Summary](https://www.rfc-editor.org/rfc/rfc1939.html#section-9)。
+完整命令：[RFC 1939 — POP3 命令摘要](https://www.rfc-editor.org/rfc/rfc1939.html#section-9)。
 
-### 登录后枚举邮箱
+### 登录并枚举邮箱
+
+TCP/995 登录：
 
 ~~~console
 $ openssl s_client -connect TARGET:995 -crlf -quiet
 
-CONNECTED(00000003)
-...
-+OK Dovecot ready.
++OK POP3 server ready.
 
 USER username
 +OK
@@ -261,165 +202,7 @@ UIDL
 .
 ~~~
 
-### 先读取邮件头
-
-先查看以下邮件头字段：
-
-邮件头重点字段：
-
-| 字段 | 用途 |
-|---|---|
-| `From` / `To` | 发件人与收件人 |
-| `Return-Path` | 退信地址 |
-| `Received` | 邮件经过的服务器及传递时间 |
-| `Subject` | 邮件主题 |
-| `Date` | 邮件日期 |
-| `Message-ID` | 邮件唯一标识 |
-| `X-Originating-IP` | 部分邮件系统记录的客户端来源 IP |
-
-
-
-使用 `TOP` 查看邮件头，不下载完整正文：
-
-~~~text
-TOP 1 0
-
-+OK
-From: admin@example.test
-To: billydean@example.test
-Subject: VPN access
-Date: Tue, 10 Dec 2026 09:30:00 +0000
-Message-ID: <message-001@example.test>
-.
-~~~
-
-重点查看：
-
-- From：发件人
-- To：收件人
-- Subject：邮件主题
-- Date：发送时间
-- Message-ID：邮件标识
-
-先根据主题和发件人筛选邮件，再读取目标邮件正文。
-
-### 批量下载邮件
-
-先通过 `STAT` 获取邮件总数，再按编号下载。以下示例下载前 14 封邮件：
-
-~~~console
-$ for i in $(seq 1 14); do
-    curl -sS -u 'username:password' "pop3s://TARGET/$i" -o "mail-$i.eml"
-  done
-~~~
-
-将 `14` 替换为 `STAT` 返回的邮件数量。邮件较多时先使用 `TOP` 筛选，避免无差别下载整个邮箱。
-
-### 下载邮件正文
-
-~~~text
-RETR 1
-~~~
-
-读取第 1 封邮件的完整内容，包括邮件头和正文。检查密码重置通知、临时凭据、VPN 配置、内部系统地址及附件信息。\n\n**注意：** `DELE` 会标记邮件删除，成功执行 `QUIT` 后提交删除。只读检查不要使用 `DELE`。
-
-### 自动化枚举
-
-#### Nmap 服务识别与脚本扫描
-
-~~~console
-$ nmap -sV -p110,995 --script "pop3-capabilities or pop3-ntlm-info" TARGET
-~~~
-
-#### Metasploit 版本识别
-
-使用 POP3 版本扫描模块：
-
-~~~console
-$ msfconsole
-
-msf6 > use auxiliary/scanner/pop3/pop3_version
-msf6 auxiliary(scanner/pop3/pop3_version) > set RHOSTS TARGET
-RHOSTS => TARGET
-msf6 auxiliary(scanner/pop3/pop3_version) > set RPORT 110
-RPORT => 110
-msf6 auxiliary(scanner/pop3/pop3_version) > run
-~~~
-
-## 利用
-
-### 使用 Hydra 测试凭据
-
-单个用户名和密码字典：
-
-~~~console
-$ hydra -l username -P passwords.txt pop3://TARGET
-~~~
-
-POP3S：
-
-~~~console
-$ hydra -l username -P passwords.txt pop3s://TARGET:995
-~~~
-
-多个用户名和密码字典：
-
-~~~console
-$ hydra -L users.txt -P passwords.txt pop3://TARGET
-~~~
-
-Password Spraying（多个用户名测试同一个密码）：
-
-~~~console
-$ hydra -L users.txt -p 'Winter2026!' pop3s://TARGET:995
-~~~
-
-- `-l` / `-L`：单个用户名 / 用户名列表。
-- `-p` / `-P`：单个密码 / 密码字典。
-- `-f`：找到有效凭据后停止当前目标的测试。
-
-先用一个已知凭据确认认证模块和服务端响应，再执行受控测试。根据账户锁定策略限制尝试次数与并发。
-
-### 使用 Metasploit 测试凭据
-
-~~~console
-$ msfconsole
-
-msf6 > use auxiliary/scanner/pop3/pop3_login
-msf6 auxiliary(scanner/pop3/pop3_login) > set RHOSTS TARGET
-msf6 auxiliary(scanner/pop3/pop3_login) > set USERNAME username
-msf6 auxiliary(scanner/pop3/pop3_login) > set PASS_FILE passwords.txt
-msf6 auxiliary(scanner/pop3/pop3_login) > set RPORT 110
-msf6 auxiliary(scanner/pop3/pop3_login) > run
-~~~
-
-POP3S 设置 `RPORT 995`，并设置 `SSL true`：
-
-~~~console
-msf6 auxiliary(scanner/pop3/pop3_login) > set RPORT 995
-msf6 auxiliary(scanner/pop3/pop3_login) > set SSL true
-msf6 auxiliary(scanner/pop3/pop3_login) > show options
-~~~
-
-使用 `USER_FILE` 和 `PASS_FILE` 分别指定用户名、密码列表；使用单个账户时设置 `USERNAME` 和 `PASSWORD`。
-
-### 使用已知凭据登录
-
-TCP/995：
-
-~~~console
-$ openssl s_client -connect TARGET:995 -crlf -quiet
-
-+OK POP3 server ready.
-
-USER username
-+OK
-
-PASS password
-+OK Logged in.
-~~~
-
-TCP/110 先建立 STLS：
+TCP/110 应先建立 STLS，再输入 USER/PASS：
 
 ~~~console
 $ openssl s_client -starttls pop3 -connect TARGET:110 -crlf -quiet
@@ -433,6 +216,158 @@ PASS password
 +OK Logged in.
 ~~~
 
+### 邮件头筛选与内容读取
+
+先用 `TOP` 查看邮件头：
+
+~~~text
+TOP 1 0
+
++OK
+From: admin@example.test
+To: user@example.test
+Subject: VPN access
+Date: Tue, 10 Dec 2026 09:30:00 +0000
+Message-ID: <message-001@example.test>
+.
+~~~
+
+重点字段：
+
+| 字段 | 用途 |
+|---|---|
+| `From` / `To` | 发件人与收件人 |
+| `Return-Path` | 退信地址 |
+| `Received` | 邮件经过的服务器及传递时间 |
+| `Subject` | 邮件主题 |
+| `Date` | 邮件日期 |
+| `Message-ID` | 邮件唯一标识 |
+| `X-Originating-IP` | 部分邮件系统记录的客户端来源 IP |
+
+读取选定邮件：
+
+~~~text
+RETR 1
+
++OK 786 octets
+[邮件头与正文内容]
+.
+~~~
+
+只读枚举使用 `STAT`、`LIST`、`UIDL`、`TOP`、`RETR`。不要执行 `DELE`；成功执行 `QUIT` 后会提交删除标记。
+
+## 漏洞发现
+
+### 用户名枚举
+
+POP3 没有 SMTP 的 `VRFY`、`EXPN` 命令。使用已知存在和不存在的测试账户比较 `USER` 响应：
+
+~~~console
+$ nc -nv TARGET 110
+
++OK POP3 server ready.
+
+USER validuser
++OK
+
+USER invaliduser
+-ERR Authentication failed.
+~~~
+
+若两种用户名返回不同响应，可用于验证账户是否存在。记录服务端实际响应差异。
+
+### 明文认证与 TLS 配置
+
+检查以下项目：
+
+| 检查项 | 验证方式 |
+|---|---|
+| 是否提供 POP3S | 检查 TCP/995 TLS 握手 |
+| TCP/110 是否支持 STLS | 查看 CAPA |
+| 是否强制 TLS | STLS 前使用测试账户提交 USER，检查是否允许继续认证 |
+| 是否允许明文 SASL | 对比 TCP/110 与 TCP/995 的 SASL 能力 |
+| 是否限制认证尝试 | 使用授权测试账户检查失败次数、延迟和锁定策略 |
+
+检查 TLS 证书：
+
+~~~console
+$ openssl s_client -connect TARGET:995 -servername mail.example.test </dev/null 2>/dev/null \
+  | openssl x509 -noout -subject -issuer -dates -ext subjectAltName
+~~~
+
+### 认证日志配置
+
+Dovecot 配置中检查：
+
+~~~text
+auth_debug = yes
+auth_debug_passwords = yes
+auth_verbose_passwords = yes
+~~~
+
+重点检查 `auth_debug_passwords` 是否启用，以及认证日志是否记录密码。
+
+### 产品版本与 CVE
+
+先根据 Banner 确认产品和版本，再核对漏洞影响范围及利用条件。
+
+| CVE | 产品 / 影响 | 利用条件 |
+|---|---|---|
+| [CVE-2003-0264](https://nvd.nist.gov/vuln/detail/CVE-2003-0264) | Seattle Lab Mail（SLMail）；POP3 PASS 处理缓冲区溢出 | 公开利用针对 SLMail 5.5，核对具体版本 |
+| [CVE-2020-12673](https://nvd.nist.gov/vuln/detail/CVE-2020-12673) | Dovecot NTLM 认证处理越界读取，可能导致认证服务崩溃 | 受影响版本且启用 NTLM 认证 |
+
+漏洞资料：
+
+- [Exploit-DB 643 — SLMail POP3 PASS 溢出](https://www.exploit-db.com/exploits/643)
+- [Exploit-DB 16399 — SLMail 5.5 利用模块](https://www.exploit-db.com/exploits/16399)
+- [Dovecot CVE-2020-12673 公告](https://dovecot.org/list/dovecot-news/2020-August/000442.html)
+
+## 利用
+
+### Hydra 口令测试
+
+单个用户名和密码字典：
+
+~~~console
+$ hydra -l username -P passwords.txt pop3://TARGET
+~~~
+
+POP3S：
+
+~~~console
+$ hydra -l username -P passwords.txt pop3s://TARGET:995
+~~~
+
+多个用户名测试同一个密码（Password Spraying）：
+
+~~~console
+$ hydra -L users.txt -p 'Winter2026!' pop3s://TARGET:995
+~~~
+
+- `-l` / `-L`：单个用户名 / 用户名列表。
+- `-p` / `-P`：单个密码 / 密码字典。
+- `-t`：并发任务数。
+
+### Metasploit 认证测试
+
+~~~console
+$ msfconsole
+
+msf6 > use auxiliary/scanner/pop3/pop3_login
+msf6 auxiliary(scanner/pop3/pop3_login) > set RHOSTS TARGET
+msf6 auxiliary(scanner/pop3/pop3_login) > set USERNAME username
+msf6 auxiliary(scanner/pop3/pop3_login) > set PASS_FILE passwords.txt
+msf6 auxiliary(scanner/pop3/pop3_login) > set RPORT 110
+msf6 auxiliary(scanner/pop3/pop3_login) > run
+~~~
+
+POP3S 设置 `RPORT 995` 和 `SSL true`。使用 `USER_FILE` 指定用户名列表，使用 `PASS_FILE` 指定密码列表；单个凭据使用 `USERNAME` 和 `PASSWORD`。
+
+模块文档：[Metasploit pop3_login](https://github.com/rapid7/metasploit-framework/blob/master/documentation/modules/auxiliary/scanner/pop3/pop3_login.md)。
+
+### 使用已知凭据登录
+
+已知凭据可使用前文的 OpenSSL 会话登录。登录后通过 `LIST`、`TOP`、`RETR` 读取目标邮件，不需要重复列出连接和登录命令。
 
 ### 使用 curl 下载邮件
 
@@ -448,112 +383,29 @@ $ curl -u 'username:password' pop3s://TARGET/
 $ curl -u 'username:password' pop3s://TARGET/1 -o mail-1.eml
 ~~~
 
-
-
-
-
-查看 curl 与 POP3 服务端之间的命令和响应：
+查看 POP3 命令交互：
 
 ~~~console
 $ curl -v -u 'username:password' pop3s://TARGET/
 ~~~
 
-### 搜索已下载邮件
-
-在下载的邮件文件中搜索凭据关键词：
+批量下载前先通过 `STAT` 确认邮件数量，再按编号下载。下载后的邮件可使用 grep 搜索：
 
 ~~~console
 $ grep -Eini 'password|passwd|username|credential|token|secret' *.eml
 ~~~
 
-提取邮件中的 URL：
-
 ~~~console
 $ grep -Eiorh 'https?://[^[:space:]<>"]+' *.eml | sort -u
 ~~~
 
-提取邮件地址：
+## 参考资料
 
-~~~console
-$ grep -Eiorh '[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}' *.eml | sort -u
-~~~
-
-检查邮件时优先关注密码重置通知、临时凭据、VPN 配置和内部系统地址。
-
-
-## 漏洞发现
-
-### POP3 配置检查清单
-
-检查以下配置：
-
-| 检查项 | 验证方式 |
-|---|---|
-| TCP/110 是否允许未加密认证 | 对比 CAPA，并用测试账户检查 STLS 前 USER/PASS |
-| 是否提供 POP3S | 检查 TCP/995 TLS 握手 |
-| 是否强制 TLS | 在 STLS 前提交测试账户 USER，确认服务端拒绝认证 |
-| 是否限制认证尝试 | 使用授权测试账户观察失败次数、延迟和锁定行为 |
-| 是否泄露软件版本 | 检查 Banner 和服务端响应 |
-| 是否存在弱认证机制 | 对比 TLS 前后的 SASL 能力 |
-| 是否记录认证密码 | 检查 Dovecot 认证调试配置及日志 |
-
-### 检查认证日志是否记录密码
-
-Dovecot 配置中检查以下选项：
-
-~~~text
-auth_debug = yes
-auth_debug_passwords = yes
-auth_verbose_passwords = yes
-~~~
-
-`auth_debug_passwords` 用于控制认证调试日志中的密码记录。检查配置文件及运行时生效值，确认是否记录明文密码。
-
-### 检查 TLS 证书
-
-~~~console
-$ openssl s_client -connect TARGET:995 -servername mail.example.test </dev/null 2>/dev/null \
-  | openssl x509 -noout -subject -issuer -dates -ext subjectAltName
-~~~
-
-查看证书主题、签发者、有效期和 SAN 中的 DNS 名称。
-
-### 查询 POP3 服务端 CVE
-
-先从 Banner 确认产品和版本，再按产品查询漏洞。以下漏洞有明确的 POP3 服务或 POP3 认证路径关联：
-
-| CVE | 产品 / 影响 | 利用条件 |
-|---|---|---|
-| [CVE-2003-0264](https://nvd.nist.gov/vuln/detail/CVE-2003-0264) | Seattle Lab Mail（SLMail）5.1.0.4420；POP3 PASS 处理存在缓冲区溢出 | 远程发送超长 POP3 密码；公开利用针对 SLMail 5.5，需核对具体版本 |
-| [CVE-2020-12673](https://nvd.nist.gov/vuln/detail/CVE-2020-12673) | Dovecot NTLM 认证处理越界读取，可导致 auth 服务崩溃 | 受影响 Dovecot 版本且启用 NTLM 认证；属于共享认证组件问题 |
-
-利用与公告：
-
-- [Exploit-DB 643 — SLMail POP3 PASS Buffer Overflow](https://www.exploit-db.com/exploits/643)
-- [Exploit-DB 16399 — SLMail 5.5 Metasploit Exploit](https://www.exploit-db.com/exploits/16399)
-- [Dovecot CVE-2020-12673 安全公告](https://dovecot.org/list/dovecot-news/2020-August/000442.html)
-- [Openwall — CVE-2020-12673 技术公告](https://www.openwall.com/lists/oss-security/2020/08/12/2)
-
-其他 Dovecot CVE 需要确认受影响组件是否包含 POP3 或其共享认证路径；仅影响 IMAP、SMTP、Sieve 的漏洞不列为 POP3 漏洞。
-
-产品漏洞数据库：
-
-- [NVD — CVE Search](https://nvd.nist.gov/)
-- [Dovecot Security Advisories](https://dovecot.org/security.html)
-- [Debian Security Tracker — Dovecot](https://security-tracker.debian.org/tracker/source-package/dovecot)
-- [Ubuntu Security Notices — Dovecot](https://ubuntu.com/security/notices?package=dovecot)
-
-## 进一步查阅
-
-- [RFC 1939 — POP3](https://www.rfc-editor.org/rfc/rfc1939.html)：POP3 命令、会话状态和邮件操作。
+- [RFC 1939 — POP3](https://www.rfc-editor.org/rfc/rfc1939.html)：POP3 命令与会话状态。
 - [RFC 2449 — POP3 Extension Mechanism](https://www.rfc-editor.org/rfc/rfc2449.html)：CAPA 与扩展能力。
-- [RFC 2595 — Using TLS with IMAP, POP3 and ACAP](https://www.rfc-editor.org/rfc/rfc2595.html)：STLS 升级。
+- [RFC 2595 — Using TLS with IMAP, POP3 and ACAP](https://www.rfc-editor.org/rfc/rfc2595.html)：STLS。
 - [RFC 5034 — POP3 SASL Authentication Mechanism](https://www.rfc-editor.org/rfc/rfc5034.html)：POP3 AUTH 与 SASL。
-- [Nmap pop3-capabilities](https://nmap.org/nsedoc/scripts/pop3-capabilities.html)：能力枚举脚本。
-- [Nmap pop3-ntlm-info](https://nmap.org/nsedoc/scripts/pop3-ntlm-info.html)：NTLM 信息枚举脚本。
-- [Nmap pop3-brute](https://nmap.org/nsedoc/scripts/pop3-brute.html)：POP3 口令测试脚本。
-- [Dovecot 官方安全公告](https://dovecot.org/security.html)：Dovecot 产品安全漏洞和修复版本。
-- [Dovecot 认证配置](https://doc.dovecot.org/main/core/config/auth.html)：认证机制与日志配置。
-- [CVE-2003-0264 — NVD](https://nvd.nist.gov/vuln/detail/CVE-2003-0264)：SLMail POP3 密码处理缓冲区溢出。
-- [CVE-2020-12673 — Dovecot 公告](https://dovecot.org/list/dovecot-news/2020-August/000442.html)：NTLM 认证处理导致 auth 服务崩溃。
-
+- [Nmap POP3 NSE](https://nmap.org/nsedoc/scripts/)：POP3 服务枚举脚本。
+- [Dovecot 安全公告](https://dovecot.org/security.html)：Dovecot 漏洞与修复版本。
+- [Dovecot 认证配置](https://doc.dovecot.org/main/core/config/auth.html)：认证和日志配置。
+- [NVD](https://nvd.nist.gov/)：产品 CVE 检索。
