@@ -393,7 +393,15 @@ msf6 auxiliary(scanner/pop3/pop3_login) > set RPORT 110
 msf6 auxiliary(scanner/pop3/pop3_login) > run
 ~~~
 
-POP3S 设置 `RPORT 995`，并设置 `SSL true`。使用 `show options` 确认当前模块选项。
+POP3S 设置 `RPORT 995`，并设置 `SSL true`：
+
+~~~console
+msf6 auxiliary(scanner/pop3/pop3_login) > set RPORT 995
+msf6 auxiliary(scanner/pop3/pop3_login) > set SSL true
+msf6 auxiliary(scanner/pop3/pop3_login) > show options
+~~~
+
+使用 `USER_FILE` 和 `PASS_FILE` 分别指定用户名、密码列表；使用单个账户时设置 `USERNAME` 和 `PASSWORD`。
 
 ### 使用已知凭据登录
 
