@@ -246,3 +246,28 @@ Sources:
 - NVD CVE-2014-3430: https://nvd.nist.gov/vuln/detail/CVE-2014-3430
 - NVD CVE-2021-38084: https://nvd.nist.gov/vuln/detail/CVE-2021-38084
 - NVD CVE-2003-0264: https://nvd.nist.gov/vuln/detail/CVE-2003-0264
+
+
+## Follow-up corrections after command/CVE verification
+
+- The earlier note saying not to publish a Hydra POP3S one-liner is superseded: the current Hydra README documents -S for SSL and -s for an explicit port; the POP3 module source is the protocol handler. The article uses hydra -S -s 995 TARGET pop3 syntax.
+- Nmap POP3 output examples were checked directly against the Nmap NSE source comments for pop3-capabilities.nse and pop3-ntlm-info.nse. The article uses the official documented output fields.
+- CVE-2005-1133 is a POP3 username-enumeration issue in IBM iSeries AS/400.
+- CVE-2010-3780 affects Dovecot 1.2.x before 1.2.15; authenticated remote users can cause a master-process outage by disconnecting many POP3 sessions simultaneously.
+- CVE-2014-3430 affects incomplete SSL/TLS handshakes for IMAP/POP3 in Dovecot; the article records the affected upstream and Dovecot EE ranges.
+- CVE-2021-38084 affects Courier Mail Server POP3 before 1.1.5; it requires a man-in-the-middle position and exploits command pipelining after STLS.
+- Dovecot logging settings are split by version: 2.3 legacy auth_debug settings; 2.4 uses log_debug=category=auth and auth_debug is deprecated. auth_debug_passwords=yes exposes passwords in debug logs.
+- curl POP3 URL syntax was checked against curl's official documentation: no message path lists messages; a message-number path retrieves that message. curl -u username prompts for the password and avoids placing it directly in the shell command line.
+- Metasploit POP3 login parameters and sample output were checked against Rapid7's module documentation and current module source.
+
+Additional primary sources:
+- Nmap pop3-capabilities source: https://github.com/nmap/nmap/blob/master/scripts/pop3-capabilities.nse
+- Nmap pop3-ntlm-info source: https://github.com/nmap/nmap/blob/master/scripts/pop3-ntlm-info.nse
+- Hydra usage: https://github.com/vanhauser-thc/thc-hydra
+- curl POP3 URL behavior: https://curl.se/docs/url-syntax.html
+- Dovecot 2.3 logging: https://doc.dovecot.org/2.3/admin_manual/logging/
+- Dovecot 2.4 logging: https://doc.dovecot.org/2.4.0/core/admin/logging.html
+- NVD CVE-2005-1133: https://nvd.nist.gov/vuln/detail/CVE-2005-1133
+- NVD CVE-2010-3780: https://nvd.nist.gov/vuln/detail/CVE-2010-3780
+- NVD CVE-2014-3430: https://nvd.nist.gov/vuln/detail/CVE-2014-3430
+- NVD CVE-2021-38084: https://nvd.nist.gov/vuln/detail/CVE-2021-38084
