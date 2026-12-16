@@ -201,3 +201,18 @@ Do not build a service article from a single cheatsheet. For each service, compa
 Create a source-mapping note for each researched service. Record each source's actual contribution, conflicting claims, what SECINDEX adopted or intentionally omitted, and the verification state. Do not silently merge incompatible advice or copy upstream prose. Preserve useful technical depth, rewrite in Chinese, and explain prerequisites, what each command establishes, expected evidence and the next testing decision.
 
 Use separate labels for source-reviewed, standards/tool-doc-checked and live-tested. A successful build or reading official documentation does not mean commands were executed against a live service.
+
+
+## 12. Interactive protocol commands in Enumeration
+
+When a service exposes an interactive text protocol or command shell (for example POP3, SMTP, IMAP, FTP, Redis, Memcached, PostgreSQL psql, or an LDAP client), its service article must include a compact command quick-reference in the **Enumeration** phase.
+
+- List the common commands a tester can enter after connecting, grouped by practical purpose (capability discovery, listing/querying, reading, authentication, session control, etc.).
+- Show concise syntax and a one-line description; include a short interactive session where it materially helps.
+- Include commands relevant to later authenticated use when they are part of the same protocol, but clearly label authentication prerequisites and transport requirements.
+- Identify state-changing or destructive commands (delete, write, reset, publish, send, shutdown) and warn about their effects. Do not present them as routine read-only enumeration.
+- Do not reproduce the entire protocol command set in the article. End the quick-reference with a link to the authoritative complete command reference (RFC, official protocol documentation, or official implementation manual).
+- The complete command reference link is a lookup destination, not a substitute for listing the common commands locally.
+- Apply this only where an interactive command set exists. Do not force artificial command lists onto services that are primarily queried through other interfaces.
+
+This rule is service-specific content guidance. It does not mean every service page must have identical headings or identical command tables.
