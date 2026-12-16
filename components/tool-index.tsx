@@ -1,45 +1,69 @@
-'use client';
+import { source } from '@/lib/source';
+import type * as PageTree from 'fumadocs-core/page-tree';
+import {
+  ToolIndexClient,
+  type ToolCategoryGroup,
+  type ToolEntry,
+} from '@/components/tool-index-client';
 
-import Link from 'next/link';
-import { useMemo, useState } from 'react';
-
-const tools = [
-  ['BloodHound', '/docs/tools/active-directory/bloodhound'],
-  ['Burp Suite', '/docs/tools/web-testing/burp-suite'],
-  ['Chisel', '/docs/tools/pivoting/chisel'],
-  ['Impacket', '/docs/tools/active-directory/impacket'],
-  ['Ligolo-ng', '/docs/tools/pivoting/ligolo-ng'],
-  ['NetExec', '/docs/tools/services/netexec'],
-  ['Nmap', '/docs/tools/scanning/nmap'],
-].sort((a, b) => a[0].localeCompare(b[0]));
+function matchesToolsFolder(node: PageTree.Node): node is PageTree.Folder {
+  if (node.type !== 'folder') return false;
+  if (node.index?.url === '/docs/tools') return true;
+  const folderPath = node.$ref?.folder;
+  if (folderPath === 'tools' || folderPath?.endsWith('/tools')) return true;
+  return node.children.some(
+    (child) =>
+      (child.type === 'page' && child.url.startsWith('/docs/tools/')) ||
+      (child.type === 'folder' &&
+        child.children.some((g) => g.type === 'page' && g.url.startsWith('/docs/tools/'))),
+  );
+}
 
 export function ToolIndex() {
-  const [query, setQuery] = useState('');
-  const visible = useMemo(
-    () => tools.filter(([name]) => name.toLowerCase().includes(query.trim().toLowerCase())),
-    [query],
-  );
+  const tree = source.getPageTree();
+  const folder = tree.children.find(matchesToolsFolder);
+  const pagesByUrl = new Map(source.getPages().map((page) => [page.url, page]));
 
-  return (
-    <section className="not-prose my-6 space-y-4">
-      <div className="flex items-center gap-3">
-        <input
-          aria-label="搜索工具名称"
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          placeholder="搜索工具名称或别名"
-          className="h-10 w-full max-w-md rounded-lg border bg-fd-background px-3 text-sm outline-none transition focus:border-fd-primary"
-        />
-        <span className="shrink-0 text-xs tabular-nums text-fd-muted-foreground">{visible.length} 个</span>
-      </div>
-      <div className="grid grid-cols-2 gap-x-4 gap-y-2 border-y py-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
-        {visible.map(([name, href]) => (
-          <Link key={name} href={href} className="truncate text-sm font-medium text-fd-foreground hover:text-fd-primary hover:underline">
-            {name}
-          </Link>
-        ))}
-        {visible.length === 0 && <p className="col-span-full py-4 text-sm text-fd-muted-foreground">没有匹配的工具</p>}
-      </div>
-    </section>
-  );
+  const categories: ToolCategoryGroup[] = [];
+  const allTools: ToolEntry[] = [];
+
+  if (folder) {
+    for (const child of folder.children) {
+      if (child.type === 'folder') {
+        const categoryName = String(child.name);
+        const catTools: ToolEntry[] = [];
+        for (const grand of child.children) {
+          if (grand.type === 'page') {
+            const page = pagesByUrl.get(grand.url);
+            const entry: ToolEntry = {
+              title: page?.data.title ?? String(grand.name),
+              aliases: page?.data.aliases ?? [],
+              category: categoryName,
+              description: page?.data.description,
+              href: grand.url,
+            };
+            catTools.push(entry);
+            allTools.push(entry);
+          }
+        }
+        if (catTools.length > 0) {
+          categories.push({ title: categoryName, tools: catTools });
+        }
+      } else if (child.type === 'page' && child.url !== '/docs/tools') {
+        const page = pagesByUrl.get(child.url);
+        const entry: ToolEntry = {
+          title: page?.data.title ?? String(child.name),
+          aliases: page?.data.aliases ?? [],
+          category: '通用',
+          description: page?.data.description,
+          href: child.url,
+        };
+        allTools.push(entry);
+      }
+    }
+  }
+
+  allTools.sort((a, b) => a.title.localeCompare(b.title));
+
+  return <ToolIndexClient tools={allTools} categories={categories} />;
 }

@@ -1,6 +1,33 @@
 import { source } from '@/lib/source';
 import type * as PageTree from 'fumadocs-core/page-tree';
-import { DomainIndexClient, type DomainIndexGroup } from '@/components/domain-index-client';
+import {
+  DomainIndexClient,
+  type DomainIndexGroup,
+  type DomainSectionLink,
+} from '@/components/domain-index-client';
+
+const IGNORED_HEADINGS = new Set([
+  '关联专题',
+  '相关专题',
+  '相关检查',
+  '相关服务',
+  '相关工具',
+  '进一步阅读',
+  '工具参考',
+  '边界',
+  '注意事项',
+  '注意',
+]);
+
+function extractPlainText(node: React.ReactNode): string {
+  if (typeof node === 'string' || typeof node === 'number') return String(node);
+  if (Array.isArray(node)) return node.map(extractPlainText).join('');
+  if (node && typeof node === 'object' && 'props' in node) {
+    const props = (node as { props?: { children?: React.ReactNode } }).props;
+    return extractPlainText(props?.children);
+  }
+  return '';
+}
 
 function collectFolderGroups(folder: PageTree.Folder): DomainIndexGroup[] {
   const groups: DomainIndexGroup[] = [];
@@ -8,13 +35,13 @@ function collectFolderGroups(folder: PageTree.Folder): DomainIndexGroup[] {
 
   for (const child of folder.children) {
     if (child.type === 'page') {
-      // Skip the domain's own index page itself
       const segments = child.url.replace(/^\/docs\//, '').split('/').filter(Boolean);
       if (segments.length <= 1) continue;
       rootItems.push({
         title: String(child.name),
         href: child.url,
         description: child.description ? String(child.description) : undefined,
+        sections: [],
       });
     } else if (child.type === 'folder') {
       const items: DomainIndexGroup['items'] = [];
@@ -24,6 +51,7 @@ function collectFolderGroups(folder: PageTree.Folder): DomainIndexGroup[] {
             title: String(grand.name),
             href: grand.url,
             description: grand.description ? String(grand.description) : undefined,
+            sections: [],
           });
         }
       }
@@ -38,7 +66,7 @@ function collectFolderGroups(folder: PageTree.Folder): DomainIndexGroup[] {
 
   if (rootItems.length > 0) {
     groups.push({
-      title: '其他专题',
+      title: '通用与基础',
       items: rootItems,
     });
   }
@@ -61,12 +89,14 @@ function matchesDomainFolder(node: PageTree.Node, domain: string): node is PageT
   );
 }
 
-export function DomainIndex({
+export async function DomainIndex({
   domain,
   columns = 3,
+  layout,
 }: {
   domain: string;
   columns?: 2 | 3;
+  layout?: 'split' | 'matrix';
 }) {
   const tree = source.getPageTree();
   const folder = tree.children.find((node) => matchesDomainFolder(node, domain));
@@ -74,17 +104,41 @@ export function DomainIndex({
   const groups = folder ? collectFolderGroups(folder) : [];
   const pagesByUrl = new Map(source.getPages().map((page) => [page.url, page]));
 
-  const enriched: DomainIndexGroup[] = groups.map((group) => ({
-    ...group,
-    items: group.items.map((item) => {
-      const page = pagesByUrl.get(item.href);
-      return {
-        ...item,
-        aliases: page?.data.aliases ?? [],
-        description: page?.data.description ?? item.description,
-      };
-    }),
-  }));
+  const enriched: DomainIndexGroup[] = await Promise.all(
+    groups.map(async (group) => ({
+      ...group,
+      items: await Promise.all(
+        group.items.map(async (item) => {
+          const page = pagesByUrl.get(item.href);
+          let sections: DomainSectionLink[] = [];
+          if (page) {
+            try {
+              const loaded = await page.data.load();
+              sections = (loaded.toc ?? [])
+                .filter((heading) => heading.depth === 2)
+                .map((heading) => ({
+                  title: extractPlainText(heading.title).trim(),
+                  url: heading.url,
+                }))
+                .filter((s) => s.title.length > 0 && !IGNORED_HEADINGS.has(s.title));
+            } catch {
+              sections = [];
+            }
+          }
 
-  return <DomainIndexClient groups={enriched} columns={columns} />;
+          return {
+            ...item,
+            aliases: page?.data.aliases ?? [],
+            description: page?.data.description ?? item.description,
+            sections,
+          };
+        }),
+      ),
+    })),
+  );
+
+  const resolvedLayout =
+    layout ?? (domain === 'host' || (columns === 2 && enriched.length === 2) ? 'split' : 'matrix');
+
+  return <DomainIndexClient groups={enriched} layout={resolvedLayout} />;
 }
