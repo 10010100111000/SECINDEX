@@ -116,6 +116,12 @@ TCP/143 先查询未加密连接的能力：
 
 ~~~console
 $ printf 'a0 CAPABILITY\\r\\na1 LOGOUT\\r\\n' | nc -nv TARGET 143
+
+* OK Dovecot ready.
+* CAPABILITY IMAP4rev1 SASL-IR LOGIN-REFERRALS STARTTLS LOGINDISABLED AUTH=PLAIN
+a0 OK Pre-login capabilities listed.
+* BYE Logging out
+a1 OK Logout completed.
 ~~~
 
 TCP/143 建立 STARTTLS 后重新查询：
@@ -124,6 +130,10 @@ TCP/143 建立 STARTTLS 后重新查询：
 $ openssl s_client -starttls imap -connect TARGET:143 -crlf -quiet
 
 a0 CAPABILITY
+
+* CAPABILITY IMAP4rev1 SASL-IR LOGIN-REFERRALS ID ENABLE IDLE AUTH=PLAIN AUTH=LOGIN AUTH=NTLM
+a0 OK Pre-login capabilities listed.
+
 a1 LOGOUT
 ~~~
 
@@ -360,6 +370,8 @@ $ printf 'a1 LOGIN no_such_user wrongpassword\\r\\na2 LOGOUT\\r\\n' | openssl s_
 
 ~~~console
 $ printf 'a1 LOGIN known_user wrongpassword\\r\\na2 LOGOUT\\r\\n' | openssl s_client -connect TARGET:993 -crlf -quiet 2>/dev/null | grep -E 'a1|NO|BAD'
+
+a1 NO [AUTHENTICATIONFAILED] Authentication failed.
 ~~~
 
 比较两次响应的状态码、错误文本和响应时间。若均返回相同的 `AUTHENTICATIONFAILED`，当前响应未提供可靠的用户名区分依据。
@@ -368,13 +380,32 @@ $ printf 'a1 LOGIN known_user wrongpassword\\r\\na2 LOGOUT\\r\\n' | openssl s_cl
 
 如果服务器支持 `AUTHENTICATE NTLM`，检查 NTLM challenge 是否泄露内部主机名、域名和系统版本。优先使用前面的 Nmap `imap-ntlm-info` 脚本。
 
-### 查询邮件服务器漏洞
+### Dovecot IMAP 相关 CVE
 
-根据 Banner 确认产品和版本，再查询对应安全公告及 CVE。常见实现包括 Dovecot、Cyrus IMAP、Courier、Microsoft Exchange。
+| CVE | 漏洞与利用条件 | 影响范围 / 检查重点 |
+|---|---|---|
+| [CVE-2026-42391](https://nvd.nist.gov/vuln/detail/CVE-2026-42391) | 未认证用户在登录前发送包含大量参数的 IMAP ID 命令，造成内存和 CPU 消耗，可能终止 imap-login 进程 | 检查 Dovecot 版本；属于远程未认证 DoS |
+| [CVE-2026-27852](https://nvd.nist.gov/vuln/detail/CVE-2026-27852) | 攻击者向用户投递包含大量邮箱地址或 MIME 参数的邮件头；用户通过 IMAP 读取时可能耗尽进程内存 | 检查 Dovecot 版本；需要能够向目标用户投递邮件 |
+| [CVE-2026-33607](https://nvd.nist.gov/vuln/detail/CVE-2026-33607) | 已认证用户利用 IMAP LIST 的匹配处理造成 CPU 消耗 | 检查 Dovecot 版本；需要有效邮箱凭据 |
+| [CVE-2026-40014](https://nvd.nist.gov/vuln/detail/CVE-2026-40014) | 特制邮件头在客户端执行 IMAP THREAD 时造成 CPU 消耗 | 检查 Dovecot 版本；需要向目标邮箱投递特制邮件 |
+| [CVE-2026-42392](https://nvd.nist.gov/vuln/detail/CVE-2026-42392) | 启用 URLAUTH 时，已认证用户发送无效 IMAP URLFETCH，错误响应可能包含未初始化内存 | 检查是否启用 URLAUTH 及 Dovecot 版本 |
+| [CVE-2026-52687](https://nvd.nist.gov/vuln/detail/CVE-2026-52687) | 已认证用户选择高内存开销的 IMAP 压缩算法并建立多个连接，可导致进程内存耗尽 | 检查 IMAP COMPRESS 能力和 Dovecot 版本 |
+
+Dovecot 2026 年安全公告列出了这些漏洞的产品分支和修复版本。发行版可能回移补丁，按系统包版本核对：
+
+- [Dovecot Security Advisory 3/2026](https://documentation.open-xchange.com/dovecot/security/advisories/html/2026/oxdc-adv-2026-0003.html)
+- [Debian Security Tracker — CVE-2026-42391](https://security-tracker.debian.org/tracker/CVE-2026-42391)
+- [Debian Security Tracker — CVE-2026-42392](https://security-tracker.debian.org/tracker/CVE-2026-42392)
+- [Debian Security Tracker — CVE-2026-33607](https://security-tracker.debian.org/tracker/CVE-2026-33607)
+- [Debian Security Tracker — CVE-2026-52687](https://security-tracker.debian.org/tracker/CVE-2026-52687)
+
+### 查询其他 IMAP 实现漏洞
+
+根据 Banner 确认产品和版本，再查询对应安全公告。常见实现包括 Dovecot、Cyrus IMAP、Courier、Microsoft Exchange。
 
 - [NVD 漏洞数据库](https://nvd.nist.gov/)
 - [Dovecot Security Advisories](https://dovecot.org/security.html)
-- [Cyrus IMAP Security](https://www.cyrusimap.org/imap/reference/manpages/systemcommands.html)
+- [Ubuntu Security Notices — Cyrus IMAP](https://ubuntu.com/security/notices?package=cyrus-imapd)
 - [Microsoft Security Update Guide](https://msrc.microsoft.com/update-guide)
 
 ## 利用
@@ -401,7 +432,23 @@ $ nmap -p143 --script imap-brute --script-args userdb=users.txt,passdb=passwords
 
 ### IMAP 认证口令测试
 
-使用 Hydra 测试已知用户名和密码字典：
+先用已知账户手动确认成功和失败响应：
+
+~~~console
+$ printf "a1 LOGIN $USER $PASSWORD\\r\\na2 LOGOUT\\r\\n" | openssl s_client -connect TARGET:993 -crlf -quiet 2>/dev/null | grep -E 'a1|OK|NO'
+
+a1 OK Logged in.
+~~~
+
+失败凭据示例：
+
+~~~console
+$ printf "a1 LOGIN $USER wrongpassword\\r\\na2 LOGOUT\\r\\n" | openssl s_client -connect TARGET:993 -crlf -quiet 2>/dev/null | grep -E 'a1|OK|NO'
+
+a1 NO [AUTHENTICATIONFAILED] Authentication failed.
+~~~
+
+确认服务器的响应格式后，再使用 Hydra 测试已知用户名和密码字典：
 
 ~~~console
 $ hydra -l username -P passwords.txt imap://TARGET
@@ -432,3 +479,4 @@ $ hydra -S -s 993 -L users.txt -p 'Password123' TARGET imap -t 3 -W 5
 - [curl IMAP URL syntax](https://curl.se/docs/url-syntax.html#imap)：IMAP 邮箱、搜索和邮件下载。
 - [RFC 9051 — IMAP4rev2](https://www.rfc-editor.org/rfc/rfc9051)：IMAP 命令和协议定义。
 - [RFC 8314 — Cleartext Considered Obsolete](https://www.rfc-editor.org/rfc/rfc8314)：邮件访问 TLS。
+- [Dovecot Security Advisory 3/2026](https://documentation.open-xchange.com/dovecot/security/advisories/html/2026/oxdc-adv-2026-0003.html)：Dovecot IMAP 相关 CVE 和受影响版本。
