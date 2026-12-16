@@ -189,7 +189,7 @@ Added the practical MIME workflow:
 Added current IMAP-relevant issues from Dovecot Security Advisory 3/2026:
 - CVE-2026-40015: authenticated connections to imap-hibernate with invalid commands can crash the process.
 - CVE-2026-40017: crafted References header values cause hash collisions during IMAP THREAD and disproportionate CPU usage.
-- CVE-2026-40203: IMAP COMPRESS=DEFLATE response-size side channel (CRIME-style).
+- CVE-2026-40203: cross-response IMAP compression-state side channel; the demonstrated impact is testing whether a small message body matches attacker-chosen text when the attacker can deliver mail and observe IMAP traffic size. Arbitrary unknown-content recovery was not demonstrated.
 - CVE-2026-33603: SCRAM TLS channel-binding spoofing via crafted Base64 exchange; requires on-path position.
 - CVE-2026-73208: OAuth2 multi-scope validation can be incomplete in certain remote-token configurations.
 
@@ -227,7 +227,7 @@ Primary sources:
 - https://www.mail-archive.com/dovecot-news%40dovecot.org/msg00458.html
 
 - Corrected CVE-2026-73208: the issue is confusion between OAuth2 `aud` and `scope` claims when the token response lacks a scope claim. An audience identifies the intended recipient; it does not define the permissions granted by the token.
-- Added CVE-2026-73209: crafted compressed data can trigger recursive decompression behavior, exhaust the stack and crash the affected process. It requires valid credentials.
+- Added CVE-2026-73209: an authenticated user can send an IMAP COMPRESS packet containing zero-length frames, causing the affected imap or imap-login process to crash.
 - Vendor fixed-version thresholds for both issues: OX Dovecot Pro 2.3.22.2, 3.0.7 and 3.1.6; OX Dovecot CE 2.4.5. Distribution packages may backport fixes; check the distribution security tracker and package changelog rather than comparing upstream version strings alone.
 
 
