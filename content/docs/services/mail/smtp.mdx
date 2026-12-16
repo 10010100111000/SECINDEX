@@ -77,6 +77,7 @@ $ openssl s_client -starttls smtp -crlf -connect TARGET:587
 $ nc -nv TARGET 25
 
 EHLO test.example
+
 250-mail.example.test
 250-PIPELINING
 250-SIZE 52428800
@@ -162,13 +163,16 @@ SMTP 可通过 VRFY、EXPN 和 RCPT TO 验证用户或邮件列表。先使用 E
 $ nc -nv TARGET 25
 
 EHLO test
+
 250-mail.example.test
 250 OK
 
 VRFY postmaster
+
 250 2.0.0 postmaster@example.test
 
 VRFY nonexistent
+
 550 5.1.1 User unknown
 ~~~
 
@@ -178,10 +182,12 @@ VRFY nonexistent
 $ nc -nv TARGET 25
 
 EHLO test
+
 250-mail.example.test
 250 OK
 
 EXPN staff
+
 250 2.1.5 user1@example.test
 250 2.1.5 user2@example.test
 ~~~
@@ -192,13 +198,16 @@ EXPN staff
 $ nc -nv TARGET 25
 
 EHLO test
+
 250-mail.example.test
 250 OK
 
 MAIL FROM:<probe@example.test>
+
 250 2.1.0 Sender OK
 
 RCPT TO:<admin@example.test>
+
 250 2.1.5 Recipient OK
 
 RSET
@@ -277,9 +286,11 @@ $ nc -nv TARGET 25
 
 EHLO test
 MAIL FROM:<probe@external.test>
+
 250 2.1.0 Sender OK
 
 RCPT TO:<owned-recipient@another-domain.test>
+
 250 2.1.5 Recipient OK
 
 RSET
@@ -306,6 +317,7 @@ TCP/587：
 $ openssl s_client -starttls smtp -crlf -connect TARGET:587
 
 EHLO test
+
 250-mail.example.test
 250-STARTTLS
 250-AUTH PLAIN LOGIN
@@ -343,12 +355,15 @@ $ git clone https://github.com/The-Login/SMTP-Smuggling-Tools
 $ cd SMTP-Smuggling-Tools
 $ pip install -r requirements.txt
 $ python3 smtp_smuggling_scanner.py --setup-check owned-recipient@example.test
+
 $ python3 smtp_smuggling_scanner.py owned-recipient@example.test
 ~~~
 
 入站测试会向指定邮箱发送测试邮件；检查是否收到正常测试邮件及额外的 smuggled 测试邮件。出站测试需要配置可用的 SMTP Relay、端口及认证信息：
 
 ~~~console
+$ python3 smtp_smuggling_scanner.py owned-recipient@example.test --outbound-smtp-server relay.example.test --port 587 --starttls --sender-address tester@example.test --username tester@example.test --password 'PASSWORD' --setup-check
+
 $ python3 smtp_smuggling_scanner.py owned-recipient@example.test --outbound-smtp-server relay.example.test --port 587 --starttls --sender-address tester@example.test --username tester@example.test --password 'PASSWORD'
 ~~~
 
