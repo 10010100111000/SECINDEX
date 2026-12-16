@@ -1,6 +1,6 @@
 ---
 title: POP3
-description: POP3 邮件服务枚举、认证与邮箱访问检查。
+description: POP3 服务识别、能力枚举、认证测试与邮件读取。
 aliases: [POP, Post Office Protocol 3, POP3S]
 ports:
   - number: 110
@@ -10,212 +10,122 @@ ports:
   - number: 995
     transport: tcp
     status: default
-    label: POP3 over implicit TLS
+    label: POP3S
 family: mail
 priority: core
 ---
 
-## 基本信息
+## Basic Information
 
-| 端口 | 服务 | 连接方式 |
+| Port | Service | Description |
 |---|---|---|
-| TCP/110 | POP3 | 明文连接，可使用 STLS 升级 TLS |
-| TCP/995 | POP3S | 连接后立即进行 TLS |
+| TCP/110 | POP3 | POP3；可通过 STLS 升级 TLS |
+| TCP/995 | POP3S | Implicit TLS |
 
 ## Enumeration
 
-### 服务识别
+### Service Discovery
 
 ~~~bash
 nmap -sV -p110,995 TARGET
-nmap -p110,995 --script pop3-capabilities,pop3-ntlm-info TARGET
 ~~~
 
-### 连接 POP3
-
-TCP/110：
+### Banner Grab
 
 ~~~bash
 nc -nv TARGET 110
 ~~~
 
-TCP/995：
-
 ~~~bash
 openssl s_client -connect TARGET:995 -crlf -quiet
 ~~~
 
-TCP/110 升级 TLS：
-
-~~~bash
-openssl s_client -starttls pop3 -connect TARGET:110 -crlf -quiet
-~~~
-
-### POP3 交互命令
-
-连接后先查看服务器能力：
-
-~~~text
-CAPA
-~~~
-
-使用已知凭据登录（以下示例假设当前连接已启用 TLS）：
-
-~~~text
-USER alice
-PASS S3cureP@ss
-~~~
-
-服务器返回 `+OK` 表示认证成功。登录后即可执行邮箱查询命令。
-
-常用命令：
-
-| 命令 | 用途 |
-|---|---|
-| `CAPA` | 列出服务器支持的扩展，例如 STLS、SASL、TOP、UIDL、PIPELINING |
-| `USER <username>` | 提交邮箱用户名，进入密码认证步骤 |
-| `PASS <password>` | 提交密码，完成 USER/PASS 认证 |
-| `STAT` | 返回邮箱邮件总数和占用字节数 |
-| `LIST` | 列出邮件编号及各自大小 |
-| `LIST <id>` | 查看指定邮件的大小 |
-| `UIDL` | 列出邮件编号及对应的唯一 ID |
-| `UIDL <id>` | 查看指定邮件的唯一 ID |
-| `TOP <id> <n>` | 查看指定邮件的邮件头及正文前 n 行；`TOP <id> 0` 只查看邮件头 |
-| `RETR <id>` | 下载指定邮件的完整内容 |
-| `NOOP` | 发送空操作，检查当前会话是否仍可用 |
-| `RSET` | 清除本次会话中对邮件设置的删除标记 |
-| `QUIT` | 结束会话，并提交本次会话中已标记的删除操作 |
-
-**只读枚举：** 使用 `STAT`、`LIST`、`UIDL`、`TOP`、`RETR`。不要执行 `DELE`；该命令会标记邮件删除，随后成功执行 `QUIT` 会提交删除。
-
-完整命令列表：[RFC 1939 — POP3 Command Summary](https://www.rfc-editor.org/rfc/rfc1939.html#section-9)。扩展命令及 CAPA：[RFC 2449 — POP3 Extension Mechanism](https://www.rfc-editor.org/rfc/rfc2449.html#section-5)。
-
-### 枚举服务器能力
+### Capability Enumeration
 
 ~~~bash
 nmap -p110,995 --script pop3-capabilities TARGET
 ~~~
 
-重点查看输出中的：
-
-- `USER`：支持 USER/PASS 认证。
-- `STLS`：支持在 TCP/110 连接中升级 TLS。
-- `SASL`：公布的 SASL 认证机制。
-- `TOP`：支持读取邮件头和指定数量的正文行。
-- `UIDL`：支持查询邮件唯一标识。
-- `PIPELINING`：支持连续发送命令，不必逐条等待响应。
-- `IMPLEMENTATION`：服务器实现标识。
-
-Nmap 脚本说明：[pop3-capabilities](https://nmap.org/nsedoc/scripts/pop3-capabilities.html)。
-
-### 枚举 NTLM 信息
-
-~~~bash
-nmap -p110,995 --script pop3-ntlm-info TARGET
-~~~
-
-脚本向服务器发送空凭据 NTLM 认证请求，从 NTLMSSP 响应中提取 NetBIOS 名称、DNS 名称和 Windows 版本。脚本要求服务端启用 NTLM 认证。脚本说明：[pop3-ntlm-info](https://nmap.org/nsedoc/scripts/pop3-ntlm-info.html)。
-
-### 检查 TLS 证书
-
-~~~bash
-openssl s_client -connect TARGET:995 -servername mail.example.test </dev/null 2>/dev/null \
-  | openssl x509 -noout -subject -issuer -dates -ext subjectAltName
-~~~
-
-## Vulnerability Discovery
-
-### 检查明文认证是否受到 TLS 保护
-
-RFC 5034 要求服务器能够配置为：在 STLS 建立 TLS 之前，不公布也不允许使用明文密码认证机制。检查时不要仅根据 CAPA 中出现 PLAIN/LOGIN 就下结论，而要确认未加密连接是否实际允许密码认证。
-
-先查看 TCP/110 的能力：
+Manual：
 
 ~~~text
 CAPA
 ~~~
 
-重点判断：
+常见 CAPA 项：
 
-1. 是否公布 STLS。
-2. 未执行 STLS 时，服务器是否允许 USER/PASS 或 AUTH 认证流程继续。
-3. 执行 STLS 后是否重新公布能力。
-4. TCP/995 是否提供隐式 TLS 服务。
-5. 证书是否过期、主机名不匹配或使用不可信签发链。
+| Capability | 作用 |
+|---|---|
+| USER | 支持 USER/PASS 认证 |
+| SASL | 列出支持的 SASL 认证机制 |
+| STLS | 支持将 TCP/110 会话升级为 TLS |
+| TOP | 支持读取邮件头及指定数量的正文行 |
+| UIDL | 支持查询邮件唯一标识 |
+| PIPELINING | 支持命令流水线 |
+| IMPLEMENTATION | 返回服务器实现标识 |
 
-使用专门的测试账户验证明文端口策略。先发送 USER，再观察服务器是否允许进入 PASS 阶段；不要在未加密连接中发送真实密码：
+Nmap NSE：[pop3-capabilities](https://nmap.org/nsedoc/scripts/pop3-capabilities.html)。
 
-~~~text
-USER test-account
-~~~
-
-如果服务器返回 +OK 并允许继续 PASS，只能说明它接受了该用户名阶段请求；应使用授权测试账户进一步确认服务端是否强制 TLS。若服务器直接拒绝并要求 TLS，记录该策略。不同实现的错误响应不同，不能只靠错误文本判断账户是否存在。
-
-RFC 1939 允许服务器对 USER 返回不同响应，因此 USER 响应差异可能泄露邮箱是否存在，但这是实现行为，不是所有 POP3 服务都必然存在的枚举漏洞。
-
-**判定原则：** 仅仅看到 SASL PLAIN 或 LOGIN 不足以认定存在明文凭据暴露。PLAIN/LOGIN 的凭据编码不是加密；如果认证发生在 TLS 通道内，网络传输仍受 TLS 保护。真正需要确认的是服务器是否允许客户端在未建立 TLS 的连接上发送凭据。
-
-### 检查认证机制
-
-分别获取 TCP/110 和 TCP/995 的 CAPA 输出，比较两端公布的 SASL 机制及 STLS 状态：
-
-~~~bash
-printf 'CAPA\\r\\nQUIT\\r\\n' | nc -nv TARGET 110
-printf 'CAPA\\r\\nQUIT\\r\\n' | openssl s_client -connect TARGET:995 -crlf -quiet
-~~~
-
-检查是否允许在未启用 TLS 的 TCP/110 上使用 USER/PASS 或 AUTH。APOP、PLAIN、LOGIN 均不能替代 TLS 传输保护。
-
-### 检查 NTLM 信息泄露
+### NTLM Information
 
 ~~~bash
 nmap -p110,995 --script pop3-ntlm-info TARGET
 ~~~
 
-如果服务器支持相关 NTLM 交换，响应可能泄露域名、主机名和系统版本信息。将这些信息作为环境线索，并与 DNS、SMB、LDAP 等其他服务发现交叉验证，不要单独据此判断主机身份。
+从 NTLMSSP 响应中提取：
 
-### 检查认证尝试限制
+- NetBIOS 域名
+- NetBIOS 计算机名
+- DNS 域名
+- DNS 计算机名
+- Windows 产品版本
 
-在获得授权并确认测试窗口后，先通过少量手动验证了解认证失败响应和锁定策略。不要直接对大量账户执行高并发密码猜测。POP3 可能与其他邮件服务共用账户策略，测试前应明确速率、账户范围和停止条件。
+Nmap NSE：[pop3-ntlm-info](https://nmap.org/nsedoc/scripts/pop3-ntlm-info.html)。
 
-## Exploitation
+### POP3 Interactive Commands
 
-### 使用已知凭据登录
-
-TCP/110（先确认服务端要求或支持 STLS，并在发送密码前升级 TLS）：
+连接 TCP/110：
 
 ~~~bash
 nc -nv TARGET 110
 ~~~
 
-在交互会话中输入：
-
-~~~text
-STLS
-~~~
-
-TLS 升级完成后，使用支持 STLS 的客户端继续会话；也可以直接使用 OpenSSL 建立 POP3 + TLS 连接：
-
-~~~bash
-openssl s_client -starttls pop3 -connect TARGET:110 -crlf -quiet
-~~~
-
-TCP/995（隐式 TLS）：
+连接 TCP/995：
 
 ~~~bash
 openssl s_client -connect TARGET:995 -crlf -quiet
 ~~~
 
-登录命令：
+常用命令：
+
+| Command | Description |
+|---|---|
+| `CAPA` | 列出服务器支持的扩展 |
+| `USER <username>` | 提交邮箱用户名 |
+| `PASS <password>` | 提交密码，完成 USER/PASS 登录 |
+| `STAT` | 返回邮件数量和邮箱总字节数 |
+| `LIST` | 列出邮件编号及每封邮件大小 |
+| `LIST <id>` | 返回指定邮件的大小 |
+| `UIDL` | 列出邮件编号及唯一标识 |
+| `UIDL <id>` | 返回指定邮件的唯一标识 |
+| `TOP <id> <lines>` | 返回邮件头及指定行数的正文 |
+| `RETR <id>` | 返回指定邮件的完整内容 |
+| `NOOP` | 保持当前会话 |
+| `RSET` | 取消本次会话中所有 DELE 标记 |
+| `DELE <id>` | 将指定邮件标记为删除 |
+| `QUIT` | 结束会话并提交删除标记 |
+
+只读查看邮件使用 `STAT`、`LIST`、`UIDL`、`TOP`、`RETR`。不要在枚举时使用 `DELE`。
+
+完整命令：[RFC 1939 §9 — POP3 Command Summary](https://www.rfc-editor.org/rfc/rfc1939.html#section-9)。
+
+### Mailbox Enumeration
+
+已获得凭据后登录并查看邮箱：
 
 ~~~text
-USER alice
-PASS S3cureP@ss
-~~~
-
-认证成功后，服务器返回 `+OK`。继续执行：
-
-~~~text
+USER username
+PASS password
 STAT
 LIST
 UIDL
@@ -224,57 +134,139 @@ RETR 1
 QUIT
 ~~~
 
-将 `alice` 和密码替换为已获得的凭据。不要在未加密的 TCP/110 会话中发送真实密码。
+通过 TOP 先读取邮件头；需要查看正文时再使用 RETR。
 
-### 使用 Nmap POP3 brute 脚本进行受控验证
+### Automated Enumeration
 
-Nmap 提供 `pop3-brute`，但该脚本属于 intrusive / brute 类别，会尝试使用用户名和密码组合登录。只有在明确授权、确认账户锁定策略并设置测试范围和速率后才使用：
+~~~bash
+nmap -sV -p110,995 --script "pop3-capabilities or pop3-ntlm-info" TARGET
+~~~
+
+## Vulnerability Discovery
+
+### Cleartext Authentication
+
+查看 TCP/110 是否支持 STLS：
+
+~~~text
+CAPA
+~~~
+
+如果服务器未强制 TLS，使用测试账户检查 USER/PASS 是否能在未加密连接中完成认证。不要在明文连接中提交真实密码。
+
+TCP/110 STARTTLS：
+
+~~~bash
+openssl s_client -starttls pop3 -connect TARGET:110 -crlf -quiet
+~~~
+
+TCP/995 Implicit TLS：
+
+~~~bash
+openssl s_client -connect TARGET:995 -crlf -quiet
+~~~
+
+### User Enumeration
+
+提交用户名并观察服务器响应：
+
+~~~text
+USER administrator
+~~~
+
+部分服务会对有效和无效用户名返回不同响应。可用已知存在和不存在的测试账户对比响应。
+
+### TLS Certificate
+
+~~~bash
+openssl s_client -connect TARGET:995 -servername mail.example.test </dev/null 2>/dev/null \
+  | openssl x509 -noout -subject -issuer -dates -ext subjectAltName
+~~~
+
+### Known Vulnerabilities
+
+根据 Banner 或版本识别结果检索对应实现的已知漏洞：
+
+- [NVD — POP3](https://nvd.nist.gov/)
+- [Exploit-DB](https://www.exploit-db.com/)
+
+## Exploitation
+
+### Credential Testing
+
+Hydra — POP3：
+
+~~~bash
+hydra -l username -P passwords.txt TARGET pop3
+~~~
+
+Hydra — POP3S：
+
+~~~bash
+hydra -l username -P passwords.txt TARGET pop3s
+~~~
+
+限制测试账户、密码列表和并发数，避免触发账户锁定。工具参数：[THC Hydra](https://github.com/vanhauser-thc/thc-hydra)。
+
+Nmap：
 
 ~~~bash
 nmap -p110 --script pop3-brute TARGET
 ~~~
 
-需要使用自定义账户或密码列表时，先查看脚本文档中的 `userdb`、`passdb`、`brute.*` 参数。不要对生产邮箱直接运行默认字典猜测。若测试 POP3S，应先确认当前 Nmap 版本和脚本对 TLS 端口的支持，再按对应文档配置；不要把普通 POP3 命令直接套用到隐式 TLS 连接。
+脚本参数：[Nmap pop3-brute](https://nmap.org/nsedoc/scripts/pop3-brute.html)。
 
-Hydra POP3 模块参数参考：[Hydra POP3 module](https://github.com/vanhauser-thc/thc-hydra)。执行前使用 `hydra -U pop3` 查看当前版本的模块选项。
+### Login with Valid Credentials
 
-### 读取邮箱内容
+POP3S：
 
-认证成功后，按枚举阶段列出的 `STAT`、`LIST`、`UIDL`、`TOP` 和 `RETR` 读取邮箱内容。通常先用列表和邮件头筛选，再读取需要检查的邮件。邮件内容可能包含密码重置链接、临时凭据、内部系统地址、VPN 信息或敏感附件。
+~~~bash
+openssl s_client -connect TARGET:995 -crlf -quiet
+~~~
 
-**只读枚举时不要使用 DELE。** POP3 的 DELE 通常只是将邮件标记为删除，服务器可能在 QUIT 时提交删除操作。若误执行 DELE，应在退出前使用 RSET 取消删除标记；不要在真实邮箱中进行破坏性操作。
+登录：
 
-## Post-Exploitation
+~~~text
+USER username
+PASS password
+~~~
 
-### 从邮件内容提取线索
+读取邮箱：
 
-重点检查：
+~~~text
+STAT
+LIST
+RETR 1
+QUIT
+~~~
 
-- 密码重置和账户激活邮件；
-- 临时密码、初始凭据和 MFA 通知；
-- VPN、远程访问和内部应用地址；
-- 内部域名、主机名、IP 地址和系统名称；
-- 邮件附件中的配置文件、脚本和文档；
-- 邮件中提及的用户名、部门、服务账户和第三方系统。
+### Download Mail with curl
 
-发现的凭据必须进一步验证其有效性、所属账户和权限范围。不要因为邮件中出现某个密码，就假设它仍然有效或可用于其他服务。
+列出邮箱：
 
-### 关联其他邮件与网络服务
+~~~bash
+curl -u 'username:password' pop3://TARGET/
+~~~
 
-- SMTP：用户枚举、邮件投递与认证配置（专题待补）。
-- IMAP：邮箱访问与文件夹操作（专题待补）。
-- [LDAP](/docs/services/directory-auth/ldap)：目录服务线索；域用户和组关系见 [Active Directory](/docs/active-directory)。
-- [SSH](/docs/services/remote-access/ssh)：仅在发现并验证凭据复用后进一步检查。
+下载指定邮件：
 
-## 参考资料
+~~~bash
+curl -u 'username:password' pop3://TARGET/1 -o message-1.eml
+~~~
 
-- [RFC 8314 — Cleartext Considered Obsolete](https://www.rfc-editor.org/rfc/rfc8314)：建议 POP、IMAP 等邮件访问优先使用隐式 TLS，并定义 TCP/995 的 POP3S 行为。
-- [RFC 1939 — Post Office Protocol Version 3](https://www.rfc-editor.org/rfc/rfc1939)：POP3 基础命令、状态和会话行为。
-- [RFC 2449 — POP3 Extension Mechanism](https://www.rfc-editor.org/rfc/rfc2449)：CAPA、SASL、UIDL 等扩展能力。
-- [RFC 2595 — Using TLS with IMAP, POP3 and ACAP](https://www.rfc-editor.org/rfc/rfc2595)：POP3 STLS、TLS 升级后重新获取 CAPA 的要求。
-- [RFC 5034 — POP3 SASL Authentication Mechanism](https://www.rfc-editor.org/rfc/rfc5034)：AUTH 命令及服务器必须支持禁用 TLS 前明文密码机制的配置。
-- [RFC 4616 — The PLAIN SASL Mechanism](https://www.rfc-editor.org/rfc/rfc4616)：PLAIN 机制本身不提供保密性，应运行在 TLS 等安全层上。
-- [Nmap pop3-capabilities](https://nmap.org/nsedoc/scripts/pop3-capabilities.html)：POP3 能力枚举脚本。
-- [Nmap pop3-ntlm-info](https://nmap.org/nsedoc/scripts/pop3-ntlm-info.html)：NTLM 信息枚举脚本。
-- [HackIndex — POP3](https://hackindex.io/services/pop3)：服务阶段和专题拆分参考。
-- [HackTricks — Pentesting POP](https://book.hacktricks.wiki/en/network-services-pentesting/pentesting-pop.html)：横幅、CAPA、NTLM 信息和 POP3 命令速查参考。
+POP3S：
+
+~~~bash
+curl -u 'username:password' pop3s://TARGET/
+~~~
+
+## References
+
+- [HackTricks — Pentesting POP](https://book.hacktricks.wiki/en/network-services-pentesting/pentesting-pop.html)
+- [HackIndex — POP3](https://hackindex.io/services/pop3)
+- [HackIndex — POP3 Enumeration](https://hackindex.io/services/pop3/enumeration)
+- [Hackviser — POP3 Pentesting](https://hackviser.com/tactics/pentesting/services/pop3)
+- [RFC 1939 — Post Office Protocol Version 3](https://www.rfc-editor.org/rfc/rfc1939.html)
+- [RFC 2449 — POP3 Extension Mechanism](https://www.rfc-editor.org/rfc/rfc2449.html)
+- [RFC 2595 — Using TLS with IMAP, POP3 and ACAP](https://www.rfc-editor.org/rfc/rfc2595.html)
+- [Nmap POP3 NSE Scripts](https://nmap.org/nsedoc/scripts/)
