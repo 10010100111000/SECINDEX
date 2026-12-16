@@ -1,5 +1,5 @@
 import { source } from '@/lib/source';
-import { DocsBody, DocsDescription, DocsPage, DocsTitle } from 'fumadocs-ui/layouts/docs/page';
+import { DocsBody, DocsDescription, DocsPage, DocsTitle } from 'fumadocs-ui/layouts/notebook/page';
 import { createRelativeLink } from 'fumadocs-ui/mdx';
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
@@ -12,9 +12,10 @@ export default async function Page(props: PageProps<'/docs/[[...slug]]'>) {
 
   const { body: MDX, toc } = await page.data.load();
 
-  const isServicesIndex = page.slugs.length === 1 && page.slugs[0] === 'services';
+  // Top-level domain index routes render full-width without duplicated H1 or article TOC.
+  const isDomainIndex = page.slugs.length === 1;
 
-  if (isServicesIndex) {
+  if (isDomainIndex) {
     return (
       <div className="w-full">
         <MDX components={getMDXComponents({ a: createRelativeLink(source, page) })} />
@@ -23,7 +24,12 @@ export default async function Page(props: PageProps<'/docs/[[...slug]]'>) {
   }
 
   return (
-    <DocsPage toc={toc} full={page.data.full}>
+    <DocsPage
+      toc={toc}
+      full={page.data.full}
+      tableOfContent={{ style: 'block' }}
+      tableOfContentPopover={{ style: 'block' }}
+    >
       <DocsTitle>{page.data.title}</DocsTitle>
       {page.data.description ? <DocsDescription>{page.data.description}</DocsDescription> : null}
       <DocsBody>

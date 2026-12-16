@@ -8,6 +8,7 @@
 
 html {
   scroll-behavior: smooth;
+  scrollbar-gutter: stable;
 }
 
 body {
@@ -16,4 +17,10 @@ body {
 
 .fd-codeblock pre {
   font-variant-ligatures: none;
+}
+
+/* Match fumadocs.dev sidebar & TOC polish on top-nav Notebook layout */
+#nd-sidebar {
+  border-inline-end: 1px solid var(--color-fd-border);
+  background-color: var(--color-fd-card);
 }

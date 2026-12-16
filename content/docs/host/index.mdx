@@ -1,31 +1,7 @@
 ---
 title: 主机
-description: 已获得 Linux 或 Windows 本地访问权限后，快速查找枚举、权限检查与提权方法。
+description: Linux 与 Windows 本地枚举、权限检查、凭据发现与提权速查。
+full: true
 ---
 
-## 选择目标平台
-
-<div className="grid gap-3 sm:grid-cols-2">
-  <a href="/docs/host/linux/enumeration" className="rounded-lg border p-4 hover:bg-fd-accent">
-    <div className="text-base font-semibold">Linux</div>
-    <p className="mt-1 text-sm text-fd-muted-foreground">Shell 枚举、权限检查、凭据发现与本地提权。</p>
-  </a>
-  <a href="/docs/host/windows/enumeration" className="rounded-lg border p-4 hover:bg-fd-accent">
-    <div className="text-base font-semibold">Windows</div>
-    <p className="mt-1 text-sm text-fd-muted-foreground">CMD / PowerShell、Token、服务权限与本地提权。</p>
-  </a>
-</div>
-
-## 快速进入
-
-| 检索目的 | Linux | Windows |
-|---|---|---|
-| 主机枚举 | [系统与网络](/docs/host/linux/enumeration) | [系统与网络](/docs/host/windows/enumeration) |
-| 权限与安全配置 | [Sudo / SUID](/docs/host/linux/permissions) | [Token / ACL](/docs/host/windows/permissions) |
-| 敏感信息与凭据 | [凭据发现](/docs/host/linux/credentials) | [凭据发现](/docs/host/windows/credentials) |
-| 本地权限提升 | [Linux 提权](/docs/host/linux/privilege-escalation) | [Windows 提权](/docs/host/windows/privilege-escalation) |
-| 后续访问 | [凭据与访问机会](/docs/host/linux/credentials) | [凭据与访问机会](/docs/host/windows/credentials) |
-
-## 枚举工具
-
-[LinPEAS](/docs/tools/host/linpeas) · [WinPEAS](/docs/tools/host/winpeas) · [Seatbelt](/docs/tools/host/seatbelt)
+<DomainIndex domain="host" columns={2} />

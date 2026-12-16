@@ -1,17 +1,7 @@
 ---
 title: 内网
-description: 从当前网络位置发现目标、判断可达性，并建立访问其他网段的网络路径。
+description: 网络发现、可达性检查、端口转发与 Pivoting 隧道速查。
+full: true
 ---
 
-## 快速入口
-
-<div className="grid gap-2 sm:grid-cols-2">
-  <a href="/docs/internal-network/discovery/network-discovery" className="rounded-lg border p-3 hover:bg-fd-accent">网络与主机发现</a>
-  <a href="/docs/internal-network/pivoting/overview" className="rounded-lg border p-3 hover:bg-fd-accent">Pivoting 与网络隧道</a>
-  <a href="/docs/internal-network/port-forwarding" className="rounded-lg border p-3 hover:bg-fd-accent">端口转发与代理</a>
-  <a href="/docs/internal-network/pivoting/ligolo-ng" className="rounded-lg border p-3 hover:bg-fd-accent">Ligolo-ng</a>
-</div>
-
-## 内容边界
-
-网络发现、路由、可达性、隧道和代理属于内网。SMB/LDAP 等服务枚举进入[服务与端口](/docs/services)，域对象与域认证攻击进入 [Active Directory](/docs/active-directory)。
+<DomainIndex domain="internal-network" columns={2} />
