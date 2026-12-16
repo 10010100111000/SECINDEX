@@ -59,6 +59,15 @@ openssl s_client -starttls pop3 -connect TARGET:110 -crlf -quiet
 CAPA
 ~~~
 
+使用已知凭据登录（以下示例假设当前连接已启用 TLS）：
+
+~~~text
+USER alice
+PASS S3cureP@ss
+~~~
+
+服务器返回 `+OK` 表示认证成功。登录后即可执行邮箱查询命令。
+
 常用命令：
 
 | 命令 | 用途 |
@@ -171,24 +180,51 @@ nmap -p110,995 --script pop3-ntlm-info TARGET
 
 ## Exploitation
 
-### 使用已知凭据验证登录
+### 使用已知凭据登录
 
-在 TCP/995 上进行交互式验证：
+TCP/110（先确认服务端要求或支持 STLS，并在发送密码前升级 TLS）：
+
+~~~bash
+nc -nv TARGET 110
+~~~
+
+在交互会话中输入：
+
+~~~text
+STLS
+~~~
+
+TLS 升级完成后，使用支持 STLS 的客户端继续会话；也可以直接使用 OpenSSL 建立 POP3 + TLS 连接：
+
+~~~bash
+openssl s_client -starttls pop3 -connect TARGET:110 -crlf -quiet
+~~~
+
+TCP/995（隐式 TLS）：
 
 ~~~bash
 openssl s_client -connect TARGET:995 -crlf -quiet
 ~~~
 
-输入 POP3 命令：
+登录命令：
 
 ~~~text
-USER USERNAME
-PASS PASSWORD
+USER alice
+PASS S3cureP@ss
+~~~
+
+认证成功后，服务器返回 `+OK`。继续执行：
+
+~~~text
 STAT
+LIST
+UIDL
+TOP 1 0
+RETR 1
 QUIT
 ~~~
 
-成功登录后，使用 STAT 查看邮箱总量，LIST 查看各邮件大小，UIDL 获取邮件唯一标识。
+将 `alice` 和密码替换为已获得的凭据。不要在未加密的 TCP/110 会话中发送真实密码。
 
 ### 使用 Nmap POP3 brute 脚本进行受控验证
 
