@@ -91,3 +91,11 @@
 9. Hydra 认证测试、Password Spraying 和 swaks 邮件提交。
 
 页面不建立强制 Post-Exploitation 章节。SMTP Smuggling、SPF/DKIM/DMARC、特定 MTA 漏洞利用保留为独立专题或后续链接候选。
+
+
+### SMTP 交互命令补充
+
+对照 HackTricks 的独立 SMTP Commands 页面，补充常用会话命令表：EHLO/HELO、MAIL FROM、RCPT TO、DATA、RSET、VRFY、EXPN、AUTH、STARTTLS、NOOP、QUIT。保留简短操作作用，不复制其 Postfix XCLIENT 专题内容；该功能属于特定实现扩展，待有足够实际测试资料时再单独决定是否纳入。
+
+来源：
+- https://github.com/HackTricks-wiki/hacktricks/blob/master/src/network-services-pentesting/pentesting-smtp/smtp-commands.md
