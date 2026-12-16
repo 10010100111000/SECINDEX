@@ -92,35 +92,27 @@ $ printf 'CAPA\r\nQUIT\r\n' | openssl s_client -connect TARGET:995 -crlf -quiet 
 
 ### Nmap 扩展枚举
 
-~~~console
-$ nmap -p110,995 --script pop3-capabilities,pop3-ntlm-info TARGET
-~~~
-
 | 脚本 | 用途 |
 |---|---|
 | `pop3-capabilities` | 获取服务器支持的 POP3 扩展能力 |
 | `pop3-ntlm-info` | 从 NTLMSSP 响应提取 NetBIOS/DNS 主机名、域名和 Windows 版本 |
 
-官方输出示例（Nmap 文档）：
+~~~console
+$ nmap -p110,995 --script pop3-capabilities,pop3-ntlm-info TARGET
 
-~~~text
 110/tcp open pop3
 |_pop3-capabilities: USER CAPA RESP-CODES UIDL PIPELINING STLS TOP SASL(PLAIN)
-~~~
-
-NTLM 信息枚举示例：
-
-~~~text
-110/tcp open pop3
 | pop3-ntlm-info:
+|   Target_Name: ACTIVEPOP3
 |   NetBIOS_Domain_Name: ACTIVEPOP3
 |   NetBIOS_Computer_Name: POP3-TEST2
 |   DNS_Domain_Name: somedomain.com
 |   DNS_Computer_Name: pop3-test2.somedomain.com
+|   DNS_Tree_Name: somedomain.com
 |   Product_Version: 6.1.7601
 ~~~
 
-脚本文档：[pop3-capabilities](https://nmap.org/nsedoc/scripts/pop3-capabilities.html) · [pop3-ntlm-info](https://nmap.org/nsedoc/scripts/pop3-ntlm-info.html)。
+输出字段来自 Nmap 官方脚本文档：[pop3-capabilities](https://nmap.org/nsedoc/scripts/pop3-capabilities.html) · [pop3-ntlm-info](https://nmap.org/nsedoc/scripts/pop3-ntlm-info.html)。
 
 ### 常用交互命令
 
