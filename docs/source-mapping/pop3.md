@@ -71,3 +71,61 @@ Sources:
 - https://dovecot.org/security.html
 
 Editorial rule: CVEs for a multi-protocol implementation must not automatically be presented as POP3 vulnerabilities. State whether the affected component is the POP3 protocol handler, shared authentication path, a plugin used by POP3, or a local server-side component, and include the required configuration/privilege conditions.
+
+
+## Incremental comparison: HackIndex, Hackviser, Samarth's Handbook and Altyence
+
+This pass was performed after the HackTricks-based Chinese draft. Only additions that improve the operational reference were transferred into the page.
+
+### Added from HackIndex
+
+- Compare CAPA on TCP/110 and TCP/995 rather than assuming both listeners share authentication policy.
+- Test whether STLS is merely advertised or actually enforced before USER/PASS.
+- Check the no-TLS case: TCP/995 closed and no STLS capability on TCP/110.
+- Compare SASL mechanisms across plaintext and TLS listeners.
+- After obtaining credentials, enumerate STAT/LIST/UIDL first, use TOP to triage headers, then RETR selected messages.
+- Treat NTLM metadata as a useful host/domain clue and identify it with the Nmap script.
+
+Source: https://hackindex.io/services/pop3/enumeration and https://hackindex.io/services/pop3/vulnerability-discovery/pop3-weak-authentication
+
+### Added from Hackviser
+
+- Distinguish single-user password testing from multi-user password spraying.
+- Include explicit POP3 and POP3S Hydra forms, while keeping testing scope and lockout controls concise.
+- Confirm POP3 does not have SMTP's VRFY/EXPN commands; username enumeration, where present, is inferred from USER/authentication response differences and must be tested against the implementation.
+
+Source: https://hackviser.com/tactics/pentesting/services/pop3
+
+### Added from Samarth's Handbook
+
+- Include STARTTLS connection syntax for TCP/110.
+- Include curl for testing credentials and retrieving a selected message.
+- Cross-check the common interactive command list.
+
+Source: https://handbook.samarthdad.com/handbook/information-gathering/service-enumeration/pop3/
+
+### Added from Altyence Wiki
+
+- Use TOP n 0 to inspect headers before downloading message bodies.
+- Provide a complete interactive session from connection through USER/PASS, STAT, LIST, RETR and QUIT.
+- Make the DELE/QUIT deletion behavior explicit.
+
+Source: https://wiki.altyence.com/pop3
+
+### CVE research additions
+
+- CVE-2003-0264: NVD records multiple SLMail 5.1.0.4420 buffer overflows, including a long POP3 password. Exploit-DB documents public SLMail 5.5 PASS overflow exploits. The article distinguishes the NVD affected product version from the public exploit target.
+  - https://nvd.nist.gov/vuln/detail/CVE-2003-0264
+  - https://www.exploit-db.com/exploits/643
+  - https://www.exploit-db.com/exploits/16399
+- CVE-2020-12673: Dovecot vendor advisory describes an NTLM message handling issue in the auth process. The reproduction uses POP3 on TCP/110, but the advisory's affected-product wording says Dovecot IMAP server. The article describes it narrowly as the shared Dovecot authentication component and requires NTLM to be enabled; it does not claim every POP3 installation is affected.
+  - https://dovecot.org/list/dovecot-news/2020-August/000442.html
+  - https://openwall.com/lists/oss-security/2020/08/12/2
+
+### Excluded or deferred
+
+- No generic Post-Exploitation heading: mailbox retrieval is already part of POP3 authenticated enumeration/use.
+- No SMTP VRFY/EXPN commands: those are SMTP commands, not POP3.
+- No IMAP mailbox synchronization commands: those belong to IMAP.
+- No generic Dovecot CVEs that only affect IMAP, SMTP Submission, Sieve or unrelated components.
+- No claims that CAPA showing STLS means TLS is enforced; enforcement is tested by sending USER before STLS with a dedicated test account.
