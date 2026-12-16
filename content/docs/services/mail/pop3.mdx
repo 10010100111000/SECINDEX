@@ -277,6 +277,8 @@ $ doveconf -n | grep -E '^(log_debug|auth_debug|auth_debug_passwords|auth_verbos
 | [CVE-2014-3430](https://nvd.nist.gov/vuln/detail/CVE-2014-3430) | Dovecot 1.1 至 2.2.12.12、Dovecot EE 早于 2.1.7.7；不完整 SSL/TLS 握手导致连接未正确关闭 | 远程反复发起不完整 POP3 TLS 握手，可造成资源耗尽 |
 | [CVE-2021-38084](https://nvd.nist.gov/vuln/detail/CVE-2021-38084) | Courier Mail Server 1.1.5 之前的 POP3 组件；STLS 后命令流水线注入 | 中间人攻击者在 STLS 后注入明文命令 |
 
+NVD 记录的受影响版本为 SLMail 5.1.0.4420；公开利用代码还包括针对 SLMail 5.5 的版本。不要将不同版本的利用偏移直接混用。
+
 相关利用资料：[Exploit-DB 643](https://www.exploit-db.com/exploits/643) · [Exploit-DB 16399](https://www.exploit-db.com/exploits/16399)。
 
 其他漏洞公告：
@@ -320,14 +322,26 @@ $ hydra -S -s 995 -L users.txt -p 'Winter2026!' TARGET pop3
 $ msfconsole
 
 msf6 > use auxiliary/scanner/pop3/pop3_login
-msf6 auxiliary(scanner/pop3/pop3_login) > set RHOSTS TARGET
-msf6 auxiliary(scanner/pop3/pop3_login) > set USERNAME username
-msf6 auxiliary(scanner/pop3/pop3_login) > set PASS_FILE passwords.txt
+msf6 auxiliary(scanner/pop3/pop3_login) > set RHOSTS 192.168.1.10
+msf6 auxiliary(scanner/pop3/pop3_login) > set USERNAME alice
+msf6 auxiliary(scanner/pop3/pop3_login) > set PASSWORD password123
 msf6 auxiliary(scanner/pop3/pop3_login) > set RPORT 110
 msf6 auxiliary(scanner/pop3/pop3_login) > run
+
+[+] 192.168.1.10:110 - Success: 'alice:password123' '+OK Logged in.'
+[*] Scanned 1 of 1 hosts (100% complete)
+[*] Auxiliary module execution completed
 ~~~
 
-POP3S 设置 `RPORT 995` 和 `SSL true`。使用 `USER_FILE` 指定用户名列表，使用 `PASS_FILE` 指定密码列表；单个凭据使用 `USERNAME` 和 `PASSWORD`。
+以上为 Rapid7 模块文档中的 Dovecot 测试输出。
+
+使用字典时，将 `PASSWORD` 换成 `PASS_FILE`，使用用户名列表时设置 `USER_FILE`。POP3S 设置 `RPORT 995` 和 `SSL true`：
+
+~~~console
+msf6 auxiliary(scanner/pop3/pop3_login) > set RPORT 995
+msf6 auxiliary(scanner/pop3/pop3_login) > set SSL true
+msf6 auxiliary(scanner/pop3/pop3_login) > show options
+~~~
 
 模块文档：[Metasploit pop3_login](https://github.com/rapid7/metasploit-framework/blob/master/documentation/modules/auxiliary/scanner/pop3/pop3_login.md)。
 
@@ -336,13 +350,15 @@ POP3S 设置 `RPORT 995` 和 `SSL true`。使用 `USER_FILE` 指定用户名列�
 列出邮箱：
 
 ~~~console
-$ curl -u 'username:password' pop3s://TARGET/
+$ curl -u username pop3s://TARGET/
 ~~~
+
+curl 会提示输入密码，避免将密码直接写入命令行参数。
 
 下载第 1 封邮件：
 
 ~~~console
-$ curl -u 'username:password' pop3s://TARGET/1 -o mail-1.eml
+$ curl -u username pop3s://TARGET/1 -o mail-1.eml
 ~~~
 
 查看 curl 与 POP3 服务端之间的命令交互：
