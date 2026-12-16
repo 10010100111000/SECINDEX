@@ -275,35 +275,17 @@ Message-ID: <message-001@example.test>
 RETR 1
 ~~~
 
-读取第 1 封邮件的完整内容，包括邮件头和正文。检查密码重置通知、临时凭据、VPN 配置、内部系统地址及附件信息。
+读取第 1 封邮件的完整内容，包括邮件头和正文。检查密码重置通知、临时凭据、VPN 配置、内部系统地址及附件信息。\n\n**注意：** `DELE` 会标记邮件删除，成功执行 `QUIT` 后提交删除。只读检查不要使用 `DELE`。
 
-也可以使用 curl 下载指定邮件：
+### 自动化枚举
 
-~~~console
-$ curl -u 'username:password' pop3s://TARGET/1 -o message-1.eml
-~~~
-
-
-
-**注意：** `DELE` 会标记邮件删除，成功执行 `QUIT` 后提交删除。只读检查不要使用 `DELE`。
-
-## 自动化枚举
-
-### Nmap 服务识别与脚本扫描
+#### Nmap 服务识别与脚本扫描
 
 ~~~console
 $ nmap -sV -p110,995 --script "pop3-capabilities or pop3-ntlm-info" TARGET
 ~~~
 
-### Hydra 口令测试
-
-已知用户名时：
-
-~~~console
-$ hydra -l username -P passwords.txt TARGET pop3
-~~~
-
-### Metasploit 版本识别
+#### Metasploit 版本识别
 
 使用 POP3 版本扫描模块：
 
@@ -318,7 +300,80 @@ RPORT => 110
 msf6 auxiliary(scanner/pop3/pop3_version) > run
 ~~~
 
-## 弱点检查
+## 利用
+
+### 使用已知凭据登录
+
+TCP/995：
+
+~~~console
+$ openssl s_client -connect TARGET:995 -crlf -quiet
+
++OK POP3 server ready.
+
+USER username
++OK
+
+PASS password
++OK Logged in.
+~~~
+
+TCP/110 先建立 STLS：
+
+~~~console
+$ openssl s_client -starttls pop3 -connect TARGET:110 -crlf -quiet
+
++OK POP3 server ready.
+
+USER username
++OK
+
+PASS password
++OK Logged in.
+~~~
+
+### 使用 Hydra 测试凭据
+
+已知用户名时，对 TCP/110 进行密码字典测试：
+
+~~~console
+$ hydra -l username -P passwords.txt -s 110 TARGET pop3
+~~~
+
+TCP/995：
+
+~~~console
+$ hydra -l username -P passwords.txt -s 995 TARGET pop3s
+~~~
+
+多个用户名测试同一个密码：
+
+~~~console
+$ hydra -L users.txt -p 'Password123' -s 995 TARGET pop3s -t 3
+~~~
+
+- `-l`：单个用户名。
+- `-L`：用户名列表。
+- `-p`：单个密码。
+- `-P`：密码字典。
+- `-s`：目标端口。
+- `-t`：并发任务数。
+
+### 使用 curl 下载邮件
+
+列出邮箱：
+
+~~~console
+$ curl -u 'username:password' pop3s://TARGET/
+~~~
+
+下载第 1 封邮件：
+
+~~~console
+$ curl -u 'username:password' pop3s://TARGET/1 -o message-1.eml
+~~~
+
+## 漏洞发现
 
 ### 检查认证日志是否记录密码
 
