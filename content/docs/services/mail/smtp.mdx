@@ -1,0 +1,337 @@
+---
+title: SMTP
+description: SMTP 服务识别、邮件服务器枚举、用户验证、中继测试与认证检查。
+aliases: [Simple Mail Transfer Protocol, SMTPS, Submission]
+ports:
+  - number: 25
+    transport: tcp
+    status: default
+    label: SMTP
+  - number: 465
+    transport: tcp
+    status: default
+    label: SMTPS
+  - number: 587
+    transport: tcp
+    status: default
+    label: Submission
+family: mail
+priority: core
+---
+
+## 基本信息
+
+SMTP（Simple Mail Transfer Protocol）是应用层邮件传输协议，采用客户端/服务器模型，用于邮件客户端提交外发邮件，以及邮件服务器之间转发邮件。用户从邮箱读取邮件通常使用 POP3 或 IMAP。
+
+| 端口 | 服务 | 连接方式 |
+|---|---|---|
+| TCP/25 | SMTP | 邮件服务器之间传输，通常支持 STARTTLS |
+| TCP/465 | SMTPS | 连接后直接进行 TLS |
+| TCP/587 | Submission | 邮件客户端提交邮件，通常使用 STARTTLS |
+
+常见邮件传输代理（MTA）：Postfix、Exim、Sendmail、Microsoft Exchange。
+
+## 枚举
+
+### 查询域名 MX 记录
+
+~~~console
+$ dig +short MX example.com
+~~~
+
+MX 记录指向负责接收该域邮件的服务器。逐一检查返回的邮件服务器主机名和 IP。
+
+### 扫描 SMTP 端口与版本
+
+~~~console
+$ nmap -sV -p25,465,587 TARGET
+~~~
+
+### 获取 Banner
+
+TCP/25：
+
+~~~console
+$ nc -nv TARGET 25
+~~~
+
+TCP/465：
+
+~~~console
+$ openssl s_client -crlf -connect TARGET:465
+~~~
+
+TCP/587：
+
+~~~console
+$ openssl s_client -starttls smtp -crlf -connect TARGET:587
+~~~
+
+记录 SMTP 软件名称、版本和服务器主机名。
+
+### 查询 SMTP 命令与扩展能力
+
+连接后发送 EHLO：
+
+~~~console
+$ nc -nv TARGET 25
+
+EHLO test.example
+250-mail.example.test
+250-PIPELINING
+250-SIZE 52428800
+250-ETRN
+250-STARTTLS
+250-AUTH PLAIN LOGIN
+250-VRFY
+250-ENHANCEDSTATUSCODES
+250 8BITMIME
+~~~
+
+重点查看：
+
+| 响应字段 | 用途 |
+|---|---|
+| SIZE | 服务器允许接收的最大邮件大小 |
+| STARTTLS | 支持将当前连接升级为 TLS |
+| AUTH | 公布支持的认证机制 |
+| VRFY | 是否公布用户验证命令 |
+| EXPN | 是否公布邮件列表展开命令 |
+| ETRN | 是否支持远程邮件队列处理 |
+| PIPELINING | 是否支持命令流水线 |
+
+使用 Nmap 获取扩展命令：
+
+~~~console
+$ nmap -p25,465,587 --script smtp-commands TARGET
+~~~
+
+### 枚举 NTLM 信息
+
+针对支持 NTLM 认证的 Windows SMTP 服务：
+
+~~~console
+$ nmap -p25,465,587 --script smtp-ntlm-info TARGET
+~~~
+
+脚本可从 NTLMSSP 响应中提取 NetBIOS/DNS 主机名、域名及 Windows 版本。
+
+### 检查内部服务器名称
+
+部分 SMTP 服务会在处理不完整的发件人地址时补全内部主机名：
+
+~~~console
+$ nc -nv TARGET 25
+
+EHLO test
+250-mail.example.test
+250 SIZE 52428800
+
+MAIL FROM:<probe>
+250 2.1.0 probe@MAIL01.example.test... Sender OK
+~~~
+
+检查响应中是否出现内部主机名、域名或邮件系统标识。
+
+### 用户名枚举
+
+SMTP 可通过 VRFY、EXPN 和 RCPT TO 验证用户或邮件列表。先使用 EHLO 查看服务器公布的能力，再分别测试。
+
+**VRFY：验证邮箱用户**
+
+~~~console
+$ nc -nv TARGET 25
+
+EHLO test
+250-mail.example.test
+250 OK
+
+VRFY postmaster
+250 2.0.0 postmaster@example.test
+
+VRFY nonexistent
+550 5.1.1 User unknown
+~~~
+
+**EXPN：展开邮件列表**
+
+~~~console
+$ nc -nv TARGET 25
+
+EHLO test
+250-mail.example.test
+250 OK
+
+EXPN staff
+250 2.1.5 user1@example.test
+250 2.1.5 user2@example.test
+~~~
+
+**RCPT TO：验证收件人**
+
+~~~console
+$ nc -nv TARGET 25
+
+EHLO test
+250-mail.example.test
+250 OK
+
+MAIL FROM:<probe@example.test>
+250 2.1.0 Sender OK
+
+RCPT TO:<admin@example.test>
+250 2.1.5 Recipient OK
+
+RSET
+250 2.0.0 Reset state
+QUIT
+221 2.0.0 Bye
+~~~
+
+常见响应：
+
+| 响应码 | 含义 |
+|---|---|
+| 250 | 请求成功，收件人被接受 |
+| 252 | 服务器无法验证用户，但会尝试投递 |
+| 550 | 邮箱不存在、拒绝访问或收件人被拒绝 |
+
+部分服务器会对所有用户名统一返回 252 或相同错误信息。使用已知存在和不存在的地址进行对照，确认响应是否能区分账户。
+
+### 自动化用户名枚举
+
+使用 smtp-user-enum：
+
+~~~console
+$ smtp-user-enum -M VRFY -U users.txt -t TARGET
+~~~
+
+使用 EXPN：
+
+~~~console
+$ smtp-user-enum -M EXPN -U users.txt -t TARGET
+~~~
+
+使用 RCPT：
+
+~~~console
+$ smtp-user-enum -M RCPT -U users.txt -t TARGET -D example.com
+~~~
+
+Nmap：
+
+~~~console
+$ nmap -p25 --script smtp-enum-users TARGET
+~~~
+
+Metasploit：
+
+~~~console
+$ msfconsole
+
+msf > use auxiliary/scanner/smtp/smtp_enum
+msf auxiliary(scanner/smtp/smtp_enum) > set RHOSTS TARGET
+msf auxiliary(scanner/smtp/smtp_enum) > run
+~~~
+
+### 检查投递状态通知
+
+向授权测试域中的不存在地址发送测试邮件，检查是否收到退信（Delivery Status Notification，DSN）。退信邮件头可能暴露邮件服务器主机名、内部 IP、邮件网关及安全产品信息。
+
+## 漏洞发现
+
+### 检查 Open Relay
+
+Open Relay 允许未认证用户通过目标 SMTP 服务器向外部域投递邮件。使用 Nmap 检查：
+
+~~~console
+$ nmap -p25,465,587 --script smtp-open-relay TARGET
+~~~
+
+手动检查时，使用自己控制的发件人和外部测试收件人。在 RCPT TO 被接受后执行 RSET，停止邮件事务，不发送邮件正文：
+
+~~~console
+$ nc -nv TARGET 25
+
+EHLO test
+MAIL FROM:<probe@external.test>
+RCPT TO:<owned-recipient@another-domain.test>
+RSET
+QUIT
+~~~
+
+外部收件人被接受只是中继测试的一个判断点；还需结合服务器是否要求认证、是否限制来源网络及后续投递策略确认。
+
+### 检查 TLS 与认证机制
+
+比较 25、465、587 端口公布的 AUTH 机制和 TLS 行为。
+
+TCP/587：
+
+~~~console
+$ openssl s_client -starttls smtp -crlf -connect TARGET:587
+
+EHLO test
+250-mail.example.test
+250-STARTTLS
+250-AUTH PLAIN LOGIN
+250 SIZE 52428800
+~~~
+
+检查 AUTH PLAIN/LOGIN 是否只在 TLS 建立后提供。PLAIN/LOGIN 的认证数据采用 Base64 编码，本身不提供加密。
+
+### 检查 SMTP 用户枚举
+
+结合前面的 VRFY、EXPN、RCPT TO 响应，对比有效和无效邮箱地址。确认服务器是否泄露用户、别名或邮件列表成员。
+
+### 查询邮件服务器漏洞
+
+根据 Banner 确认 MTA 产品和版本，再查询对应安全公告及 CVE。不要仅凭 SMTP 端口判断服务器产品。
+
+- [NVD 漏洞数据库](https://nvd.nist.gov/)
+- [Exim Security Advisories](https://www.exim.org/static/doc/security/)
+- [Postfix 安全公告](https://www.postfix.org/announcements.html)
+- [Microsoft Security Update Guide](https://msrc.microsoft.com/update-guide)
+
+## 利用
+
+### SMTP 认证口令测试
+
+针对支持认证的提交端口，先确认 AUTH 机制和 TLS 要求，再测试已知用户名及授权密码列表。
+
+Hydra 示例：
+
+~~~console
+$ hydra -L users.txt -p 'Password123' -s 587 TARGET smtp -m TLS -t 3
+~~~
+
+- `-L`：用户名列表。
+- `-p`：单个待测试密码。
+- `-s`：目标端口。
+- `-m TLS`：使用 STARTTLS。
+- `-t`：并发任务数。
+
+### 使用 swaks 发送测试邮件
+
+使用 swaks 验证 SMTP 邮件提交、TLS 和认证配置。收件地址应使用授权测试邮箱：
+
+~~~console
+$ swaks --to recipient@example.test --from tester@example.test --server TARGET --port 587 --tls
+~~~
+
+认证提交：
+
+~~~console
+$ swaks --to recipient@example.test --from tester@example.test --server TARGET --port 587 --tls --auth LOGIN --auth-user tester@example.test
+~~~
+
+swaks 会提示输入密码。检查 SMTP 响应中的认证结果、发件人/收件人接受情况及最终队列响应。
+
+## 参考资料
+
+- [RFC 5321 — Simple Mail Transfer Protocol](https://www.rfc-editor.org/rfc/rfc5321)：SMTP 命令、会话和响应码。
+- [RFC 6409 — Message Submission for Mail](https://www.rfc-editor.org/rfc/rfc6409)：邮件提交服务。
+- [RFC 8314 — Cleartext Considered Obsolete](https://www.rfc-editor.org/rfc/rfc8314)：邮件提交与访问的 TLS 要求。
+- [Nmap SMTP NSE Scripts](https://nmap.org/nsedoc/scripts/)：SMTP 枚举及中继测试脚本。
+- [Exim Security Advisories](https://www.exim.org/static/doc/security/)：Exim 漏洞公告。
+- [Postfix SMTP relay and access control](https://www.postfix.org/SMTPD_ACCESS_README.html)：Postfix 中继与访问控制。
