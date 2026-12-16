@@ -38,8 +38,6 @@ TCP/143：
 
 ~~~console
 $ nc -nv TARGET 143
-
-* OK IMAP server ready.
 ~~~
 
 TCP/993：
@@ -64,9 +62,6 @@ $ openssl s_client -starttls imap -connect TARGET:143 -crlf -quiet
 $ nc -nv TARGET 143
 
 a1 CAPABILITY
-
-* CAPABILITY IMAP4rev1 AUTH=PLAIN AUTH=LOGIN SASL-IR IDLE NAMESPACE
-a1 OK CAPABILITY completed
 ~~~
 
 常见能力：
@@ -85,12 +80,28 @@ a1 OK CAPABILITY completed
 
 ~~~console
 $ nmap -p143,993 --script imap-capabilities,imap-ntlm-info TARGET
+
+143/tcp open  imap
+|_imap-capabilities: LOGINDISABLED IDLE IMAP4 LITERAL+ STARTTLS NAMESPACE IMAP4rev1
 ~~~
 
 | 脚本 | 用途 |
 |---|---|
 | `imap-capabilities` | 获取 IMAP 服务器支持的能力 |
 | `imap-ntlm-info` | 从 NTLMSSP 响应提取主机名、域名及 Windows 版本 |
+
+以上能力输出来自 Nmap 官方脚本示例。
+
+### Metasploit 版本识别
+
+~~~console
+$ msfconsole
+
+msf > use auxiliary/scanner/imap/imap_version
+msf auxiliary(scanner/imap/imap_version) > set RHOSTS TARGET
+msf auxiliary(scanner/imap/imap_version) > set RPORT 143
+msf auxiliary(scanner/imap/imap_version) > run
+~~~
 
 ### 枚举 NTLM 信息
 
@@ -99,12 +110,18 @@ $ nmap -p143,993 --script imap-capabilities,imap-ntlm-info TARGET
 ~~~console
 $ nc -nv TARGET 143
 
+* OK The Microsoft Exchange IMAP4 service is ready.
+
 a1 AUTHENTICATE NTLM
+
 +
+
 TlRMTVNTUAABAAAAB4IIAAAAAAAAAAAAAAAAAAAAAAA=
+
++ TlRMTVNTUAACAAAACgAKADgAAAAFgooCBqqVKFrKPCMAAAAAAAAAAEgASABCAAAABgOAJQAAAA9JAEkAUwAwADEAAgAKAEkASQBTADAAMQABAAoASQBJAFMAMAAxAAQACgBJAFkAUwAwADEAAwAKAEkASQBTADAAMQAHAAgAHwMI0VPy1QEAAAAA
 ~~~
 
-服务器返回的 NTLM challenge 可能包含 NetBIOS/DNS 主机名、域名及系统版本。也可以使用 Nmap 自动提取：
+NTLM challenge 响应可能包含 NetBIOS/DNS 主机名、域名及系统版本。也可以使用 Nmap 自动提取：
 
 ~~~console
 $ nmap -p143,993 --script imap-ntlm-info TARGET
@@ -121,12 +138,12 @@ IMAP 命令必须带客户端标签（tag），服务器响应会使用相同标
 | `AUTHENTICATE <mechanism>` | 使用 SASL 认证机制登录 |
 | `LIST "" "*"` | 列出所有邮箱和文件夹 |
 | `LSUB "" "*"` | 列出已订阅邮箱 |
-| `STATUS INBOX (MESSAGES UNSEEN RECENT)` | 查询邮箱邮件数、未读数和近期邮件数 |
-| `SELECT INBOX` | 选择邮箱并进入读写状态 |
-| `EXAMINE INBOX` | 以只读方式选择邮箱 |
-| `SEARCH ALL` | 搜索邮箱中的全部邮件 |
-| `FETCH <n> ALL` | 获取指定邮件的完整概要信息 |
-| `FETCH <n> BODY[]` | 获取指定邮件的完整内容 |
+| `STATUS <mailbox> (MESSAGES UNSEEN RECENT)` | 查询邮箱邮件数、未读数和近期邮件数 |
+| `SELECT <mailbox>` | 选择邮箱并进入读写状态 |
+| `EXAMINE <mailbox>` | 以只读方式选择邮箱 |
+| `SEARCH <criteria>` | 按条件搜索邮件 |
+| `FETCH <n> BODY.PEEK[]` | 获取指定邮件内容，不自动设置已读标记 |
+| `UID FETCH <uid> BODY.PEEK[]` | 按邮件 UID 获取内容 |
 | `STORE <n> +FLAGS (\\Seen)` | 修改邮件标记，例如设为已读 |
 | `CREATE <mailbox>` | 创建邮箱或文件夹 |
 | `DELETE <mailbox>` | 删除邮箱或文件夹 |
@@ -145,19 +162,11 @@ $ openssl s_client -connect TARGET:993 -crlf -quiet
 
 a1 LOGIN username password
 
-a1 OK LOGIN completed
-
 a2 LIST "" "*"
-
-* LIST (\\HasNoChildren) "/" "INBOX"
-* LIST (\\HasNoChildren) "/" "Sent"
-* LIST (\\HasNoChildren) "/" "Drafts"
-a2 OK LIST completed
 
 a3 STATUS INBOX (MESSAGES UNSEEN RECENT)
 
-* STATUS INBOX (MESSAGES 24 UNSEEN 3 RECENT 0)
-a3 OK STATUS completed
+a4 LOGOUT
 ~~~
 
 先通过 `LIST` 查看邮箱目录，再使用 `STATUS` 查看目标邮箱中的邮件数量和未读数量。
@@ -171,8 +180,11 @@ a4 SELECT INBOX
 
 a5 SEARCH ALL
 
-* SEARCH 1 2 3 4 5 6
-a5 OK SEARCH completed
+a6 SEARCH UNSEEN SUBJECT "password"
+
+a7 SEARCH FROM "admin"
+
+a8 SEARCH BODY "password"
 ~~~
 
 常用搜索条件：
@@ -203,38 +215,11 @@ a6 OK SEARCH completed
 读取第 2 封邮件的邮件头：
 
 ~~~text
-a7 FETCH 2 BODY[HEADER]
+a9 FETCH 2 BODY.PEEK[HEADER]
 
-* 2 FETCH (BODY[HEADER] {245}
-From: admin@example.test
-To: user@example.test
-Subject: VPN credentials
-Date: Tue, 15 Dec 2026 09:30:00 +0000
-)
-a7 OK FETCH completed
-~~~
+a10 FETCH 2 BODY.PEEK[]
 
-读取完整邮件：
-
-~~~text
-a8 FETCH 2 BODY[]
-
-* 2 FETCH (BODY[] {1024}
-[邮件头与正文内容]
-)
-a8 OK FETCH completed
-~~~
-
-只获取主题和发件人：
-
-~~~text
-a9 FETCH 1:5 BODY[HEADER.FIELDS (SUBJECT FROM)]
-
-* 1 FETCH (BODY[HEADER.FIELDS (SUBJECT FROM)] {72}
-From: admin@example.test
-Subject: Password reset
-)
-a9 OK FETCH completed
+a11 FETCH 1:5 BODY.PEEK[HEADER.FIELDS (SUBJECT FROM)]
 ~~~
 
 ### 使用 curl 枚举和下载邮件
@@ -286,6 +271,20 @@ curl 会提示输入密码。实验环境使用自签名证书时可添加 `-k`�
 
 ## 利用
 
+### Nmap IMAP 口令测试
+
+~~~console
+$ nmap -p143,993 --script imap-brute TARGET
+~~~
+
+指定认证机制：
+
+~~~console
+$ nmap -p143 --script imap-brute --script-args imap-brute.auth=LOGIN TARGET
+~~~
+
+支持 LOGIN、PLAIN、CRAM-MD5、DIGEST-MD5 和 NTLM。脚本属于 `brute`、`intrusive` 类别。
+
 ### IMAP 认证口令测试
 
 使用 Hydra 测试已知用户名和密码字典：
@@ -320,6 +319,8 @@ $ grep -Eini 'password|passwd|username|credential|token|secret' *.eml
 - [IMAP Crib Sheet](https://donsutherland.org/crib/imap)：常用 IMAP 命令。
 - [Atmail — IMAP Commands](https://www.atmail.com/blog/imap-commands/)：IMAP 搜索与邮件操作。
 - [Nmap imap-ntlm-info](https://nmap.org/nsedoc/scripts/imap-ntlm-info.html)：NTLM 信息枚举。
+- [Nmap imap-capabilities](https://nmap.org/nsedoc/scripts/imap-capabilities.html)：IMAP 能力枚举。
+- [Nmap imap-brute](https://nmap.org/nsedoc/scripts/imap-brute.html)：IMAP 认证口令测试。
 - [curl IMAP URL syntax](https://curl.se/docs/url-syntax.html#imap)：IMAP 邮箱、搜索和邮件下载。
 - [RFC 9051 — IMAP4rev2](https://www.rfc-editor.org/rfc/rfc9051)：IMAP 命令和协议定义。
 - [RFC 8314 — Cleartext Considered Obsolete](https://www.rfc-editor.org/rfc/rfc8314)：邮件访问 TLS。
