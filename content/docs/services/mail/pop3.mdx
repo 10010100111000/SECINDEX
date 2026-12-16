@@ -57,7 +57,7 @@ openssl s_client -connect TARGET:995 -crlf -quiet
 
 ### 枚举服务器能力
 
-CAPA 返回服务器支持的扩展和认证能力。重点关注：
+CAPA 返回服务器当前状态下支持的扩展和认证能力。根据 RFC 2595，成功执行 STLS 后，客户端应丢弃升级前缓存的能力信息并重新执行 CAPA；服务器也可以在 TLS 建立后公布不同的能力。重点关注：
 
 - STLS：是否支持在现有明文连接上升级 TLS。
 - SASL：服务器公布的 SASL 认证机制，例如 PLAIN、LOGIN、CRAM-MD5 等。
@@ -97,7 +97,9 @@ openssl s_client -connect TARGET:995 -servername mail.example.test </dev/null 2>
 
 ### 检查明文认证是否受到 TLS 保护
 
-在 TCP/110 上查看 CAPA：
+RFC 5034 要求服务器能够配置为：在 STLS 建立 TLS 之前，不公布也不允许使用明文密码认证机制。检查时不要仅根据 CAPA 中出现 PLAIN/LOGIN 就下结论，而要确认未加密连接是否实际允许密码认证。
+
+先查看 TCP/110 的能力：
 
 ~~~text
 CAPA
@@ -106,20 +108,28 @@ CAPA
 重点判断：
 
 1. 是否公布 STLS。
-2. 服务器是否允许在 STLS 之前执行 USER/PASS 或 AUTH。
-3. TLS 建立后是否重新公布能力。
+2. 未执行 STLS 时，服务器是否允许 USER/PASS 或 AUTH 认证流程继续。
+3. 执行 STLS 后是否重新公布能力。
 4. TCP/995 是否提供隐式 TLS 服务。
 5. 证书是否过期、主机名不匹配或使用不可信签发链。
+
+使用专门的测试账户验证明文端口策略。先发送 USER，再观察服务器是否允许进入 PASS 阶段；不要在未加密连接中发送真实密码：
+
+~~~text
+USER test-account
+~~~
+
+如果服务器返回 +OK 并允许继续 PASS，只能说明它接受了该用户名阶段请求；应使用授权测试账户进一步确认服务端是否强制 TLS。若服务器直接拒绝并要求 TLS，记录该策略。不同实现的错误响应不同，不能只靠错误文本判断账户是否存在。
+
+RFC 1939 允许服务器对 USER 返回不同响应，因此 USER 响应差异可能泄露邮箱是否存在，但这是实现行为，不是所有 POP3 服务都必然存在的枚举漏洞。
 
 **判定原则：** 仅仅看到 SASL PLAIN 或 LOGIN 不足以认定存在明文凭据暴露。PLAIN/LOGIN 的凭据编码不是加密；如果认证发生在 TLS 通道内，网络传输仍受 TLS 保护。真正需要确认的是服务器是否允许客户端在未建立 TLS 的连接上发送凭据。
 
 ### 检查认证机制与策略
 
-~~~text
-CAPA
-~~~
+分别记录明文连接和 TLS 建立后的 CAPA 输出，比较 SASL 机制与 USER/AUTH 能力。SASL PLAIN/LOGIN 本身不提供传输加密；是否构成凭据暴露，取决于认证是否发生在 TLS 保护的连接中。
 
-检查 SASL 公布的机制、是否存在过时或不合适的认证方式，以及服务器是否对认证尝试实施延迟、速率限制和账户锁定策略。
+同时检查服务器是否对认证失败实施延迟、速率限制和账户锁定。APOP 是 RFC 1939 定义的旧式挑战响应机制，不能简单视为现代 TLS 的替代品。
 
 APOP 属于旧式挑战响应机制，不应因为它不是 USER/PASS 就直接认定为安全替代方案。优先使用受 TLS 保护的现代认证配置。
 
@@ -156,15 +166,17 @@ QUIT
 
 成功登录后，STAT 返回邮箱中的邮件数量和总字节数。认证失败时注意区分账户不存在、密码错误、账户锁定和服务端策略拒绝；具体错误文本取决于实现。
 
-### 使用 Hydra 进行受控认证测试
+### 使用 Nmap POP3 brute 脚本进行受控验证
 
-仅在明确授权、已确认账户锁定策略并设置合理速率的情况下使用：
+Nmap 提供 `pop3-brute`，但该脚本属于 intrusive / brute 类别，会尝试使用用户名和密码组合登录。只有在明确授权、确认账户锁定策略并设置测试范围和速率后才使用：
 
 ~~~bash
-hydra -l USERNAME -P WORDLIST -s 995 TARGET pop3s -t 1
+nmap -p110 --script pop3-brute TARGET
 ~~~
 
-对 TCP/110 的测试应先确认是否强制 STLS；不要在明文连接上发送真实凭据。Hydra 的模块名称和参数应以当前安装版本的帮助信息为准。出现有效凭据后停止猜测，并通过手动登录复核结果。
+需要使用自定义账户或密码列表时，先查看脚本文档中的 `userdb`、`passdb`、`brute.*` 参数。不要对生产邮箱直接运行默认字典猜测。若测试 POP3S，应先确认当前 Nmap 版本和脚本对 TLS 端口的支持，再按对应文档配置；不要把普通 POP3 命令直接套用到隐式 TLS 连接。
+
+Hydra 也提供 POP3 认证模块，但不同版本的服务名、TLS 选项和端口写法需要按本机 `hydra -U pop3` / `hydra -h` 核对后再使用，因此这里不保留未经当前版本验证的固定命令。
 
 ### 读取邮箱内容
 
@@ -211,7 +223,9 @@ hydra -l USERNAME -P WORDLIST -s 995 TARGET pop3s -t 1
 - [RFC 8314 — Cleartext Considered Obsolete](https://www.rfc-editor.org/rfc/rfc8314)：建议 POP、IMAP 等邮件访问优先使用隐式 TLS，并定义 TCP/995 的 POP3S 行为。
 - [RFC 1939 — Post Office Protocol Version 3](https://www.rfc-editor.org/rfc/rfc1939)：POP3 基础命令、状态和会话行为。
 - [RFC 2449 — POP3 Extension Mechanism](https://www.rfc-editor.org/rfc/rfc2449)：CAPA、SASL、UIDL 等扩展能力。
-- [RFC 2595 — Using TLS with IMAP, POP3 and ACAP](https://www.rfc-editor.org/rfc/rfc2595)：POP3 STLS 与 TLS 行为。
+- [RFC 2595 — Using TLS with IMAP, POP3 and ACAP](https://www.rfc-editor.org/rfc/rfc2595)：POP3 STLS、TLS 升级后重新获取 CAPA 的要求。
+- [RFC 5034 — POP3 SASL Authentication Mechanism](https://www.rfc-editor.org/rfc/rfc5034)：AUTH 命令及服务器必须支持禁用 TLS 前明文密码机制的配置。
+- [RFC 4616 — The PLAIN SASL Mechanism](https://www.rfc-editor.org/rfc/rfc4616)：PLAIN 机制本身不提供保密性，应运行在 TLS 等安全层上。
 - [Nmap pop3-capabilities](https://nmap.org/nsedoc/scripts/pop3-capabilities.html)：POP3 能力枚举脚本。
 - [Nmap pop3-ntlm-info](https://nmap.org/nsedoc/scripts/pop3-ntlm-info.html)：NTLM 信息枚举脚本。
 - [HackIndex — POP3](https://hackindex.io/services/pop3)：服务阶段和专题拆分参考。
