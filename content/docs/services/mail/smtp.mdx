@@ -318,19 +318,18 @@ $ nmap -p25 --script smtp-vuln-cve2010-4344,smtp-vuln-cve2011-1720,smtp-vuln-cve
 
 针对支持认证的提交端口，先确认 AUTH 机制和 TLS 要求，再测试已知用户名及授权密码列表。
 
-Hydra 示例：
+单账户测试（先确认账户锁定策略）：
 
 ~~~console
-$ hydra -L users.txt -p 'Password123' -s 587 TARGET smtp -m TLS -t 3
+$ hydra -l user@example.test -P passwords.txt -s 587 TARGET smtp -m TLS -t 3
 ~~~
 
-- `-L`：用户名列表。
-- `-p`：单个待测试密码。
+- `-l` / `-L`：单个用户名 / 用户名列表。
+- `-p` / `-P`：单个密码 / 密码字典。
 - `-s`：目标端口。
 - `-m TLS`：使用 STARTTLS。
 - `-t`：并发任务数。
 
-单账户测试（先确认账户锁定策略）：
 
 ~~~console
 $ hydra -l user@example.test -P passwords.txt -s 587 TARGET smtp -m TLS -t 3
@@ -370,3 +369,6 @@ swaks 会提示输入密码。检查 SMTP 响应中的认证结果、发件人/�
 - [Nmap SMTP NSE Scripts](https://nmap.org/nsedoc/scripts/)：SMTP 枚举及中继测试脚本。
 - [Exim Security Advisories](https://www.exim.org/static/doc/security/)：Exim 漏洞公告。
 - [Postfix SMTP relay and access control](https://www.postfix.org/SMTPD_ACCESS_README.html)：Postfix 中继与访问控制。
+- [Internal Information Disclosure using Hidden NTLM Authentication](https://medium.com/@m8r0wn/internal-information-disclosure-using-hidden-ntlm-authentication-18de17675666)：SMTP NTLM 信息泄露案例。
+- [The Silent Inbox: How Verified Emails Slip Past Email Security Gateways](https://21ad.netlify.app/blogs/the-silent-inbox-how-verified-emails-slip-past-email-security-gateways/)：邮件安全网关与 MX 路由配置问题。
+- [0xdf — JobTwo](https://0xdf.gitlab.io/2026/01/27/htb-jobtwo.html)：SMTP 邮件投递在实际靶场利用链中的应用。
