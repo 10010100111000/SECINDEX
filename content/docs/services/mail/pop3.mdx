@@ -210,12 +210,38 @@ openssl s_client -connect TARGET:995 -servername mail.example.test </dev/null 2>
   | openssl x509 -noout -subject -issuer -dates -ext subjectAltName
 ~~~
 
-### 查询服务端版本漏洞
+### Dovecot 已知漏洞
 
-根据 Banner 识别出的产品和版本查询公开漏洞：
+POP3 常由 Dovecot 提供。识别出 Dovecot 后，结合版本、启用的插件和认证配置检查以下漏洞：
 
-- [NVD 漏洞数据库](https://nvd.nist.gov/)
-- [Exploit-DB](https://www.exploit-db.com/)
+| CVE | 影响范围与条件 | 检查重点 |
+|---|---|---|
+| [CVE-2019-3814](https://nvd.nist.gov/vuln/detail/CVE-2019-3814) | Dovecot 1.1.0–2.2.36、2.3.0–2.3.4；启用客户端证书认证及 `auth_ssl_username_from_cert=yes`，并使用缺少指定用户名字段的受信任证书 | 检查客户端证书认证配置；受影响版本可能错误地采用认证请求中的用户名 |
+| [CVE-2014-3430](https://nvd.nist.gov/vuln/detail/CVE-2014-3430) | Dovecot 1.1 至 2.2.12.12 / 对应受影响分支；处理 IMAP/POP3 不完整 TLS 握手时未正确关闭旧连接 | 检查 Dovecot 版本及 TLS 握手连接资源管理 |
+| [CVE-2019-7524](https://nvd.nist.gov/vuln/detail/CVE-2019-7524) | Dovecot 2.0.14–2.3.5；涉及 FTS 和 `pop3-uidl-plugin`，攻击者还需能够直接修改 Dovecot 索引文件 | 检查是否启用相关插件，以及索引文件写权限；属于本地前提漏洞，不是远程 POP3 直接利用 |
+| [CVE-2025-59028](https://nvd.nist.gov/vuln/detail/CVE-2025-59028) | Dovecot 2.4.1 中引入、2.4.3 修复；向 SASL 认证发送无效 Base64 数据会断开认证进程与认证服务的连接，影响并发登录 | 检查 Dovecot 版本及 POP3 是否启用 SASL AUTH；该问题影响 Dovecot 认证路径，不等同于 POP3 命令解析漏洞 |
+
+版本依据：
+
+- CVE-2019-3814：修复版本为 2.2.36.1、2.3.4.1。
+- CVE-2014-3430：修复版本为 2.2.13；其他维护分支以发行版安全公告为准。
+- CVE-2019-7524：修复版本为 2.2.36.3、2.3.5.1。
+- CVE-2025-59028：上游修复版本为 2.4.3；发行版可能回移补丁，应以发行版包版本和安全公告为准。
+
+相关公告与技术细节：
+
+- [Dovecot：CVE-2019-3814 原始安全公告](https://dovecot.org/pipermail/dovecot/2019-February/114575.html)
+- [Dovecot：CVE-2019-7524 原始安全公告](https://dovecot.org/list/dovecot-news/2019-March/000403.html)
+- [Openwall：CVE-2019-7524 技术公告](https://www.openwall.com/lists/oss-security/2019/03/28/1)
+- [Ubuntu USN-8136-1：Dovecot 多项漏洞修复](https://ubuntu.com/security/notices/USN-8136-1)
+- [Dovecot 官方安全公告列表](https://dovecot.org/security.html)
+
+### 查询其他 Dovecot 漏洞
+
+- [NVD：Dovecot 漏洞记录](https://nvd.nist.gov/products/cpe/search/results?namingFormat=2.3&keyword=dovecot)
+- [Dovecot 官方 Security Advisories](https://dovecot.org/security.html)
+- [Debian Security Tracker：Dovecot](https://security-tracker.debian.org/tracker/source-package/dovecot)
+- [Ubuntu Security Notices：Dovecot](https://ubuntu.com/security/notices?package=dovecot)
 
 ## 利用
 
