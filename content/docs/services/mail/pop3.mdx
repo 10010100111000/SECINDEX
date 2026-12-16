@@ -57,14 +57,18 @@ CAPA
 +OK Capability list follows
 TOP
 USER
-UIDL
+SASL CRAM-MD5 KERBEROS_V4
 RESP-CODES
+LOGIN-DELAY 900
 PIPELINING
-SASL PLAIN LOGIN
-STLS
+EXPIRE 60
+UIDL
+IMPLEMENTATION Shlemazle-Plotz-v302
 .
 QUIT
 +OK Logging out.
+
+以上为 RFC 2449 中的 CAPA 示例。
 ~~~
 
 TCP/995：
@@ -157,8 +161,8 @@ QUIT
 | `USER <username>` | 提交邮箱用户名 |
 | `PASS <password>` | 提交邮箱密码 |
 | `STAT` | 返回邮件总数和邮箱总字节数 |
-| `LIST` | 列出邮件编号及每封邮件大小 |
-| `UIDL` | 列出邮件编号及对应唯一标识 |
+| `LIST [<n>]` | 列出邮件编号和大小；指定编号时只返回该邮件 |
+| `UIDL [<n>]` | 列出邮件唯一标识；指定编号时只返回该邮件 |
 | `TOP <n> <lines>` | 读取第 n 封邮件的邮件头及正文前指定行数 |
 | `RETR <n>` | 下载第 n 封邮件的完整内容 |
 | `NOOP` | 发送空操作，检查会话是否仍有效 |
@@ -175,25 +179,29 @@ QUIT
 ~~~console
 $ openssl s_client -connect TARGET:995 -crlf -quiet
 
-USER username
-PASS password
-+OK Logged in.
+USER mrose
++OK mrose is a real hoopy frood
+
+PASS secret
++OK mrose's maildrop has 2 messages (320 octets)
 
 STAT
-+OK 2 1807
++OK 2 320
 
 LIST
-+OK 2 messages (1807 octets)
-1 786
-2 1021
++OK 2 messages (320 octets)
+1 120
+2 200
 .
 
 UIDL
 +OK
-1 8F5A2C001
-2 8F5A2C002
+1 whqtswO00WBw418f9t5JxYwZ
+2 QhdPYR:00WBw1Ph7x7
 .
 ~~~
+
+登录、STAT、LIST 和 UIDL 的响应采用 RFC 1939 示例。
 
 先用 `LIST` 和 `UIDL` 定位邮件，再使用 `TOP <n> 0` 查看邮件头，最后使用 `RETR <n>` 下载目标邮件。
 
@@ -215,16 +223,27 @@ UIDL
 
 ### 用户名枚举
 
-使用已知存在和不存在的测试账户比较 `USER` 响应：
+分别建立连接，使用已知存在和不存在的测试账户比较 `USER` 响应。
+
+已知不存在的用户名：
 
 ~~~console
 $ nc -nv TARGET 110
 
-USER validuser
-USER invaliduser
+USER frated
+-ERR sorry, no mailbox for frated here
 ~~~
 
-若服务器对两个用户名返回不同状态或错误信息，可用于验证账户是否存在。
+已知存在的用户名：
+
+~~~console
+$ nc -nv TARGET 110
+
+USER mrose
++OK mrose is a real hoopy frood
+~~~
+
+只有两类账户返回不同响应时，才能据此判断用户名是否存在。RFC 1939 允许服务器对不存在的邮箱也返回 `+OK`，不能仅凭单次 `+OK` 认定账户有效。
 
 ### TLS 与认证配置
 
@@ -286,13 +305,13 @@ $ hydra -l username -P passwords.txt pop3://TARGET
 POP3S：
 
 ~~~console
-$ hydra -l username -P passwords.txt pop3s://TARGET:995
+$ hydra -S -s 995 -l username -P passwords.txt TARGET pop3
 ~~~
 
 多个用户名测试同一个密码（Password Spraying）：
 
 ~~~console
-$ hydra -L users.txt -p 'Winter2026!' pop3s://TARGET:995
+$ hydra -S -s 995 -L users.txt -p 'Winter2026!' TARGET pop3
 ~~~
 
 - `-l` / `-L`：单个用户名 / 用户名列表。
