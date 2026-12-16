@@ -449,7 +449,7 @@ $ nmap -p25,465,587 --script smtp-vuln-cve2010-4344,smtp-vuln-cve2011-1720,smtp-
 
 Exim CVE-2019-10149 还需核对邮件投递身份、可触发的本地投递路径和厂商回移补丁；不能只凭 Banner 判断可利用。
 
-### Postfix SMTP Smuggling 缓解配置
+### Postfix SMTP Smuggling 防护配置
 
 检查 Postfix `main.cf`：
 
@@ -458,7 +458,7 @@ smtpd_forbid_bare_newline = normalize
 smtpd_forbid_bare_newline_exclusions = $mynetworks
 ~~~
 
-Postfix 3.8.5、3.7.10、3.6.14、3.5.24 提供长期修复；旧版本可按官方公告检查对应补丁。较旧版本可先使用官方短期缓解配置：
+Postfix 3.8.5、3.7.10、3.6.14、3.5.24 提供长期修复；旧版本可按官方公告检查对应补丁。较旧版本可先使用官方短期防护配置：
 
 ~~~text
 smtpd_data_restrictions = reject_unauth_pipelining
@@ -571,7 +571,7 @@ swaks 会提示输入密码。检查 SMTP 响应中的认证结果、发件人/�
 
 - [Exim Security Advisories](https://www.exim.org/static/doc/security/)：Exim 漏洞公告。
 - [Postfix SMTP relay and access control](https://www.postfix.org/SMTPD_ACCESS_README.html)：Postfix 中继与访问控制。
-- [Postfix — SMTP Smuggling](https://www.postfix.org/smtp-smuggling.html)：Postfix 受影响版本、缓解配置和修复版本。
+- [Postfix — SMTP Smuggling](https://www.postfix.org/smtp-smuggling.html)：Postfix 受影响版本、防护配置和修复版本。
 - [Exim — CVE-2023-51766](https://github.com/Exim/exim/blob/master/doc/doc-txt/cve-2023-51766)：Exim SMTP Smuggling 触发条件和修复版本。
 - [CVE-2023-51765 — Sendmail](https://nvd.nist.gov/vuln/detail/CVE-2023-51765)：Sendmail SMTP Smuggling。
 - [CVE-2023-51764 — Postfix](https://nvd.nist.gov/vuln/detail/CVE-2023-51764)：Postfix SMTP Smuggling。
