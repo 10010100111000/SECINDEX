@@ -319,10 +319,10 @@ a17 FETCH 2 BODY.PEEK[2]
 使用 curl 下载指定邮件的第 2 个 MIME 部分：
 
 ~~~console
-$ curl --user username 'imaps://TARGET/INBOX;MAILINDEX=2;SECTION=2' -o attachment.part
+$ curl --user username 'imaps://TARGET/INBOX/;MAILINDEX=2/;SECTION=2' -o attachment.part
 ~~~
 
-部分内容可能使用 Base64 或 quoted-printable 编码。根据邮件的 `Content-Transfer-Encoding` 解码后再检查文件类型：
+先查看 `BODY.PEEK[2.MIME]` 返回的 `Content-Transfer-Encoding`。若为 Base64，再执行解码；若为 quoted-printable，使用 `quoted-printable` 解码工具处理：
 
 ~~~console
 $ file attachment.part
@@ -421,6 +421,8 @@ a2 LOGOUT
 | [CVE-2026-40014](https://nvd.nist.gov/vuln/detail/CVE-2026-40014) | 特制邮件头在客户端执行 IMAP THREAD 时造成 CPU 消耗 | OX Dovecot Pro：2.3.0–2.3.22.1、3.0.0–3.0.6、3.1.0–3.1.5；CE：2.3.0–2.4.4 |
 | [CVE-2026-42392](https://nvd.nist.gov/vuln/detail/CVE-2026-42392) | 启用 URLAUTH 时，已认证用户发送无效 IMAP URLFETCH，错误响应可能包含未初始化内存 | OX Dovecot Pro：2.3.0–2.3.22.1、3.0.0–3.0.6、3.1.0–3.1.5；CE：2.3.0–2.4.4 |
 | [CVE-2026-52687](https://nvd.nist.gov/vuln/detail/CVE-2026-52687) | 已认证用户通过 IMAP COMPRESS ZSTD 选择高内存开销的压缩算法并建立多个连接，可导致进程内存耗尽 | OX Dovecot Pro：2.3.11–2.3.22.1、3.0.0–3.0.6、3.1.0–3.1.5；CE：2.3.11–2.4.4 |
+| [CVE-2026-40017](https://nvd.nist.gov/vuln/detail/CVE-2026-40017) | 可投递特制邮件，使 IMAP THREAD 在处理 References 头时发生哈希碰撞，造成 CPU 消耗 | OX Dovecot Pro：2.3.0–2.3.22.1、3.0.0–3.0.6、3.1.0–3.1.5；CE：2.3.0–2.4.4 |
+| [CVE-2026-40203](https://nvd.nist.gov/vuln/detail/CVE-2026-40203) | 启用 IMAP COMPRESS=DEFLATE 时，可通过压缩响应长度推测邮箱中是否存在特定内容，属于 CRIME 类侧信道 | OX Dovecot Pro：2.3.0–2.3.22.1、3.0.0–3.0.6、3.1.0–3.1.5；CE：2.3.0–2.4.4 |
 
 Dovecot 2026 年安全公告列出了这些漏洞的产品分支和修复版本。发行版可能回移补丁，按系统包版本核对：
 
@@ -509,3 +511,5 @@ $ hydra -S -s 993 -L users.txt -p 'Password123' TARGET imap -t 3 -W 5
 - [RFC 4467 — IMAP URLAUTH Extension](https://www.rfc-editor.org/rfc/rfc4467)：URLFETCH / URLAUTH。
 
 - [Dovecot Security Advisory 3/2026](https://documentation.open-xchange.com/dovecot/security/advisories/html/2026/oxdc-adv-2026-0003.html)：Dovecot IMAP 相关 CVE 和受影响版本。
+- [Dovecot CVE-2026-40017](https://dovecot.org/security.html)：IMAP THREAD 哈希碰撞导致 CPU DoS。
+- [Dovecot CVE-2026-40203](https://dovecot.org/security.html)：IMAP COMPRESS 响应长度侧信道。
