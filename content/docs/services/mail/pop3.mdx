@@ -263,6 +263,22 @@ UIDL
 
 ### 先读取邮件头
 
+先查看以下邮件头字段：
+
+邮件头重点字段：
+
+| 字段 | 用途 |
+|---|---|
+| `From` / `To` | 发件人与收件人 |
+| `Return-Path` | 退信地址 |
+| `Received` | 邮件经过的服务器及传递时间 |
+| `Subject` | 邮件主题 |
+| `Date` | 邮件日期 |
+| `Message-ID` | 邮件唯一标识 |
+| `X-Originating-IP` | 部分邮件系统记录的客户端来源 IP |
+
+
+
 使用 `TOP` 查看邮件头，不下载完整正文：
 
 ~~~text
@@ -377,7 +393,7 @@ msf6 auxiliary(scanner/pop3/pop3_login) > set RPORT 110
 msf6 auxiliary(scanner/pop3/pop3_login) > run
 ~~~
 
-POP3S 将 `RPORT` 设置为 995，并启用模块对应的 SSL 选项。使用 `show options` 检查当前版本支持的参数。
+POP3S 设置 `RPORT 995`，并设置 `SSL true`。使用 `show options` 确认当前模块选项。
 
 ### 使用已知凭据登录
 
@@ -427,6 +443,12 @@ $ curl -u 'username:password' pop3s://TARGET/1 -o mail-1.eml
 
 
 
+
+查看 curl 与 POP3 服务端之间的命令和响应：
+
+~~~console
+$ curl -v -u 'username:password' pop3s://TARGET/
+~~~
 
 ### 搜索已下载邮件
 
