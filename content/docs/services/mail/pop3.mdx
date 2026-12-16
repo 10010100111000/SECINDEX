@@ -24,7 +24,7 @@ POP3（Post Office Protocol version 3）用于客户端从邮件服务器获取�
 | TCP/110 | POP3 | 明文连接，可通过 STLS 升级为 TLS |
 | TCP/995 | POP3S | 建立连接时直接使用 TLS（隐式 TLS） |
 
-**不要仅凭端口判断连接是否加密。** TCP/110 可能支持并要求 STLS；应检查服务器能力并验证是否允许在 TLS 建立前进行认证。TCP/995 则应直接进行 TLS 握手。
+**不要仅凭端口判断连接是否加密。** TCP/110 可能支持 STLS；应检查服务器能力并验证是否允许在 TLS 建立前进行认证。TCP/995 则在建立 TCP 连接后立即进行 TLS 握手。RFC 8314 建议邮件客户端优先使用隐式 TLS，而不是先建立明文连接再升级。
 
 常见实现包括 Dovecot、Cyrus IMAP、Courier 等。服务横幅和能力列表可能泄露实现信息，但不一定提供准确版本。
 
@@ -208,6 +208,7 @@ hydra -l USERNAME -P WORDLIST -s 995 TARGET pop3s -t 1
 
 ## 参考资料
 
+- [RFC 8314 — Cleartext Considered Obsolete](https://www.rfc-editor.org/rfc/rfc8314)：建议 POP、IMAP 等邮件访问优先使用隐式 TLS，并定义 TCP/995 的 POP3S 行为。
 - [RFC 1939 — Post Office Protocol Version 3](https://www.rfc-editor.org/rfc/rfc1939)：POP3 基础命令、状态和会话行为。
 - [RFC 2449 — POP3 Extension Mechanism](https://www.rfc-editor.org/rfc/rfc2449)：CAPA、SASL、UIDL 等扩展能力。
 - [RFC 2595 — Using TLS with IMAP, POP3 and ACAP](https://www.rfc-editor.org/rfc/rfc2595)：POP3 STLS 与 TLS 行为。
