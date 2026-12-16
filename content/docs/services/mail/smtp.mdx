@@ -331,7 +331,8 @@ SMTP Smuggling 利用发送端与接收端对邮件结束标记的解析差异�
 $ git clone https://github.com/hannob/smtpsmug
 $ cd smtpsmug
 $ ./smtpsmug --list-tests
-$ ./smtpsmug --test TEST_NAME
+$ ./smtpsmug TARGET
+$ ./smtpsmug TARGET --test lflf --port 25
 ~~~
 
 检查中继服务器的入站和出站行为：
@@ -430,12 +431,25 @@ $ nmap -p25 --script smtp-vuln-cve2010-4344,smtp-vuln-cve2011-1720,smtp-vuln-cve
 | CVE | 产品 | 漏洞与检查重点 |
 |---|---|---|
 | [CVE-2019-10149](https://nvd.nist.gov/vuln/detail/CVE-2019-10149) | Exim 4.87–4.91 | 本地或远程邮件投递路径中的命令执行；检查版本、补丁及邮件投递配置 |
-| [CVE-2023-51764](https://nvd.nist.gov/vuln/detail/CVE-2023-51764) | Postfix | SMTP Smuggling；检查裸 LF 处理和 smtpd_forbid_bare_newline 配置 |
-| [CVE-2023-51766](https://nvd.nist.gov/vuln/detail/CVE-2023-51766) | Exim 4.87–4.97 | SMTP Smuggling；检查 DATA 与 CHUNKING/BDAT 的处理差异，4.97.1 修复 |
+| [CVE-2023-51764](https://nvd.nist.gov/vuln/detail/CVE-2023-51764) | Postfix 特定配置 | SMTP Smuggling；检查裸换行处理、命令流水线及版本修复状态 |
+| [CVE-2023-51766](https://nvd.nist.gov/vuln/detail/CVE-2023-51766) | Exim 4.87–4.97（含 4.97） | SMTP Smuggling；要求入站提供 PIPELINING 和 CHUNKING，接收邮件使用 DATA；4.97.1 修复 |
 | [CVE-2023-51765](https://nvd.nist.gov/vuln/detail/CVE-2023-51765) | Sendmail 8.17.2 及之前受影响版本 | SMTP Smuggling；核对 Sendmail 版本及 8.18.1 或发行版回移补丁 |
-| [CVE-2019-10149](https://nvd.nist.gov/vuln/detail/CVE-2019-10149) | Exim 4.87–4.91 | 邮件投递路径中的远程命令执行；检查版本、投递配置及厂商补丁 |
+| [CVE-2019-10149](https://nvd.nist.gov/vuln/detail/CVE-2019-10149) | Exim 4.87–4.91 | 收件人地址处理缺陷导致命令执行；依赖特定非默认投递配置，需核对版本、配置和厂商补丁 |
 
 Exim CVE-2019-10149 还需核对邮件投递身份、可触发的本地投递路径和厂商回移补丁；不能只凭 Banner 判断可利用。
+
+### Postfix SMTP Smuggling 缓解配置
+
+检查 Postfix `main.cf`：
+
+~~~text
+smtpd_forbid_bare_newline = normalize
+smtpd_forbid_bare_newline_exclusions = $mynetworks
+~~~
+
+Postfix 3.8.5、3.7.10、3.6.14、3.5.24 提供长期修复；旧版本可按官方公告检查对应补丁。`normalize` 会规范化裸 LF，`reject` 则拒绝裸 LF。还要检查 exclusions 是否将不可信来源排除在保护之外。
+
+参考：[Postfix — SMTP Smuggling](https://www.postfix.org/smtp-smuggling.html)。
 
 ### 查询邮件服务器漏洞
 
