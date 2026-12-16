@@ -271,3 +271,10 @@ Additional primary sources:
 - NVD CVE-2010-3780: https://nvd.nist.gov/vuln/detail/CVE-2010-3780
 - NVD CVE-2014-3430: https://nvd.nist.gov/vuln/detail/CVE-2014-3430
 - NVD CVE-2021-38084: https://nvd.nist.gov/vuln/detail/CVE-2021-38084
+
+
+### Nmap POP3 brute script
+
+Inspected the upstream Nmap scripts/pop3-brute.nse source. It supports USER, SASL-PLAIN, SASL-LOGIN, SASL-CRAM-MD5 and APOP via the pop3loginmethod script argument. The script is categorized as intrusive and brute. Added it under Exploitation, not routine Enumeration, with that category explicitly stated.
+
+Source: https://github.com/nmap/nmap/blob/master/scripts/pop3-brute.nse
