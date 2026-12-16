@@ -110,7 +110,6 @@
   - hannob/smtpsmug：目标主机为位置参数；支持 --port、--tls、--test、--list-tests。
   - The-Login/SMTP-Smuggling-Tools：依赖 requirements.txt；支持 --setup-check、--sender-domain、--outbound-smtp-server、--port、--starttls 等参数。
 - MTA CVE 快速表：CVE-2023-51764（Postfix）、CVE-2023-51766（Exim）、CVE-2023-51765（Sendmail）、CVE-2019-10149（Exim），列出关键条件和修复线索。
-- Postfix smtpd_forbid_bare_newline 配置检查。
 - SPF、DMARC、DKIM、MTA-STS、TLS-RPT DNS 快速检查。
 - 邮件安全网关 MX 路由检查与 DSN/邮件头信息收集。
 
@@ -190,3 +189,8 @@ Sources:
 - Metasploit smtp_enum source: https://github.com/rapid7/metasploit-framework/blob/master/modules/auxiliary/scanner/smtp/smtp_enum.rb
 - SMTP Smuggling Tools README: https://github.com/The-Login/SMTP-Smuggling-Tools
 - smtpsmug README: https://github.com/hannob/smtpsmug
+
+
+## Scope correction
+
+Postfix server-administration configuration examples and short-term/long-term defensive settings were removed from the reader-facing SMTP page after the user clarified that they are not part of this penetration-testing quick reference. SMTP Smuggling detection commands, exploit conditions, CVEs and external technical references remain. Do not re-add Postfix main.cf administration instructions to the service page.
