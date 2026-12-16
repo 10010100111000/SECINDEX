@@ -79,12 +79,9 @@ QUIT
 
 ~~~console
 $ nmap -sV -p110,995 --script "pop3-capabilities or pop3-ntlm-info" TARGET
-
-PORT    STATE SERVICE
-110/tcp open  pop3
-|_pop3-capabilities: TOP UIDL RESP-CODES PIPELINING SASL PLAIN LOGIN
-|_pop3-ntlm-info: ERROR: NTLM negotiation failed
 ~~~
+
+重点查看 `pop3-capabilities` 返回的扩展列表，以及 `pop3-ntlm-info` 提取的主机和域信息。
 
 常用脚本：
 
@@ -101,6 +98,7 @@ PORT    STATE SERVICE
 
 ~~~console
 $ printf 'CAPA\\r\\nQUIT\\r\\n' | nc -nv TARGET 110
+
 $ printf 'CAPA\\r\\nQUIT\\r\\n' | openssl s_client -connect TARGET:995 -crlf -quiet 2>/dev/null
 ~~~
 
@@ -275,14 +273,6 @@ Message-ID: <message-001@example.test>
 
 ~~~text
 RETR 1
-
-+OK 786 octets
-From: admin@example.test
-To: billydean@example.test
-Subject: VPN access
-...
-[邮件正文]
-.
 ~~~
 
 读取第 1 封邮件的完整内容，包括邮件头和正文。检查密码重置通知、临时凭据、VPN 配置、内部系统地址及附件信息。
@@ -291,9 +281,6 @@ Subject: VPN access
 
 ~~~console
 $ curl -u 'username:password' pop3s://TARGET/1 -o message-1.eml
-
-$ file message-1.eml
-message-1.eml: RFC 822 mail text
 ~~~
 
 
@@ -306,10 +293,6 @@ message-1.eml: RFC 822 mail text
 
 ~~~console
 $ nmap -sV -p110,995 --script "pop3-capabilities or pop3-ntlm-info" TARGET
-
-PORT    STATE SERVICE
-110/tcp open  pop3
-|_pop3-capabilities: TOP UIDL RESP-CODES PIPELINING SASL PLAIN LOGIN
 ~~~
 
 ### Hydra 口令测试
@@ -318,10 +301,6 @@ PORT    STATE SERVICE
 
 ~~~console
 $ hydra -l username -P passwords.txt TARGET pop3
-
-[DATA] attacking pop3://TARGET:110/
-[110][pop3] host: TARGET   login: username   password: password
-1 of 1 target successfully completed
 ~~~
 
 ### Metasploit 版本识别
@@ -337,10 +316,6 @@ RHOSTS => TARGET
 msf6 auxiliary(scanner/pop3/pop3_version) > set RPORT 110
 RPORT => 110
 msf6 auxiliary(scanner/pop3/pop3_version) > run
-
-[+] TARGET:110 - POP3 server banner: +OK Dovecot ready.
-[*] Scanned 1 of 1 hosts (100% complete)
-[*] Auxiliary module execution completed
 ~~~
 
 ## 弱点检查
