@@ -71,7 +71,7 @@ a1 CAPABILITY
 | IMAP4rev1 / IMAP4rev2 | 支持的 IMAP 协议版本 |
 | STARTTLS | 支持将 TCP/143 连接升级为 TLS |
 | AUTH=PLAIN | 支持 SASL PLAIN 认证 |
-| AUTH=LOGIN | 支持 LOGIN 认证机制 |
+| AUTH=LOGIN | 支持 SASL LOGIN 机制；它与 IMAP 的 `LOGIN` 命令是不同的认证入口 |
 | IDLE | 支持实时通知邮箱变化 |
 | NAMESPACE | 支持查询邮箱命名空间 |
 | LITERAL+ | 支持非同步字面量传输 |
@@ -200,7 +200,7 @@ IMAP 命令必须带客户端标签（tag），服务器响应会使用相同标
 | `SELECT <mailbox>` | 选择邮箱并进入读写状态 |
 | `EXAMINE <mailbox>` | 以只读方式选择邮箱 |
 | `SEARCH <criteria>` | 按条件搜索邮件 |
-| `FETCH <n> (UID FLAGS)` | 获取邮件 UID 和标记状态 |
+| `FETCH <n> (UID FLAGS)` | 按邮件序号获取 UID 和标记状态 |
 | `FETCH <n> BODYSTRUCTURE` | 查看邮件 MIME 结构及附件部分编号 |
 | `FETCH <n> BODY.PEEK[]` | 获取指定邮件内容，不自动设置已读标记 |
 | `UID FETCH <uid> BODY.PEEK[]` | 按邮件 UID 获取内容 |
@@ -209,6 +209,8 @@ IMAP 命令必须带客户端标签（tag），服务器响应会使用相同标
 | `THREAD REFERENCES UTF-8 <criteria>` | 按邮件引用关系整理会话线程 |
 | `URLFETCH <url>` | 获取 URLAUTH 邮件 URL 指向的内容 |
 | `LOGOUT` | 退出 IMAP 会话 |
+
+`FETCH`、`SEARCH` 默认使用当前邮箱中的邮件序号（message sequence number）；`UID FETCH`、`UID SEARCH` 使用 UID。邮件序号会随邮箱内容变化而重新分配，UID 在同一邮箱的 `UIDVALIDITY` 周期内保持唯一。需要跨会话定位同一封邮件时，记录 `UIDVALIDITY` 和 UID，不要只保存邮件序号。
 
 `SELECT` 以读写方式选择邮箱；`EXAMINE` 以只读方式选择邮箱。读取邮件时优先使用 `EXAMINE` 和 `BODY.PEEK[]`。
 
@@ -252,6 +254,8 @@ a8 SEARCH SUBJECT "password"
 a9 SEARCH BODY "password"
 
 a10 SEARCH SINCE 01-Jan-2026
+
+a11 UID SEARCH FROM "admin"
 ~~~
 
 常用搜索条件：
@@ -265,55 +269,63 @@ a10 SEARCH SINCE 01-Jan-2026
 | `SUBJECT "password"` | 按主题搜索 |
 | `BODY "password"` | 按正文内容搜索 |
 | `TEXT "password"` | 在邮件头和正文中搜索 |
-| `SINCE 01-Jan-2026` | 搜索指定日期之后的邮件 |
+| `SINCE 01-Jan-2026` | 搜索日期为该日期或之后的邮件（按 IMAP 日期规则比较） |
 
 
 ### 读取邮件
 
-获取邮件编号、UID 和标记：
+获取当前邮箱的邮件序号、UID 和标记：
 
 ~~~text
 a11 FETCH 1:* (UID FLAGS)
 ~~~
 
-读取第 2 封邮件的邮件头：
+按 UID 搜索发件人为 admin 的邮件：
 
 ~~~text
-a12 FETCH 2 BODY.PEEK[HEADER]
+a12 UID SEARCH FROM "admin"
 ~~~
 
-读取完整邮件：
+假设上一步返回 UID 3481，按 UID 读取邮件头：
 
 ~~~text
-a13 FETCH 2 BODY.PEEK[]
+a13 UID FETCH 3481 BODY.PEEK[HEADER]
 ~~~
 
-只获取前 5 封邮件的主题和发件人：
+按 UID 读取完整邮件：
 
 ~~~text
-a14 FETCH 1:5 BODY.PEEK[HEADER.FIELDS (SUBJECT FROM)]
+a14 UID FETCH 3481 BODY.PEEK[]
 ~~~
 
-`BODY.PEEK[]` 读取邮件内容但不自动设置 `\\Seen`（已读）标记。
+只获取当前邮箱前 5 封邮件的主题和发件人（这里的 1:5 是邮件序号，不是 UID）：
+
+~~~text
+a15 FETCH 1:5 BODY.PEEK[HEADER.FIELDS (SUBJECT FROM)]
+~~~
+
+`BODY.PEEK[]` 读取邮件内容但不自动设置 `\\Seen`（已读）标记。使用 `UID FETCH` 可避免后续邮箱变动导致邮件序号指向另一封邮件。
 
 ### 查找并下载附件
 
-先查看邮件的 MIME 结构，确定附件所在的部分编号：
+先查看邮件的 MIME 结构，确定附件所在的部分编号。下面以邮件序号 2 为例：
 
 ~~~text
-a15 FETCH 2 BODYSTRUCTURE
+a16 FETCH 2 BODYSTRUCTURE
 ~~~
 
-查看第 2 部分的 MIME 信息：
+多部分邮件（multipart）会按正文结构分配部分编号；嵌套的 multipart 使用点号表示层级，例如 `2.1`。单部分邮件的正文部分编号为 `1`，不能假定附件一定是第 2 部分。应根据实际 `BODYSTRUCTURE` 判断叶子部分及其编码。
+
+查看目标部分的 MIME 头。以下以部分 2 为例：
 
 ~~~text
-a16 FETCH 2 BODY.PEEK[2.MIME]
+a17 FETCH 2 BODY.PEEK[2.MIME]
 ~~~
 
-读取第 2 部分的内容：
+读取该部分的内容：
 
 ~~~text
-a17 FETCH 2 BODY.PEEK[2]
+a18 FETCH 2 BODY.PEEK[2]
 ~~~
 
 使用 curl 下载指定邮件的第 2 个 MIME 部分：
@@ -322,7 +334,13 @@ a17 FETCH 2 BODY.PEEK[2]
 $ curl --user username 'imaps://TARGET/INBOX/;MAILINDEX=2/;SECTION=2' -o attachment.part
 ~~~
 
-先查看 `BODY.PEEK[2.MIME]` 返回的 `Content-Transfer-Encoding`，按编码方式解码。
+这里的 `MAILINDEX=2` 是邮箱中的邮件序号，`SECTION=2` 是 MIME 部分编号，两者含义不同。需要稳定定位邮件时可使用 UID：
+
+~~~console
+$ curl --user username 'imaps://TARGET/INBOX/;UID=3481/;SECTION=2' -o attachment.part
+~~~
+
+先查看 `BODY.PEEK[2.MIME]` 返回的 `Content-Transfer-Encoding`，按实际编码解码；`BODYSTRUCTURE` 中的编码字段可用于交叉确认。
 
 Base64：
 
@@ -450,13 +468,13 @@ a2 LOGOUT
 | [CVE-2026-33607](https://nvd.nist.gov/vuln/detail/CVE-2026-33607) | 已认证用户利用 IMAP LIST 的匹配处理造成 CPU 消耗 | OX Dovecot Pro：2.3.0–3.0.6、3.1.0–3.1.5；CE：2.3.0–2.4.4 |
 | [CVE-2026-40014](https://nvd.nist.gov/vuln/detail/CVE-2026-40014) | 特制邮件头在客户端执行 IMAP THREAD 时造成 CPU 消耗 | OX Dovecot Pro：2.3.0–2.3.22.1、3.0.0–3.0.6、3.1.0–3.1.5；CE：2.3.0–2.4.4 |
 | [CVE-2026-42392](https://nvd.nist.gov/vuln/detail/CVE-2026-42392) | 启用 URLAUTH 时，已认证用户发送无效 IMAP URLFETCH，错误响应可能包含未初始化内存 | OX Dovecot Pro：2.3.0–2.3.22.1、3.0.0–3.0.6、3.1.0–3.1.5；CE：2.3.0–2.4.4 |
-| [CVE-2026-52687](https://nvd.nist.gov/vuln/detail/CVE-2026-52687) | 已认证用户通过 IMAP COMPRESS ZSTD 选择高内存开销的压缩算法并建立多个连接，可导致进程内存耗尽 | OX Dovecot Pro：2.3.11–2.3.22.1、3.0.0–3.0.6、3.1.0–3.1.5；CE：2.3.11–2.4.4 |
+| [CVE-2026-52687](https://nvd.nist.gov/vuln/detail/CVE-2026-52687) | 已认证用户使用 IMAP `COMPRESS ZSTD` 建立多个连接，可能使 imap-login 进程的解压状态消耗大量内存，达到进程内存限制并中断该进程承载的连接 | OX Dovecot Pro：2.3.11–2.3.22.1、3.0.0–3.0.6、3.1.0–3.1.5；CE：2.3.11–2.4.4 |
 | [CVE-2026-40017](https://nvd.nist.gov/vuln/detail/CVE-2026-40017) | 可投递特制邮件，使 IMAP THREAD 在处理 References 头时发生哈希碰撞，造成 CPU 消耗 | OX Dovecot Pro：2.3.0–2.3.22.1、3.0.0–3.0.6、3.1.0–3.1.5；CE：2.3.0–2.4.4 |
 | [CVE-2026-40015](https://nvd.nist.gov/vuln/detail/CVE-2026-40015) | 已认证用户可对 imap-hibernate 服务建立大量连接并发送无效命令，触发进程崩溃 | OX Dovecot Pro：2.3.0–2.3.22.1、3.0.0–3.0.6、3.1.0–3.1.5；CE：2.3.0–2.4.4 |
-| [CVE-2026-40203](https://nvd.nist.gov/vuln/detail/CVE-2026-40203) | 启用 IMAP COMPRESS=DEFLATE 时，可通过压缩响应长度推测邮箱中是否存在特定内容，属于 CRIME 类侧信道 | OX Dovecot Pro：2.3.0–2.3.22.1、3.0.0–3.0.6、3.1.0–3.1.5；CE：2.3.0–2.4.4 |
+| [CVE-2026-40203](https://nvd.nist.gov/vuln/detail/CVE-2026-40203) | 启用 IMAP 压缩时，同一会话的多个响应复用压缩状态；能够向用户投递邮件并观察其 IMAP 流量大小的攻击者，可验证短邮件正文是否匹配猜测文本。该问题可泄露候选内容是否匹配，研究未证明能够恢复任意未知内容 | OX Dovecot Pro：2.3.0–2.3.22.1、3.0.0–3.0.6、3.1.0–3.1.5；CE：2.3.0–2.4.4 |
 | [CVE-2026-33603](https://nvd.nist.gov/vuln/detail/CVE-2026-33603) | SCRAM TLS Channel Binding 处理缺陷；位于客户端与服务器之间的攻击者可通过特制 Base64 交换伪造 Channel Binding | OX Dovecot Pro 3.1.0–3.1.4；CE 2.4.0–2.4.3 |
 | [CVE-2026-73208](https://nvd.nist.gov/vuln/detail/CVE-2026-73208) | OAuth2 Token 响应缺少 `scope` claim 时，Dovecot 错误地使用 `aud`（受众）claim 代替权限范围进行检查；攻击者可利用用途不匹配的 Token 通过认证 | OX Dovecot Pro：2.3.13–2.3.22.1、3.0.0–3.0.6、3.1.0–3.1.5；CE：2.3.13–2.4.4；需使用 OAuth2 远程 Token 验证 | 
-| [CVE-2026-73209](https://nvd.nist.gov/vuln/detail/CVE-2026-73209) | 已认证用户发送特制压缩数据，触发 IMAP 解压处理递归，耗尽调用栈并使进程崩溃 | OX Dovecot Pro：2.3.0–2.3.22.1、3.0.0–3.0.6、3.1.0–3.1.5；CE：2.3.0–2.4.4 |
+| [CVE-2026-73209](https://nvd.nist.gov/vuln/detail/CVE-2026-73209) | 已认证用户发送包含零长度帧的特制 IMAP COMPRESS 数据包，可导致 imap 或 imap-login 进程崩溃 | OX Dovecot Pro：2.3.0–2.3.22.1、3.0.0–3.0.6、3.1.0–3.1.5；CE：2.3.0–2.4.4 |
 
 Dovecot 2026 年安全公告列出了这些漏洞的产品分支和修复版本。发行版可能回移补丁，按系统包版本核对：
 
@@ -536,7 +554,7 @@ $ hydra -S -s 993 -L users.txt -p 'Password123' TARGET imap -t 3 -W 5
 - [Nmap imap-ntlm-info](https://nmap.org/nsedoc/scripts/imap-ntlm-info.html)：NTLM 信息枚举。
 - [Nmap imap-capabilities](https://nmap.org/nsedoc/scripts/imap-capabilities.html)：IMAP 能力枚举。
 - [Nmap imap-brute](https://nmap.org/nsedoc/scripts/imap-brute.html)：IMAP 认证口令测试。
-- [curl IMAP URL syntax](https://curl.se/docs/url-syntax.html#imap)：IMAP 邮箱、搜索和邮件下载。
+- [curl IMAP URL syntax](https://curl.se/docs/url-syntax.html#imap)：IMAP 邮箱、搜索、邮件序号（MAILINDEX）、UID 与 MIME 部分（SECTION）下载。
 - [RFC 9051 — IMAP4rev2](https://www.rfc-editor.org/rfc/rfc9051)：IMAP 命令和协议定义。
 - [RFC 8314 — Cleartext Considered Obsolete](https://www.rfc-editor.org/rfc/rfc8314)：邮件访问 TLS。
 - [RFC 2971 — IMAP4 ID Extension](https://www.rfc-editor.org/rfc/rfc2971)：ID 命令。
