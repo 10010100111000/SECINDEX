@@ -144,9 +144,9 @@ APOP mrose c4c9334bac560ecc979e58001b3e22fb
 
 ### SASL 认证
 
-先通过 `CAPA` 查看 `SASL` 行公布的机制。若支持列表在执行 STLS 前后发生变化，使用 TLS 建立后的机制列表。
+先通过 `CAPA` 查看 `SASL` 行公布的机制。执行 STLS 后重新查询 CAPA，以获取 TLS 会话实际提供的认证机制。
 
-TCP/110 先升级 TLS：
+TCP/110 建立 TLS 并查询能力：
 
 ~~~console
 $ openssl s_client -starttls pop3 -connect TARGET:110 -crlf -quiet
@@ -158,34 +158,25 @@ IMPLEMENTATION POP3 server
 .
 ~~~
 
-使用 SASL PLAIN 登录（RFC 5034 示例凭据为 test / test）：
+在同一 TLS 会话中使用 SASL PLAIN 登录（RFC 5034 示例凭据为 test / test）：
 
-~~~console
+~~~text
 AUTH PLAIN dGVzdAB0ZXN0AHRlc3Q=
 
 +OK Maildrop locked and ready
 ~~~
 
-若服务端未接受初始响应，也可使用分步交互：
-
-~~~text
-AUTH PLAIN
-
-+
-dGVzdAB0ZXN0AHRlc3Q=
-
-+OK Maildrop locked and ready
-~~~
-
-检查匿名认证：
+检查匿名认证时，重新建立 TLS 会话：
 
 ~~~console
+$ openssl s_client -starttls pop3 -connect TARGET:110 -crlf -quiet
+
 AUTH ANONYMOUS c2lyaGM=
 
 +OK Maildrop locked and ready
 ~~~
 
-`c2lyaGM=` 是字符串 `sirhc` 的 Base64 编码，用作匿名访问的追踪标识，不是账户密码。登录成功后检查匿名会话能读取哪些邮箱内容及可执行哪些操作。
+`c2lyaGM=` 是字符串 `sirhc` 的 Base64 编码，用作匿名访问的追踪标识，不是账户密码。匿名登录成功后，继续使用 `STAT`、`LIST`、`RETR` 检查可访问的邮箱内容，并确认是否允许删除等写操作。
 
 ### 常用交互命令
 
@@ -408,21 +399,22 @@ $ nmap -p110 --script pop3-brute --script-args pop3loginmethod=SASL-PLAIN TARGET
 
 脚本说明：[Nmap pop3-brute](https://nmap.org/nsedoc/scripts/pop3-brute.html)。
 
-使用 APOP 认证方式：
+
+### Hydra 口令测试
+
+指定 APOP 认证：
 
 ~~~console
 $ hydra -m APOP -l username -P passwords.txt TARGET pop3
 ~~~
 
-使用 SASL CRAM-MD5：
+指定 SASL CRAM-MD5：
 
 ~~~console
 $ hydra -m CRAM-MD5 -l username -P passwords.txt TARGET pop3
 ~~~
 
-`-m` 指定 POP3 模块使用的认证机制。可用机制以当前 Hydra 版本及编译时 TLS 支持为准。
-
-### Hydra 口令测试
+`-m` 指定 POP3 模块使用的认证机制。
 
 单个用户名和密码字典：
 
