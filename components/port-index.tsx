@@ -17,6 +17,20 @@ const familyLabels: Record<string, string> = {
 
 const familyOrder = Object.keys(familyLabels);
 
+function getShortServiceTitle(rawTitle: string): { displayTitle: string; extraAliases: string[] } {
+  const parts = rawTitle
+    .split('/')
+    .map((part) => part.trim())
+    .filter(Boolean);
+  if (parts.length <= 1) {
+    return { displayTitle: rawTitle.trim(), extraAliases: [] };
+  }
+  return {
+    displayTitle: parts[0],
+    extraAliases: [rawTitle.trim(), ...parts.slice(1)],
+  };
+}
+
 export function PortIndex() {
   const servicePages = source.getPages().filter(
     (page) => page.slugs[0] === 'services' && page.slugs.length > 1 && page.data.family && page.data.ports?.length,
@@ -24,20 +38,31 @@ export function PortIndex() {
 
   const services: ServiceEntry[] = servicePages
     .map((page) => {
-      const uniquePorts = Array.from(new Set((page.data.ports ?? []).map((p) => p.number))).sort((a, b) => a - b);
-      // Prefer standard default port as primary display port (first declared default, else lowest port).
-      const defaultPort = page.data.ports?.find((p) => p.status === 'default')?.number ?? uniquePorts[0];
-      const altPorts = uniquePorts.filter((n) => n !== defaultPort);
+      const declaredPorts = page.data.ports ?? [];
+      const defaultPorts = Array.from(
+        new Set(declaredPorts.filter((p) => p.status === 'default').map((p) => p.number)),
+      );
+      const otherPorts = Array.from(
+        new Set(
+          declaredPorts
+            .filter((p) => p.status !== 'default' && !defaultPorts.includes(p.number))
+            .map((p) => p.number),
+        ),
+      ).sort((a, b) => a - b);
+
+      const orderedPorts = [...defaultPorts, ...otherPorts];
+      const primaryPort = orderedPorts[0];
+      const { displayTitle, extraAliases } = getShortServiceTitle(page.data.title);
+      const aliases = Array.from(new Set([...(page.data.aliases ?? []), ...extraAliases]));
 
       return {
-        title: page.data.title,
-        aliases: page.data.aliases ?? [],
+        title: displayTitle,
+        aliases,
         family: page.data.family ?? '',
         priority: page.data.priority ?? 'extended',
         href: page.url,
-        primaryPort: defaultPort,
-        altPorts,
-        allPorts: uniquePorts,
+        primaryPort,
+        allPorts: orderedPorts,
       };
     })
     .sort((a, b) => a.primaryPort - b.primaryPort || a.title.localeCompare(b.title));

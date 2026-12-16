@@ -46,11 +46,11 @@ export function DomainIndexClient({
 
   const gridClass =
     columns === 2
-      ? 'grid grid-cols-1 gap-x-10 gap-y-8 sm:grid-cols-2'
-      : 'grid grid-cols-1 gap-x-10 gap-y-8 sm:grid-cols-2 lg:grid-cols-3';
+      ? 'grid grid-cols-1 items-start gap-4 sm:grid-cols-2'
+      : 'grid grid-cols-1 items-start gap-4 sm:grid-cols-2 lg:grid-cols-3';
 
   return (
-    <div className="not-prose space-y-6">
+    <div className="not-prose space-y-5">
       <div className="flex items-center gap-3">
         <label className="relative flex-1">
           <span className="sr-only">筛选当前栏目专题</span>
@@ -72,7 +72,7 @@ export function DomainIndexClient({
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder="筛选当前栏目专题…"
-            className="h-9 w-full rounded-lg border bg-fd-background pl-9 pr-3 text-sm text-fd-foreground outline-none transition-colors placeholder:text-fd-muted-foreground focus:border-fd-primary"
+            className="h-9 w-full rounded-lg border border-fd-border bg-fd-background pl-9 pr-3 text-sm text-fd-foreground outline-none transition-colors placeholder:text-fd-muted-foreground focus:border-fd-primary"
           />
         </label>
         <span className="shrink-0 font-mono text-xs tabular-nums text-fd-muted-foreground">
@@ -81,25 +81,28 @@ export function DomainIndexClient({
       </div>
 
       {visibleGroups.length === 0 ? (
-        <p className="py-10 text-center text-sm text-fd-muted-foreground">
+        <div className="rounded-lg border border-fd-border bg-fd-card px-4 py-10 text-center text-sm text-fd-muted-foreground">
           {groups.length === 0 ? '该栏目专题内容建设中。' : '没有匹配的专题。'}
-        </p>
+        </div>
       ) : (
         <div className={gridClass}>
           {visibleGroups.map((group) => (
-            <section key={group.title} className="min-w-0 space-y-2">
-              <div className="flex items-baseline justify-between gap-2 border-b pb-2">
-                <h2 className="text-sm font-semibold text-fd-foreground">{group.title}</h2>
+            <section
+              key={group.title}
+              className="overflow-hidden rounded-lg border border-fd-border bg-fd-card"
+            >
+              <div className="flex items-center justify-between border-b border-fd-border bg-fd-muted/35 px-3.5 py-2">
+                <h2 className="text-xs font-semibold text-fd-foreground">{group.title}</h2>
                 <span className="font-mono text-xs tabular-nums text-fd-muted-foreground">
                   {group.items.length}
                 </span>
               </div>
-              <ul className="flex flex-col">
+              <ul className="divide-y divide-fd-border/70">
                 {group.items.map((item) => (
                   <li key={item.href}>
                     <Link
                       href={item.href}
-                      className="group flex items-baseline justify-between gap-3 border-b border-fd-border/50 py-2 text-sm transition-colors hover:border-fd-foreground/30 hover:text-fd-primary"
+                      className="group flex items-baseline justify-between gap-3 px-3.5 py-2.5 text-sm transition-colors hover:bg-fd-accent/60"
                     >
                       <span className="truncate font-medium text-fd-foreground transition-colors group-hover:text-fd-primary">
                         {item.title}

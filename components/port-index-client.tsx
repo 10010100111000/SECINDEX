@@ -10,7 +10,6 @@ export type ServiceEntry = {
   priority: 'core' | 'extended' | 'specialized';
   href: string;
   primaryPort: number;
-  altPorts: number[];
   allPorts: number[];
 };
 
@@ -19,6 +18,50 @@ export type ServiceFamilyGroup = {
   title: string;
   services: ServiceEntry[];
 };
+
+const MAX_VISIBLE_PORTS = 2;
+
+function PortBadgeList({ ports, query }: { ports: number[]; query: string }) {
+  const { visible, hiddenCount } = useMemo(() => {
+    if (ports.length <= MAX_VISIBLE_PORTS) {
+      return { visible: ports, hiddenCount: 0 };
+    }
+
+    const base = ports.slice(0, MAX_VISIBLE_PORTS);
+    if (query) {
+      const matchedHidden = ports
+        .slice(MAX_VISIBLE_PORTS)
+        .find((port) => String(port).includes(query));
+      if (matchedHidden !== undefined) {
+        return {
+          visible: [base[0], matchedHidden],
+          hiddenCount: ports.length - MAX_VISIBLE_PORTS,
+        };
+      }
+    }
+
+    return {
+      visible: base,
+      hiddenCount: ports.length - MAX_VISIBLE_PORTS,
+    };
+  }, [ports, query]);
+
+  return (
+    <span
+      title={ports.join(', ')}
+      className="ml-3 flex shrink-0 items-center gap-1.5 font-mono text-xs tabular-nums text-fd-muted-foreground"
+    >
+      <span className="transition-colors group-hover:text-fd-foreground">
+        {visible.join(', ')}
+      </span>
+      {hiddenCount > 0 && (
+        <span className="rounded bg-fd-muted px-1 py-0.5 text-[10px] leading-none text-fd-muted-foreground">
+          +{hiddenCount}
+        </span>
+      )}
+    </span>
+  );
+}
 
 export function PortIndexClient({
   services,
@@ -49,8 +92,23 @@ export function PortIndexClient({
       .filter((family) => family.services.length > 0);
   }, [families, filtered]);
 
+  const portColumns = useMemo(() => {
+    const colCount = filtered.length >= 6 ? 3 : filtered.length >= 3 ? 2 : 1;
+    const perCol = Math.ceil(filtered.length / colCount);
+    return Array.from({ length: colCount }, (_, index) =>
+      filtered.slice(index * perCol, (index + 1) * perCol),
+    ).filter((col) => col.length > 0);
+  }, [filtered]);
+
+  const colGridClass =
+    portColumns.length === 3
+      ? 'grid-cols-1 lg:grid-cols-3 lg:divide-x'
+      : portColumns.length === 2
+        ? 'grid-cols-1 sm:grid-cols-2 sm:divide-x'
+        : 'grid-cols-1';
+
   return (
-    <div className="not-prose space-y-10">
+    <div className="not-prose space-y-8">
       <section aria-label="端口与服务快速索引" className="space-y-4">
         <div className="flex items-center gap-3">
           <label className="relative flex-1">
@@ -73,7 +131,7 @@ export function PortIndexClient({
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               placeholder="筛选端口 / 服务名称 / 别名…"
-              className="h-9 w-full rounded-lg border bg-fd-background pl-9 pr-3 text-sm text-fd-foreground outline-none transition-colors placeholder:text-fd-muted-foreground focus:border-fd-primary"
+              className="h-9 w-full rounded-lg border border-fd-border bg-fd-background pl-9 pr-3 text-sm text-fd-foreground outline-none transition-colors placeholder:text-fd-muted-foreground focus:border-fd-primary"
             />
           </label>
           <span className="shrink-0 font-mono text-xs tabular-nums text-fd-muted-foreground">
@@ -82,64 +140,70 @@ export function PortIndexClient({
         </div>
 
         {filtered.length === 0 ? (
-          <p className="py-10 text-center text-sm text-fd-muted-foreground">
+          <div className="rounded-lg border border-fd-border bg-fd-card px-4 py-10 text-center text-sm text-fd-muted-foreground">
             没有匹配的服务，请检查端口号、服务名称或别名。
-          </p>
+          </div>
         ) : (
-          <div className="grid grid-cols-2 gap-x-6 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-            {filtered.map((service) => (
-              <Link
-                key={service.href}
-                href={service.href}
-                className="group flex min-w-0 items-baseline gap-2.5 border-b border-fd-border/60 py-2.5 text-sm transition-colors hover:border-fd-foreground/30 hover:text-fd-primary"
-              >
-                <span className="w-11 shrink-0 font-mono text-xs tabular-nums text-fd-muted-foreground transition-colors group-hover:text-fd-primary">
-                  {service.primaryPort}
-                </span>
-                <span className="min-w-0 truncate font-medium text-fd-foreground transition-colors group-hover:text-fd-primary">
-                  {service.title}
-                </span>
-                {service.altPorts.length > 0 && (
-                  <span className="ml-auto shrink-0 font-mono text-[11px] tabular-nums text-fd-muted-foreground/80">
-                    {service.altPorts.join(', ')}
-                  </span>
-                )}
-              </Link>
-            ))}
+          <div className="overflow-hidden rounded-lg border border-fd-border bg-fd-card">
+            <div className={`grid divide-y divide-fd-border lg:divide-y-0 ${colGridClass}`}>
+              {portColumns.map((column, colIndex) => (
+                <ul key={colIndex} className="divide-y divide-fd-border/70">
+                  {column.map((service) => (
+                    <li key={service.href}>
+                      <Link
+                        href={service.href}
+                        className="group flex items-center justify-between px-3.5 py-2.5 text-sm transition-colors hover:bg-fd-accent/60"
+                      >
+                        <span className="min-w-0 truncate font-medium text-fd-foreground transition-colors group-hover:text-fd-primary">
+                          {service.title}
+                        </span>
+                        <PortBadgeList ports={service.allPorts} query={q} />
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              ))}
+            </div>
           </div>
         )}
       </section>
 
       {visibleFamilies.length > 0 && (
-        <section aria-label="按服务类型查找" className="space-y-4">
-          <div className="border-b pb-2 text-sm font-semibold text-fd-foreground">
-            按服务类型查找
+        <section aria-label="按服务类型查找" className="space-y-4 border-t border-fd-border pt-7">
+          <div className="flex items-baseline justify-between">
+            <h2 className="text-sm font-semibold text-fd-foreground">按服务类型</h2>
+            <span className="font-mono text-xs tabular-nums text-fd-muted-foreground">
+              {visibleFamilies.length} 类
+            </span>
           </div>
-          <div className="grid gap-x-10 gap-y-7 sm:grid-cols-2 lg:grid-cols-3">
+
+          <div className="grid grid-cols-1 items-start gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {visibleFamilies.map((family) => (
-              <div key={family.key} className="min-w-0 space-y-2">
-                <div className="flex items-baseline justify-between gap-2">
-                  <h2 className="text-sm font-semibold text-fd-foreground">{family.title}</h2>
+              <div
+                key={family.key}
+                className="overflow-hidden rounded-lg border border-fd-border bg-fd-card"
+              >
+                <div className="flex items-center justify-between border-b border-fd-border bg-fd-muted/35 px-3.5 py-2">
+                  <h3 className="text-xs font-semibold text-fd-foreground">{family.title}</h3>
                   <span className="font-mono text-xs tabular-nums text-fd-muted-foreground">
                     {family.services.length}
                   </span>
                 </div>
-                <div className="flex flex-wrap gap-x-4 gap-y-1.5">
+                <ul className="divide-y divide-fd-border/70">
                   {family.services.map((service) => (
-                    <Link
-                      key={service.href}
-                      href={service.href}
-                      className="group inline-flex items-baseline gap-1.5 text-sm text-fd-muted-foreground transition-colors hover:text-fd-primary"
-                    >
-                      <span className="font-mono text-xs tabular-nums text-fd-muted-foreground/75 group-hover:text-fd-primary">
-                        {service.primaryPort}
-                      </span>
-                      <span className="group-hover:underline group-hover:underline-offset-4">
-                        {service.title}
-                      </span>
-                    </Link>
+                    <li key={service.href}>
+                      <Link
+                        href={service.href}
+                        className="group flex items-center justify-between px-3.5 py-2 text-sm transition-colors hover:bg-fd-accent/60"
+                      >
+                        <span className="min-w-0 truncate font-medium text-fd-foreground transition-colors group-hover:text-fd-primary">
+                          {service.title}
+                        </span>
+                        <PortBadgeList ports={service.allPorts} query={q} />
+                      </Link>
+                    </li>
                   ))}
-                </div>
+                </ul>
               </div>
             ))}
           </div>
