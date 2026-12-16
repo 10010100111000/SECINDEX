@@ -126,42 +126,39 @@ msf auxiliary(scanner/imap/imap_version) > run
 
 ### 对比 TLS 前后的能力
 
-TCP/143 先查询未加密连接的能力：
+TCP/143 未加密连接：
 
 ~~~console
-$ printf 'a0 CAPABILITY\\r\\na1 LOGOUT\\r\\n' | nc -nv TARGET 143
+$ nc -nv TARGET 143
 
-* OK Dovecot ready.
-* CAPABILITY IMAP4rev1 SASL-IR LOGIN-REFERRALS STARTTLS LOGINDISABLED AUTH=PLAIN
-a0 OK Pre-login capabilities listed.
-* BYE Logging out
-a1 OK Logout completed.
+a0 CAPABILITY
+a1 LOGOUT
 ~~~
 
-TCP/143 建立 STARTTLS 后重新查询：
+TCP/143 建立 STARTTLS 后：
 
 ~~~console
 $ openssl s_client -starttls imap -connect TARGET:143 -crlf -quiet
 
 a0 CAPABILITY
-
-* CAPABILITY IMAP4rev1 SASL-IR LOGIN-REFERRALS ID ENABLE IDLE AUTH=PLAIN AUTH=LOGIN AUTH=NTLM
-a0 OK Pre-login capabilities listed.
-
 a1 LOGOUT
 ~~~
 
-TCP/993：
+TCP/993 隐式 TLS：
 
 ~~~console
-$ printf 'a0 CAPABILITY\\r\\na1 LOGOUT\\r\\n' | openssl s_client -connect TARGET:993 -crlf -quiet 2>/dev/null
+$ openssl s_client -connect TARGET:993 -crlf -quiet
+
+a0 CAPABILITY
+a1 LOGOUT
 ~~~
 
-对比 `STARTTLS`、`LOGINDISABLED` 和 `AUTH=`：
+对比三次返回的 `CAPABILITY`：
 
-- TCP/143 出现 `LOGINDISABLED`：服务器禁止在 TLS 建立前使用 LOGIN。
-- TCP/143 未出现 `LOGINDISABLED`：继续使用测试账户验证是否接受明文 LOGIN。
-- TLS 建立后重新查询 CAPABILITY，确认是否出现新的 AUTH 机制。
+- `STARTTLS`：服务器支持将 TCP/143 升级为 TLS。
+- `LOGINDISABLED`：当前连接尚未加密时，服务器禁止 `LOGIN`。
+- `AUTH=...`：服务器公布支持的 SASL 认证机制。
+- TLS 建立后重新查询能力列表，确认可用认证机制是否变化。
 
 ### 枚举 NTLM 信息
 
@@ -204,6 +201,7 @@ IMAP 命令必须带客户端标签（tag），服务器响应会使用相同标
 | `EXAMINE <mailbox>` | 以只读方式选择邮箱 |
 | `SEARCH <criteria>` | 按条件搜索邮件 |
 | `FETCH <n> (UID FLAGS)` | 获取邮件 UID 和标记状态 |
+| `FETCH <n> BODYSTRUCTURE` | 查看邮件 MIME 结构及附件部分编号 |
 | `FETCH <n> BODY.PEEK[]` | 获取指定邮件内容，不自动设置已读标记 |
 | `UID FETCH <uid> BODY.PEEK[]` | 按邮件 UID 获取内容 |
 | `ID NIL` | 查询服务器标识信息 |
@@ -298,6 +296,42 @@ a14 FETCH 1:5 BODY.PEEK[HEADER.FIELDS (SUBJECT FROM)]
 
 `BODY.PEEK[]` 读取邮件内容但不自动设置 `\\Seen`（已读）标记。
 
+### 查找并下载附件
+
+先查看邮件的 MIME 结构，确定附件所在的部分编号：
+
+~~~text
+a15 FETCH 2 BODYSTRUCTURE
+~~~
+
+查看第 2 部分的 MIME 信息：
+
+~~~text
+a16 FETCH 2 BODY.PEEK[2.MIME]
+~~~
+
+读取第 2 部分的内容：
+
+~~~text
+a17 FETCH 2 BODY.PEEK[2]
+~~~
+
+使用 curl 下载指定邮件的第 2 个 MIME 部分：
+
+~~~console
+$ curl --user username 'imaps://TARGET/INBOX;MAILINDEX=2;SECTION=2' -o attachment.part
+~~~
+
+部分内容可能使用 Base64 或 quoted-printable 编码。根据邮件的 `Content-Transfer-Encoding` 解码后再检查文件类型：
+
+~~~console
+$ file attachment.part
+$ base64 -d attachment.part > attachment.bin
+$ file attachment.bin
+~~~
+
+`SECTION=2` 只是示例；实际编号以 `BODYSTRUCTURE` 返回的 MIME 结构为准。
+
 ### 使用 curl 枚举和下载邮件
 
 列出邮箱：
@@ -340,13 +374,16 @@ $ grep -Eini 'password|passwd|username|credential|token|secret' *.eml
 
 ### 检查明文认证
 
-查看 TCP/143 的 CAPABILITY，确认是否提供 STARTTLS 和 LOGINDISABLED。再使用专用测试账户验证 TLS 前是否接受 LOGIN：
+TCP/143 连接后，在 STARTTLS 之前使用专用测试账户发送 LOGIN：
 
 ~~~console
-$ printf 'a1 LOGIN testuser wrongpassword\\r\\na2 LOGOUT\\r\\n' | nc -nv TARGET 143
+$ nc -nv TARGET 143
+
+a1 LOGIN testuser wrongpassword
+a2 LOGOUT
 ~~~
 
-若服务器返回普通的 `NO [AUTHENTICATIONFAILED]`，说明它已处理明文 LOGIN 请求；若返回 `NO [PRIVACYREQUIRED]` 或要求先执行 STARTTLS，则拒绝明文认证。
+检查服务器是否返回 `LOGINDISABLED`、`PRIVACYREQUIRED` 或处理了认证请求。单看 `CAPABILITY` 中存在 `STARTTLS`，不能证明服务器强制加密认证。
 
 检查 TLS 证书：
 
@@ -356,19 +393,23 @@ $ openssl s_client -connect TARGET:993 -servername mail.example.test 2>/dev/null
 
 ### 用户名有效性测试
 
-使用已知存在和不存在的用户名，配合相同的错误密码比较响应：
+使用已知存在和不存在的用户名，分别建立 IMAPS 连接并提交相同的错误密码：
 
 ~~~console
-$ printf 'a1 LOGIN no_such_user wrongpassword\\r\\na2 LOGOUT\\r\\n' | openssl s_client -connect TARGET:993 -crlf -quiet 2>/dev/null | grep -E 'a1|NO|BAD'
+$ openssl s_client -connect TARGET:993 -crlf -quiet
+
+a1 LOGIN no_such_user wrongpassword
+a2 LOGOUT
 ~~~
 
 ~~~console
-$ printf 'a1 LOGIN known_user wrongpassword\\r\\na2 LOGOUT\\r\\n' | openssl s_client -connect TARGET:993 -crlf -quiet 2>/dev/null | grep -E 'a1|NO|BAD'
+$ openssl s_client -connect TARGET:993 -crlf -quiet
 
-a1 NO [AUTHENTICATIONFAILED] Authentication failed.
+a1 LOGIN known_user wrongpassword
+a2 LOGOUT
 ~~~
 
-比较两次响应的状态码、错误文本和响应时间。若均返回相同的 `AUTHENTICATIONFAILED`，当前响应未提供可靠的用户名区分依据。
+比较两次响应的状态码、错误文本和响应时间，检查服务器是否泄露账户是否存在。
 
 ### Dovecot IMAP 相关 CVE
 
@@ -425,17 +466,10 @@ $ nmap -p143 --script imap-brute --script-args userdb=users.txt,passdb=passwords
 先用已知账户手动确认成功和失败响应：
 
 ~~~console
-$ printf "a1 LOGIN $USER $PASSWORD\\r\\na2 LOGOUT\\r\\n" | openssl s_client -connect TARGET:993 -crlf -quiet 2>/dev/null | grep -E 'a1|OK|NO'
+$ openssl s_client -connect TARGET:993 -crlf -quiet
 
-a1 OK Logged in.
-~~~
-
-失败凭据示例：
-
-~~~console
-$ printf "a1 LOGIN $USER wrongpassword\\r\\na2 LOGOUT\\r\\n" | openssl s_client -connect TARGET:993 -crlf -quiet 2>/dev/null | grep -E 'a1|OK|NO'
-
-a1 NO [AUTHENTICATIONFAILED] Authentication failed.
+a1 LOGIN username password
+a2 LOGOUT
 ~~~
 
 确认服务器的响应格式后，再使用 Hydra 测试已知用户名和密码字典：
