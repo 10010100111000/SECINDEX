@@ -164,3 +164,32 @@ Excluded:
 - SMTP-only VRFY/EXPN commands; POP3 has no such commands.
 - IMAP mailbox folders and FETCH syntax; these belong in IMAP.
 - Arbitrary "download first 100 messages" loops; the SECINDEX example derives the count from STAT.
+
+
+## Final deduplication and protocol accuracy pass
+
+Reviewed the current reader-facing page and removed repeated command workflows. Current section ownership:
+
+- Enumeration: one canonical service identification/Banner entry, CAPA and Nmap extension discovery, the interactive command reference, one authenticated mailbox enumeration path and message triage.
+- Vulnerability Discovery: USER-response comparison, TLS/STLS enforcement, certificate review, Dovecot logging configuration and product CVEs.
+- Exploitation: Hydra and Metasploit credential testing, plus curl-based mailbox retrieval. No second copy of the full manual login transcript.
+- References: RFC and official tool/vendor documentation only.
+
+Corrections grounded in authoritative sources:
+
+- RFC 2449 CAPA example is used as the capability transcript. USER is a defined CAPA capability; it is not itself a command result or an assumed universal line.
+- Nmap POP3 capability and NTLM examples are taken from official NSE documentation.
+- RFC 1939 STAT/LIST/UIDL/USER/PASS session values are used for the mailbox transcript, instead of fabricated Dovecot-specific output.
+- RFC 1939 explicitly permits a server to return +OK for USER even when the mailbox does not exist. Username enumeration therefore requires comparing known-valid and known-invalid accounts; a single +OK is not proof.
+- CVE-2020-12673 remains a cross-protocol note, not a general POP3 CVE: the Dovecot advisory identifies the affected product as the IMAP server, while the reproduction uses TCP/110.
+- Hydra POP3S examples use Hydra's generic SSL switch (-S) with port 995, not an unverified pop3s:// service URI.
+
+Sources checked in this pass:
+- RFC 1939: https://www.rfc-editor.org/rfc/rfc1939.html
+- RFC 2449: https://www.rfc-editor.org/rfc/rfc2449.html
+- Nmap pop3-capabilities: https://nmap.org/nsedoc/scripts/pop3-capabilities.html
+- Nmap pop3-ntlm-info: https://nmap.org/nsedoc/scripts/pop3-ntlm-info.html
+- Dovecot CVE-2020-12673 advisory: https://dovecot.org/list/dovecot-news/2020-August/000442.html
+- Hydra POP3 module source: https://github.com/vanhauser-thc/thc-hydra/blob/master/hydra-pop3.c
+
+This pass is a source and editorial review. No live POP3 server execution was performed.
