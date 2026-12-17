@@ -29,7 +29,7 @@ export function baseOptions(): BaseLayoutProps {
       },
       { type: 'main', text: '工具', url: '/docs/tools', active: 'nested-url' },
       { type: 'main', text: '载荷', url: '/docs/payloads', active: 'nested-url' },
-      { type: 'main', text: '决策树', url: '/docs/decision-trees', active: 'nested-url' },
+      { type: 'main', text: '决策树', url: '/tree/web', active: 'nested-url' },
     ],
     githubUrl: 'https://github.com/10010100111000/SECINDEX',
   };

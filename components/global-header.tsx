@@ -14,7 +14,7 @@ export const TOP_DOMAINS = [
   { key: 'internal-network', label: '内网', href: '/docs/internal-network' },
   { key: 'tools', label: '工具', href: '/docs/tools' },
   { key: 'payloads', label: '载荷', href: '/docs/payloads' },
-  { key: 'decision-trees', label: '决策树', href: '/docs/decision-trees' },
+  { key: 'decision-trees', label: '决策树', href: '/tree/web' },
 ] as const;
 
 function isActivePath(pathname: string, href: string) {

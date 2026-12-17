@@ -24,3 +24,329 @@ body {
   border-inline-end: 1px solid var(--color-fd-border);
   background-color: var(--color-fd-card);
 }
+
+/* ---- Decision tree (/tree) — typographic mind map, no cards ---- */
+.dt-root {
+  --dt-bg: #fafaf8;
+  --dt-panel: #ffffff;
+  --dt-code: #f1f1ee;
+  --dt-fg: #17171a;
+  --dt-fg-2: rgba(23, 23, 26, 0.64);
+  --dt-fg-3: rgba(23, 23, 26, 0.42);
+  --dt-hairline: rgba(23, 23, 26, 0.1);
+  --dt-edge: rgba(23, 23, 26, 0.42);
+  --dt-accent: #2563eb;
+  --dt-hit: #16a34a;
+  --dt-hover: rgba(23, 23, 26, 0.05);
+  /* one easing, two durations — motion only answers the user's action,
+     plus the single beam pulse on the active chain (see nodes.tsx) */
+  --dt-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --dt-dur-fast: 160ms;
+  --dt-dur: 260ms;
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: var(--dt-bg);
+  color: var(--dt-fg);
+  font-family: var(--font-inter, Inter), -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+  letter-spacing: -0.011em;
+}
+.dark .dt-root {
+  --dt-bg: #0a0a0b;
+  --dt-panel: #111113;
+  --dt-code: #0c0c0e;
+  --dt-fg: #f4f4f5;
+  --dt-fg-2: rgba(244, 244, 245, 0.62);
+  --dt-fg-3: rgba(244, 244, 245, 0.4);
+  --dt-hairline: rgba(255, 255, 255, 0.09);
+  --dt-edge: rgba(255, 255, 255, 0.4);
+  --dt-accent: #5b8def;
+  --dt-hit: #4ade80;
+  --dt-hover: rgba(255, 255, 255, 0.055);
+}
+.dt-root .react-flow { background: transparent; }
+.dt-animating .react-flow__node { transition: transform 380ms var(--dt-ease); }
+.dt-root .react-flow__attribution { background: transparent; color: var(--dt-fg-3); font-size: 10px; }
+
+/* top bar: one row of text, hairline below */
+.dt-topbar {
+  position: absolute; z-index: 20; top: 0; left: 0; right: 0; height: 52px;
+  display: flex; align-items: center; gap: 40px; padding: 0 24px;
+  background: var(--dt-bg);
+  border-bottom: 1px solid var(--dt-hairline);
+}
+.dt-brand { display: flex; align-items: baseline; gap: 8px; font-size: 13px; white-space: nowrap; }
+.dt-brand a { font-weight: 650; letter-spacing: 0.02em; color: var(--dt-fg); text-decoration: none; }
+.dt-brand-sep { color: var(--dt-fg-3); }
+.dt-brand-current { color: var(--dt-fg-2); }
+.dt-specialties { display: flex; gap: 26px; margin: 0 auto; }
+.dt-specialties button {
+  position: relative; padding: 10px 2px; font-size: 13.5px; font-weight: 500;
+  color: var(--dt-fg-3); white-space: nowrap;
+  transition: color var(--dt-dur-fast);
+}
+.dt-specialties button::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: -10px; height: 2px;
+  background: var(--dt-accent); border-radius: 2px;
+  transform: scaleX(0); transform-origin: left center;
+  transition: transform var(--dt-dur) var(--dt-ease);
+}
+.dt-specialties button:not(:disabled):hover { color: var(--dt-fg); }
+.dt-specialties button:not(:disabled):hover::after { transform: scaleX(1); }
+.dt-specialties button:disabled { cursor: not-allowed; opacity: 0.65; }
+.dt-specialties .dt-specialty-active { color: var(--dt-fg); font-weight: 600; }
+.dt-specialties .dt-specialty-active::after { transform: scaleX(1); }
+.dt-actions { display: flex; align-items: center; gap: 18px; margin-left: auto; }
+.dt-specialties + .dt-actions { margin-left: 0; }
+.dt-action {
+  display: flex; align-items: center; gap: 7px; font-size: 13px; color: var(--dt-fg-2);
+  padding: 8px 2px; transition: color var(--dt-dur-fast);
+}
+.dt-action:hover { color: var(--dt-fg); }
+.dt-action:active { opacity: 0.7; }
+.dt-action kbd {
+  font-family: var(--font-mono, ui-monospace, monospace); font-size: 11px;
+  color: var(--dt-fg-3);
+}
+.dt-action-icon {
+  display: grid; place-items: center; width: 32px; height: 32px; color: var(--dt-fg-2);
+  transition: color var(--dt-dur-fast);
+}
+.dt-action-icon:hover { color: var(--dt-fg); }
+.dt-action-icon:active { opacity: 0.7; }
+
+/* bottom-right weak controls */
+.dt-controls {
+  position: absolute; z-index: 20; right: 24px; bottom: 20px;
+  display: flex; align-items: center; gap: 14px;
+  font-size: 12.5px; color: var(--dt-fg-3);
+}
+.dt-controls button {
+  display: grid; place-items: center; color: var(--dt-fg-3); padding: 8px 6px;
+  transition: color var(--dt-dur-fast);
+}
+.dt-controls button:hover { color: var(--dt-fg); }
+.dt-controls button:active { opacity: 0.7; }
+.dt-zoom-label { min-width: 40px; text-align: center; font-variant-numeric: tabular-nums; }
+.dt-controls-sep { width: 1px; height: 14px; background: var(--dt-hairline); }
+
+/* typographic nodes */
+@keyframes dt-node-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.dt-node {
+  display: flex; align-items: center; gap: 10px;
+  width: 100%; height: 100%; padding: 4px 12px;
+  border-radius: 8px; cursor: pointer; user-select: none;
+  border: 1px solid transparent;
+  animation: dt-node-in 200ms var(--dt-ease) both;
+  transition: opacity 200ms, background var(--dt-dur-fast), border-color var(--dt-dur-fast);
+}
+.dt-node:hover { background: var(--dt-hover); border-color: var(--dt-hairline); }
+.dt-node-selected { background: var(--dt-hover); border-color: rgba(59, 130, 246, 0.45); }
+.dt-node-text { display: flex; flex-direction: column; min-width: 0; }
+.dt-node-title { white-space: nowrap; letter-spacing: -0.014em; transition: color var(--dt-dur-fast); }
+.dt-node-root .dt-node-title { font-size: 22px; font-weight: 650; letter-spacing: -0.024em; line-height: 1.15; }
+.dt-node-branch .dt-node-title { font-size: 17px; font-weight: 600; letter-spacing: -0.018em; }
+.dt-node-leaf .dt-node-title { font-size: 14px; font-weight: 500; }
+.dt-node-subtitle {
+  font-size: 11px; color: var(--dt-fg-3); white-space: nowrap;
+  overflow: hidden; text-overflow: ellipsis; margin-top: 2px;
+}
+.dt-node-leaf .dt-node-subtitle { font-family: var(--font-mono, ui-monospace, monospace); letter-spacing: -0.01em; }
+.dt-node-root .dt-node-subtitle { font-size: 11.5px; }
+.dt-node-meta { display: flex; align-items: baseline; gap: 8px; margin-left: auto; }
+.dt-node-count { font-size: 11.5px; color: var(--dt-fg-3); font-variant-numeric: tabular-nums; }
+.dt-node-toggle {
+  display: inline-block; font-size: 15px; font-weight: 400; color: var(--dt-fg-3);
+  width: 12px; text-align: center;
+  transition: color var(--dt-dur-fast), transform var(--dt-dur) var(--dt-ease);
+}
+.dt-node-toggle-open { transform: rotate(45deg); color: var(--dt-accent); }
+.dt-node:hover .dt-node-toggle { color: var(--dt-fg); }
+.dt-node-dimmed { opacity: 0.55; }
+.dt-node-active .dt-node-title, .dt-node-selected .dt-node-title { color: var(--dt-accent); }
+.dt-node-clear { opacity: 0.45; }
+.dt-node-clear .dt-node-title { text-decoration: line-through; text-decoration-color: var(--dt-fg-3); }
+.dt-node-dot {
+  display: inline-block; width: 6px; height: 6px; border-radius: 999px;
+  background: var(--dt-hit); margin-left: 8px; vertical-align: 2px;
+}
+.dt-node-hit .dt-node-title { color: var(--dt-hit); }
+.dt-handle { opacity: 0; pointer-events: none; width: 1px; height: 1px; min-width: 0; min-height: 0; border: none; }
+
+/* tapered branches; the PulseBeams gradient pulse (nodes.tsx) is the
+   only moving part, and only on the hovered/selected chain */
+.dt-edge-group { transition: opacity 200ms; }
+.dt-edge-group-dimmed { opacity: 0.5; }
+.dt-edge { fill: var(--dt-edge); transition: fill 200ms; }
+.dt-edge-group-active .dt-edge { fill: rgba(59, 130, 246, 0.4); }
+.dt-beam { fill: none; stroke-linecap: round; pointer-events: none; }
+
+/* drawer: solid panel, hairline left */
+@keyframes dt-drawer-in {
+  from { opacity: 0; transform: translateX(24px); }
+  to { opacity: 1; transform: none; }
+}
+.dt-drawer {
+  position: absolute; z-index: 30; top: 52px; right: 0; bottom: 0;
+  width: 420px; max-width: calc(100vw - 24px); overflow-y: auto;
+  padding: 28px 28px 32px;
+  background: var(--dt-panel);
+  border-left: 1px solid var(--dt-hairline);
+  animation: dt-drawer-in 280ms var(--dt-ease) both;
+  box-shadow: -24px 0 64px rgba(0, 0, 0, 0.28);
+  scrollbar-width: thin;
+}
+.dt-drawer-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.dt-breadcrumb { font-size: 12px; color: var(--dt-fg-3); }
+.dt-breadcrumb strong { color: var(--dt-fg-2); font-weight: 550; }
+.dt-icon-btn {
+  display: grid; place-items: center; width: 28px; height: 28px; border-radius: 6px;
+  color: var(--dt-fg-2); transition: color 0.2s, background 0.2s; flex-shrink: 0;
+}
+.dt-icon-btn:hover { background: var(--dt-hover); color: var(--dt-fg); }
+.dt-drawer h2 { font-size: 22px; font-weight: 650; letter-spacing: -0.026em; margin-top: 16px; }
+.dt-drawer-signal {
+  margin-top: 6px; font-size: 12.5px; color: var(--dt-fg-3);
+  font-family: var(--font-mono, ui-monospace, monospace);
+}
+.dt-drawer-desc { margin-top: 14px; font-size: 14px; line-height: 1.7; color: var(--dt-fg-2); }
+.dt-segmented {
+  position: relative; display: flex; gap: 24px; margin-top: 22px;
+  border-bottom: 1px solid var(--dt-hairline);
+}
+.dt-segmented-indicator {
+  position: absolute; left: 0; bottom: -1px; width: 44px; height: 2px;
+  border-radius: 2px; background: linear-gradient(90deg, #3b82f6, #22d3ee);
+  transition: transform var(--dt-dur) var(--dt-ease);
+}
+.dt-segmented button {
+  width: 44px; text-align: left; padding: 0 0 9px; font-size: 13.5px; font-weight: 500;
+  color: var(--dt-fg-3); transition: color var(--dt-dur-fast);
+}
+.dt-segmented button:hover { color: var(--dt-fg); }
+.dt-segmented .dt-segmented-active { color: var(--dt-fg); font-weight: 600; }
+.dt-drawer section { margin-top: 24px; }
+.dt-drawer h3 {
+  font-size: 11px; font-weight: 600; letter-spacing: 0.09em; text-transform: uppercase;
+  color: var(--dt-fg-3); margin-bottom: 8px;
+}
+.dt-drawer section p { font-size: 13.5px; line-height: 1.7; color: var(--dt-fg-2); }
+.dt-commands { display: flex; flex-direction: column; gap: 10px; }
+.dt-command { border: 1px solid var(--dt-hairline); border-radius: 8px; background: var(--dt-code); overflow: hidden; }
+.dt-command-head {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 6px 8px 6px 14px; font-size: 12px; font-weight: 550; color: var(--dt-fg-2);
+  border-bottom: 1px solid var(--dt-hairline);
+}
+.dt-command pre {
+  padding: 12px 14px; font-size: 12.5px; line-height: 1.6; overflow-x: auto;
+  font-family: var(--font-mono, ui-monospace, monospace); color: var(--dt-fg);
+  white-space: pre; scrollbar-width: thin;
+}
+.dt-copy-ok { color: var(--dt-hit); }
+.dt-copy-btn {
+  display: inline-flex; align-items: center; gap: 6px; padding: 5px 9px;
+  border-radius: 6px; font-size: 12px; color: var(--dt-fg-2);
+  transition: color var(--dt-dur-fast), background var(--dt-dur-fast);
+}
+.dt-copy-btn:hover { background: var(--dt-hover); color: var(--dt-fg); }
+.dt-copy-btn:active { opacity: 0.7; }
+.dt-copy-btn .dt-copy-label { min-width: 30px; text-align: right; }
+.dt-copy-done { color: var(--dt-hit); background: rgba(74, 222, 128, 0.1); }
+.dt-clue {
+  width: 100%; padding: 11px 13px; border-radius: 8px; resize: vertical;
+  background: var(--dt-code); border: 1px solid var(--dt-hairline);
+  font-size: 13.5px; line-height: 1.6; color: var(--dt-fg); outline: none;
+}
+.dt-clue:focus { border-color: var(--dt-accent); }
+.dt-doc-link {
+  display: inline-flex; align-items: center; gap: 6px; margin-top: 26px;
+  font-size: 13.5px; font-weight: 550; color: var(--dt-accent); text-decoration: none;
+}
+.dt-doc-link:hover { text-decoration: underline; text-underline-offset: 4px; }
+
+/* target popover */
+@keyframes dt-pop-in {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: none; }
+}
+.dt-target {
+  position: absolute; z-index: 30; top: 60px; right: 24px; width: 300px;
+  padding: 18px; border-radius: 12px;
+  background: var(--dt-panel); border: 1px solid var(--dt-hairline);
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.28);
+  transform-origin: top right;
+  animation: dt-pop-in 180ms var(--dt-ease) both;
+}
+.dt-target h3 { font-size: 14px; font-weight: 600; letter-spacing: -0.02em; margin-bottom: 12px; }
+.dt-target label { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
+.dt-target label span {
+  width: 62px; font-size: 11.5px; font-weight: 600; color: var(--dt-fg-3);
+  font-family: var(--font-mono, ui-monospace, monospace);
+}
+.dt-target label input:not([type="checkbox"]) {
+  flex: 1; min-width: 0; padding: 7px 10px; border-radius: 6px;
+  background: var(--dt-code); border: 1px solid var(--dt-hairline); outline: none;
+  font-size: 13px; font-family: var(--font-mono, ui-monospace, monospace); color: var(--dt-fg);
+}
+.dt-target input:focus { border-color: var(--dt-accent); }
+.dt-proxy { justify-content: space-between; }
+.dt-proxy span { width: auto !important; font-family: inherit !important; font-size: 13px !important; color: var(--dt-fg-2) !important; }
+
+/* command palette: solid, restrained */
+@keyframes dt-overlay-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes dt-palette-in {
+  from { opacity: 0; transform: translateX(-50%) translateY(6px); }
+  to { opacity: 1; transform: translateX(-50%) translateY(0); }
+}
+.dt-palette-overlay {
+  position: fixed; inset: 0; z-index: 50; background: rgba(4, 4, 6, 0.5);
+  backdrop-filter: blur(3px); animation: dt-overlay-in 180ms ease both;
+}
+.dt-palette-content {
+  position: fixed; z-index: 51; top: 15vh; left: 50%; transform: translateX(-50%);
+  width: 560px; max-width: calc(100vw - 32px); border-radius: 12px; overflow: hidden;
+  background: #141416; color: #f4f4f5;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 32px 80px rgba(0, 0, 0, 0.5);
+  animation: dt-palette-in 200ms var(--dt-ease) both;
+  font-family: var(--font-inter, Inter), -apple-system, "PingFang SC", sans-serif;
+}
+.dt-palette-content [cmdk-input] {
+  width: 100%; padding: 16px 18px; background: transparent; border: none; outline: none;
+  font-size: 15px; color: #f4f4f5; border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+}
+.dt-palette-content [cmdk-list] { max-height: 380px; overflow-y: auto; padding: 6px; }
+.dt-palette-content [cmdk-group-heading] {
+  padding: 10px 12px 5px; font-size: 11px; font-weight: 600;
+  letter-spacing: 0.08em; color: rgba(244, 244, 245, 0.4);
+}
+.dt-palette-content [cmdk-item] {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 16px;
+  padding: 9px 12px; border-radius: 6px; font-size: 14px; cursor: pointer;
+}
+.dt-palette-content [cmdk-item] { transition: background var(--dt-dur-fast); }
+.dt-palette-content [cmdk-item][data-selected="true"] { background: rgba(59, 130, 246, 0.16); }
+.dt-palette-signal {
+  font-size: 11.5px; color: rgba(244, 244, 245, 0.42); white-space: nowrap;
+  overflow: hidden; text-overflow: ellipsis;
+  font-family: var(--font-mono, ui-monospace, monospace);
+}
+.dt-palette-content [cmdk-empty] { padding: 28px; text-align: center; color: rgba(244, 244, 245, 0.45); font-size: 14px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .dt-root *, .dt-root *::before, .dt-root *::after,
+  .dt-palette-overlay, .dt-palette-content, .dt-palette-content [cmdk-item] {
+    animation: none !important;
+    transition: none !important;
+  }
+  .dt-beam { display: none; }
+}
+@media (max-width: 1100px) {
+  .dt-topbar { gap: 20px; padding: 0 16px; }
+  .dt-specialties { gap: 16px; }
+  .dt-brand-current, .dt-brand-sep { display: none; }
+}
