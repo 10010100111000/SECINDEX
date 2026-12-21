@@ -1,25 +1,14 @@
 'use client';
 
-import '@xyflow/react/dist/style.css';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  ReactFlow,
-  ReactFlowProvider,
-  useNodesState,
-  useReactFlow,
-  useViewport,
-  type Edge,
-  type Node,
-} from '@xyflow/react';
+import type { Edge, Node } from '@xyflow/react';
+import { MindMapCanvas, MindMapProvider, useMindMap, useViewport } from './canvas';
 import { Command } from 'cmdk';
 import { Minus, Moon, Plus, Search, Sun, Target } from 'lucide-react';
 import { SPECIALTIES, WEB_TREE, findLeaf } from './data';
-import { FlowEdge, TreeNode, type TreeNodeData } from './nodes';
+import type { TreeNodeData } from './nodes';
 import { DecisionDrawer } from './drawer';
 import { fillVars, useDecisionTreeStore, type TargetVars } from './store';
-
-const nodeTypes = { tree: TreeNode };
-const edgeTypes = { flow: FlowEdge };
 
 type TreeFlowNode = Node<TreeNodeData>;
 
@@ -45,20 +34,20 @@ function measure(text: string, px: number, mono = false): number {
 }
 
 const ROOT = { title: 'Web 渗透测试', subtitle: '决策树 · 按流程展开' };
-const ROOT_W = Math.ceil(measure(ROOT.title, 22)) + 24;
-const ROOT_H = 54;
-const BRANCH_H = 38;
-const LEAF_H = 44;
-const LEAF_SLOT = 48;
+const ROOT_W = Math.ceil(measure(ROOT.title, 15)) + 36;
+const ROOT_H = 46;
+const BRANCH_H = 40;
+const LEAF_H = 38;
+const LEAF_SLOT = 52;
 const BLOCK_GAP = 26;
 
 function branchWidth(title: string): number {
-  return Math.ceil(measure(title, 17)) + 66; // count + toggle + padding
+  return Math.ceil(measure(title, 14)) + 32; // label padding
 }
-function leafWidth(title: string, signal: string): number {
+function leafWidth(title: string): number {
   return Math.min(
     320,
-    Math.ceil(Math.max(measure(title, 14), measure(signal, 11, true))) + 46,
+    Math.ceil(measure(title, 13.5)) + 28,
   );
 }
 
@@ -86,9 +75,9 @@ function buildGraph(
   const active = (id: string) => Boolean(focusId) && activeIds.has(id);
 
   // Manual tidy layout with breathing room — no rigid dagre grid.
-  const branchX = ROOT_W + 260;
+  const branchX = ROOT_W + 124;
   const maxBranchW = Math.max(...WEB_TREE.map((b) => branchWidth(b.title)));
-  const leafX = branchX + maxBranchW + 300;
+  const leafX = branchX + maxBranchW + 124;
 
   const blocks = WEB_TREE.map((branch) => {
     const isExpanded = expanded.includes(branch.id);
@@ -150,7 +139,7 @@ function buildGraph(
           id: leaf.id,
           type: 'tree',
           position: { x: leafX, y: leafCenterY - LEAF_H / 2 },
-          width: leafWidth(leaf.title, leaf.signal),
+          width: leafWidth(leaf.title),
           height: LEAF_H,
           selected: selectedId === leaf.id,
           data: {
@@ -212,39 +201,19 @@ function DecisionTreeCanvas() {
       id ? 45 : 140,
     );
   }, []);
+  useEffect(() => () => { if (hoverTimer.current) window.clearTimeout(hoverTimer.current); }, []);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [targetOpen, setTargetOpen] = useState(false);
   const [dark, setDark] = useState(true);
-  const [animating, setAnimating] = useState(false);
-  const draggedRef = useRef<Map<string, { x: number; y: number }>>(new Map());
-  const flow = useReactFlow();
-
-  const graph = useMemo(
-    () => buildGraph(expanded, status, hoverId, selectedId),
-    [expanded, status, hoverId, selectedId],
-  );
-  const laidOut = useMemo(
-    () =>
-      graph.nodes.map((node) => {
-        const dragged = draggedRef.current.get(node.id);
-        return dragged ? { ...node, position: dragged } : node;
-      }),
-    [graph],
-  );
-
-  const [nodes, setNodes, onNodesChange] = useNodesState<TreeFlowNode>(laidOut);
-  useEffect(() => {
-    setNodes(laidOut);
-  }, [laidOut, setNodes]);
-
-  const animateLayout = useCallback(() => {
-    setAnimating(true);
-    window.setTimeout(() => setAnimating(false), 400);
-  }, []);
+  const flow = useMindMap();
+  const pendingFit = useRef(false);
+  const pendingFocus = useRef<string | null>(null);
+  const graph = useMemo(() => buildGraph(expanded, status, hoverId, selectedId), [expanded, status, hoverId, selectedId]);
+  const nodes = graph.nodes;
 
   const fitAll = useCallback(() => {
-    flow.fitView({ duration: 480, padding: 0.08, maxZoom: 1.08 });
+    flow.fitView({ duration: 280, padding: 0.08, maxZoom: 1.08 });
   }, [flow]);
 
   const focusNode = useCallback(
@@ -255,7 +224,7 @@ function DecisionTreeCanvas() {
       const height = node.measured?.height ?? node.height ?? 40;
       flow.setCenter(node.position.x + width / 2 + xOffset, node.position.y + height / 2, {
         zoom,
-        duration: 480,
+        duration: 280,
       });
     },
     [flow],
@@ -268,10 +237,9 @@ function DecisionTreeCanvas() {
       expandBranch(found.branch.id);
       setHoverId(null, true);
       setSelectedId(leafId);
-      animateLayout();
-      window.setTimeout(() => focusNode(leafId, 1.1, 200), 80);
+      pendingFocus.current = leafId;
     },
-    [animateLayout, expandBranch, focusNode],
+    [expandBranch],
   );
 
   useEffect(() => {
@@ -284,7 +252,8 @@ function DecisionTreeCanvas() {
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement;
-      const typing = ['INPUT', 'TEXTAREA'].includes(target.tagName);
+      const typing = target.isContentEditable || ['INPUT', 'TEXTAREA', 'BUTTON'].includes(target.tagName);
+      if (paletteOpen && event.key !== 'Escape' && !event.metaKey && !event.ctrlKey) return;
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault();
         setPaletteOpen((open) => !open);
@@ -316,64 +285,52 @@ function DecisionTreeCanvas() {
         if (findLeaf(next)) setSelectedId(next);
         focusNode(next, Math.max(flow.getZoom(), 0.95));
       } else if (event.key === 'Enter' && hoverId && WEB_TREE.some((b) => b.id === hoverId)) {
-        animateLayout();
+        pendingFocus.current = hoverId;
         toggleBranch(hoverId);
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [animateLayout, flow, focusNode, hoverId, nodes, paletteOpen, proxy, selectedId, setStatus, toggleBranch, vars]);
+  }, [flow, focusNode, hoverId, nodes, paletteOpen, proxy, selectedId, setStatus, toggleBranch, vars]);
+
+  useEffect(() => {
+    if (pendingFit.current) { pendingFit.current = false; fitAll(); }
+    const id = pendingFocus.current;
+    if (!id) return;
+    pendingFocus.current = null;
+    const branch = WEB_TREE.find(item => item.id === id);
+    if (branch && expanded.includes(id)) {
+      flow.fitView({ nodes: [id, ...branch.leaves.map(leaf => leaf.id)].map(id => ({ id })), duration: 280, padding: 0.18, maxZoom: 1.15 });
+    } else if (branch) {
+      fitAll();
+    } else {
+      focusNode(id, flow.getZoom());
+    }
+  }, [nodes, expanded, selectedId, flow, focusNode]);
 
   const selected = selectedId ? findLeaf(selectedId) : null;
 
   return (
-    <div className={`dt-root ${animating ? 'dt-animating' : ''} ${selected ? 'dt-has-drawer' : ''}`}>
-      <ReactFlow
+    <div className={`dt-root ${dark ? 'dt-theme-dark' : ''} ${selected ? 'dt-has-drawer' : ''}`}>
+      <MindMapCanvas
         nodes={nodes}
         edges={graph.edges}
-        onNodesChange={onNodesChange}
-        nodeTypes={nodeTypes}
-        edgeTypes={edgeTypes}
-        fitView
-        fitViewOptions={{ padding: 0.08, maxZoom: 1.08 }}
-        minZoom={0.25}
-        maxZoom={1.9}
-        nodesConnectable={false}
-        elementsSelectable
-        panOnDrag
-        zoomOnScroll
-        zoomOnPinch
-        zoomOnDoubleClick={false}
+        selectedId={selectedId}
         onNodeMouseEnter={(_, node) => setHoverId(node.id)}
         onNodeMouseLeave={() => setHoverId(null)}
-        onPaneMouseEnter={() => setHoverId(null)}
-        onPaneMouseLeave={() => setHoverId(null)}
         onNodeClick={(_, node) => {
-          if (WEB_TREE.some((branch) => branch.id === node.id)) {
-            animateLayout();
+          if (WEB_TREE.some(branch => branch.id === node.id)) {
+            pendingFocus.current = node.id;
+            const branch = WEB_TREE.find(item => item.id === node.id);
+            if (branch?.leaves.some(leaf => leaf.id === selectedId)) setSelectedId(null);
             toggleBranch(node.id);
-            window.setTimeout(() => {
-              const branch = WEB_TREE.find((item) => item.id === node.id);
-              const ids = ['root', node.id, ...(branch?.leaves.map((leaf) => leaf.id) ?? [])];
-              flow.fitView({
-                nodes: ids.map((id) => ({ id })),
-                duration: 480,
-                padding: 0.14,
-                maxZoom: 1.08,
-              });
-            }, 60);
           } else if (node.id !== 'root') {
             setHoverId(null, true);
             setSelectedId(node.id);
-            focusNode(node.id, flow.getZoom(), 190);
+            pendingFocus.current = node.id;
           }
         }}
-        onNodeDoubleClick={(_, node) => focusNode(node.id, 1.25)}
-        onNodeDragStop={(_, node) => draggedRef.current.set(node.id, node.position)}
-        onPaneClick={() => {
-          setSelectedId(null);
-          setTargetOpen(false);
-        }}
+        onPaneClick={() => { setSelectedId(null); setTargetOpen(false); }}
       />
 
       <header className="dt-topbar" onMouseEnter={() => setHoverId(null, true)}>
@@ -466,9 +423,8 @@ function DecisionTreeCanvas() {
         <button
           type="button"
           onClick={() => {
-            animateLayout();
+            pendingFit.current = true;
             expandAll();
-            window.setTimeout(fitAll, 60);
           }}
         >
           展开
@@ -476,10 +432,9 @@ function DecisionTreeCanvas() {
         <button
           type="button"
           onClick={() => {
-            animateLayout();
+            pendingFit.current = true;
             collapseAll();
             setSelectedId(null);
-            window.setTimeout(fitAll, 60);
           }}
         >
           收起
@@ -487,9 +442,6 @@ function DecisionTreeCanvas() {
         <button
           type="button"
           onClick={() => {
-            draggedRef.current.clear();
-            animateLayout();
-            setNodes(laidOut);
             fitAll();
           }}
         >
@@ -552,8 +504,8 @@ function DecisionTreeCanvas() {
 
 export function DecisionTree() {
   return (
-    <ReactFlowProvider>
+    <MindMapProvider>
       <DecisionTreeCanvas />
-    </ReactFlowProvider>
+    </MindMapProvider>
   );
 }
