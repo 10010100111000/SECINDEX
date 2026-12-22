@@ -349,7 +349,10 @@ export function MindMapCanvas(props: Props) {
     for (const [id, end] of next) {
       if (previous.has(id)) continue;
       const parentId = edgeSources.current.get(id);
-      const parent = parentId ? frames.current.get(parentId) : undefined;
+      // Parents are emitted before descendants by buildGraph. Read the
+      // working map so a newly-added child can originate from a parent
+      // that is itself being introduced in this same expansion.
+      const parent = parentId ? previous.get(parentId) : undefined;
       previous.set(id, {
         ...end,
         x: parent ? parent.x + (parent.node.width || 160) + 20 : end.x,
@@ -361,12 +364,14 @@ export function MindMapCanvas(props: Props) {
     for (const [id, old] of previous) {
       if (next.has(id)) continue;
       const parentId = parents.current.get(id);
-      const parent = propsRef.current.nodes.find((node) => node.id === parentId);
+      // If the parent is also collapsing, use its own destination so nested
+      // descendants fold toward the nearest surviving ancestor in one motion.
+      const parent = parentId ? next.get(parentId) : undefined;
       next.set(id, {
         ...old,
-        x: parent ? parent.position.x + parent.width + 20 : old.x,
+        x: parent ? parent.x + parent.node.width + 20 : old.x,
         y: parent
-          ? parent.position.y + parent.height / 2 - (old.node.height || 38) / 2
+          ? parent.y + parent.node.height / 2 - (old.node.height || 38) / 2
           : old.y,
         opacity: 0,
       });
