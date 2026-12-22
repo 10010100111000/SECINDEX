@@ -18,6 +18,8 @@ export interface TreeLeaf {
   /** content/docs 中已存在的专题页；不存在则不填，不编造链接 */
   doc?: string;
   aliases: string[];
+  /** Optional nested decision points; terminal items remain detail pages. */
+  children?: TreeLeaf[];
 }
 
 export interface TreeBranch {
@@ -562,10 +564,50 @@ export const SPECIALTIES = [
   { id: 'internal', label: '内网横向', enabled: false },
 ] as const;
 
-export function findLeaf(leafId: string): { branch: TreeBranch; leaf: TreeLeaf } | null {
+export function findLeaf(leafId: string): { branch: TreeBranch; leaf: TreeLeaf; path: string[]; ancestorIds: string[] } | null {
   for (const branch of WEB_TREE) {
-    const leaf = branch.leaves.find((item) => item.id === leafId);
-    if (leaf) return { branch, leaf };
+    const visit = (
+      items: TreeLeaf[],
+      path: string[],
+      ancestorIds: string[],
+    ): { branch: TreeBranch; leaf: TreeLeaf; path: string[]; ancestorIds: string[] } | null => {
+      for (const item of items) {
+        const nextPath = [...path, item.title];
+        if (item.id === leafId && !item.children?.length) {
+          return { branch, leaf: item, path: nextPath, ancestorIds };
+        }
+        if (item.children?.length) {
+          const found = visit(item.children, nextPath, [...ancestorIds, item.id]);
+          if (found) return found;
+        }
+      }
+      return null;
+    };
+    const found = visit(branch.leaves, [branch.title], [branch.id]);
+    if (found) return found;
   }
   return null;
+}
+
+export function getTerminalLeaves(items: TreeLeaf[]): TreeLeaf[] {
+  return items.flatMap((item) =>
+    item.children?.length ? getTerminalLeaves(item.children) : [item],
+  );
+}
+
+export function getExpandableIds(): string[] {
+  const ids: string[] = [];
+  const visit = (items: TreeLeaf[]) => {
+    for (const item of items) {
+      if (item.children?.length) {
+        ids.push(item.id);
+        visit(item.children);
+      }
+    }
+  };
+  for (const branch of WEB_TREE) {
+    ids.push(branch.id);
+    visit(branch.leaves);
+  }
+  return ids;
 }

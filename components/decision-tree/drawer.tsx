@@ -9,6 +9,7 @@ import { fillVars, type NodeStatus, type TargetVars } from './store';
 interface DrawerProps {
   branch: TreeBranch;
   leaf: TreeLeaf;
+  path: string[];
   status: NodeStatus;
   clue: string;
   vars: TargetVars;
@@ -52,6 +53,7 @@ function CommandBlock({ label, cmd }: { label: string; cmd: string }) {
 export function DecisionDrawer({
   branch,
   leaf,
+  path,
   status,
   clue,
   vars,
@@ -64,8 +66,10 @@ export function DecisionDrawer({
     <aside className="dt-drawer" aria-label={`${leaf.title} 详情`}>
       <div className="dt-drawer-head">
         <div className="dt-breadcrumb">
-          Web 渗透测试 <span>/</span> {branch.title} <span>/</span>{' '}
-          <strong>{leaf.title}</strong>
+          Web 渗透测试{' '}
+          {path.map((part, index) => (
+            <span key={part + index}> / <strong>{part}</strong></span>
+          ))}
         </div>
         <button type="button" aria-label="关闭详情" className="dt-icon-btn" onClick={onClose}>
           <X size={16} />

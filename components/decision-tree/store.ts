@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { getExpandableIds } from './data';
 import { persist } from 'zustand/middleware';
 
 export type NodeStatus = 'pending' | 'hit' | 'clear';
@@ -48,7 +49,7 @@ export const useDecisionTreeStore = create<DecisionTreeState>()(
         ),
       expandAll: () =>
         set({
-          expanded: ['recon', 'discovery', 'auth', 'injection', 'file-request', 'logic-api', 'rce-creds'],
+          expanded: getExpandableIds(),
         }),
       collapseAll: () => set({ expanded: [] }),
       setStatus: (id, status) =>

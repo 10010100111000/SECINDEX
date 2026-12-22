@@ -1,22 +1,36 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { Edge, Node } from '@xyflow/react';
 import { MindMapCanvas, MindMapProvider, useMindMap, useViewport } from './canvas';
+import type { MindMapEdge, MindMapNode, TreeNodeData } from './nodes';
 import { Command } from 'cmdk';
 import { Minus, Moon, Plus, Search, Sun, Target } from 'lucide-react';
-import { SPECIALTIES, WEB_TREE, findLeaf } from './data';
-import type { TreeNodeData } from './nodes';
+import { SPECIALTIES, WEB_TREE, findLeaf, getTerminalLeaves } from './data';
+import type { TreeBranch, TreeLeaf } from './data';
 import { DecisionDrawer } from './drawer';
 import { fillVars, useDecisionTreeStore, type TargetVars } from './store';
 
-type TreeFlowNode = Node<TreeNodeData>;
+type LayoutItem = {
+  id: string;
+  title: string;
+  subtitle: string;
+  children: LayoutItem[];
+  kind: 'branch' | 'leaf';
+  leaf?: TreeLeaf;
+};
 
-/** Rough text measure so text-only nodes hug their words (CJK ≈ 1em). */
+const ROOT = { title: 'Web 渗透测试', subtitle: '决策树 · 按流程展开' };
+const ROOT_H = 46;
+const BRANCH_H = 40;
+const LEAF_H = 42;
+const COLUMN_GAP = 118;
+const ROOT_GAP = 28;
+const CHILD_GAP = 18;
+
 function measure(text: string, px: number, mono = false): number {
   let width = 0;
   for (const ch of text) {
-    if (/[\u1100-\u115f\u2e80-\ua4cf\uac00-\ud7a3\uf900-\ufaff\ufe30-\ufe4f\uff00-\uff60\uffe0-\uffe6]/.test(ch)) {
+    if (/[\\u1100-\\u115f\\u2e80-\\ua4cf\\uac00-\\ud7a3\\uf900-\\ufaff\\ufe30-\\ufe4f\\uff00-\\uff60\\uffe0-\\uffe6]/.test(ch)) {
       width += px;
     } else if (ch === ' ') {
       width += px * 0.3;
@@ -33,22 +47,39 @@ function measure(text: string, px: number, mono = false): number {
   return width;
 }
 
-const ROOT = { title: 'Web 渗透测试', subtitle: '决策树 · 按流程展开' };
-const ROOT_W = Math.ceil(measure(ROOT.title, 15)) + 36;
-const ROOT_H = 46;
-const BRANCH_H = 40;
-const LEAF_H = 38;
-const LEAF_SLOT = 52;
-const BLOCK_GAP = 26;
-
 function branchWidth(title: string): number {
-  return Math.ceil(measure(title, 14)) + 32; // label padding
+  return Math.ceil(measure(title, 14)) + 62;
 }
-function leafWidth(title: string): number {
-  return Math.min(
-    320,
-    Math.ceil(measure(title, 13.5)) + 28,
-  );
+function leafWidth(title: string, signal: string): number {
+  return Math.min(340, Math.ceil(Math.max(measure(title, 13.5), measure(signal, 10.5, true))) + 30);
+}
+function toLayoutLeaf(leaf: TreeLeaf): LayoutItem {
+  const children = (leaf.children ?? []).map(toLayoutLeaf);
+  return {
+    id: leaf.id,
+    title: leaf.title,
+    subtitle: leaf.signal,
+    children,
+    kind: children.length ? 'branch' : 'leaf',
+    leaf,
+  };
+}
+function descendantsOf(id: string, edges: MindMapEdge[]): string[] {
+  const children = new Map<string, string[]>();
+  for (const edge of edges) {
+    const list = children.get(edge.source) ?? [];
+    list.push(edge.target);
+    children.set(edge.source, list);
+  }
+  const result: string[] = [];
+  const visit = (parent: string) => {
+    for (const child of children.get(parent) ?? []) {
+      result.push(child);
+      visit(child);
+    }
+  };
+  visit(id);
+  return result;
 }
 
 function buildGraph(
@@ -56,113 +87,138 @@ function buildGraph(
   status: Record<string, 'pending' | 'hit' | 'clear'>,
   hoverId: string | null,
   selectedId: string | null,
-): { nodes: TreeFlowNode[]; edges: Edge[] } {
+): { nodes: MindMapNode[]; edges: MindMapEdge[] } {
+  const expandedSet = new Set(expanded);
+  const roots: LayoutItem[] = WEB_TREE.map((branch) => ({
+    id: branch.id,
+    title: branch.title,
+    subtitle: branch.subtitle,
+    children: branch.leaves.map(toLayoutLeaf),
+    kind: 'branch',
+  }));
+
+  const parentById = new Map<string, string>();
+  const register = (items: LayoutItem[], parentId: string) => {
+    for (const item of items) {
+      parentById.set(item.id, parentId);
+      register(item.children, item.id);
+    }
+  };
+  register(roots, 'root');
+
   const focusId = hoverId ?? selectedId;
-  // Ancestor chain only — never descendants. Hovering a branch must not
-  // light up its leaves, and hovering the root lights up nothing but itself.
   const activeIds = new Set<string>();
   if (focusId) {
-    activeIds.add(focusId);
-    if (focusId !== 'root') {
-      activeIds.add('root');
-      const parent = WEB_TREE.find((branch) =>
-        branch.leaves.some((leaf) => leaf.id === focusId),
-      );
-      if (parent) activeIds.add(parent.id);
+    let current: string | undefined = focusId;
+    while (current) {
+      activeIds.add(current);
+      current = parentById.get(current);
     }
+    activeIds.add('root');
   }
   const dim = (id: string) => Boolean(hoverId) && !activeIds.has(id);
   const active = (id: string) => Boolean(focusId) && activeIds.has(id);
 
-  // Manual tidy layout with breathing room — no rigid dagre grid.
-  const branchX = ROOT_W + 124;
-  const maxBranchW = Math.max(...WEB_TREE.map((b) => branchWidth(b.title)));
-  const leafX = branchX + maxBranchW + 124;
+  const widthOf = (item: LayoutItem) =>
+    item.kind === 'branch' ? branchWidth(item.title) : leafWidth(item.title, item.subtitle);
+  const depthWidths = new Map<number, number>([[0, Math.ceil(measure(ROOT.title, 15)) + 36]]);
+  const collectWidths = (items: LayoutItem[], depth: number) => {
+    for (const item of items) {
+      depthWidths.set(depth, Math.max(depthWidths.get(depth) ?? 0, widthOf(item)));
+      if (item.children.length && expandedSet.has(item.id)) collectWidths(item.children, depth + 1);
+    }
+  };
+  collectWidths(roots, 1);
+  const xByDepth = new Map<number, number>([[0, 0]]);
+  const maxDepth = Math.max(...depthWidths.keys());
+  for (let depth = 1; depth <= maxDepth; depth += 1) {
+    xByDepth.set(depth, (xByDepth.get(depth - 1) ?? 0) + (depthWidths.get(depth - 1) ?? 0) + COLUMN_GAP);
+  }
 
-  const blocks = WEB_TREE.map((branch) => {
-    const isExpanded = expanded.includes(branch.id);
-    const leavesH = isExpanded ? branch.leaves.length * LEAF_SLOT : 0;
-    return { branch, isExpanded, height: Math.max(52, leavesH) };
-  });
-  const totalH =
-    blocks.reduce((sum, block) => sum + block.height, 0) + BLOCK_GAP * (blocks.length - 1);
+  const heightCache = new Map<string, number>();
+  const subtreeHeight = (item: LayoutItem): number => {
+    const cached = heightCache.get(item.id);
+    if (cached !== undefined) return cached;
+    const own = item.kind === 'branch' ? BRANCH_H : LEAF_H;
+    if (!item.children.length || !expandedSet.has(item.id)) {
+      heightCache.set(item.id, own);
+      return own;
+    }
+    const childrenHeight =
+      item.children.reduce((sum, child) => sum + subtreeHeight(child), 0) +
+      CHILD_GAP * (item.children.length - 1);
+    const result = Math.max(own, childrenHeight);
+    heightCache.set(item.id, result);
+    return result;
+  };
 
-  const nodes: TreeFlowNode[] = [
+  const totalHeight =
+    roots.reduce((sum, item) => sum + subtreeHeight(item), 0) +
+    ROOT_GAP * Math.max(0, roots.length - 1);
+  const rootWidth = depthWidths.get(0) ?? 140;
+  const nodes: MindMapNode[] = [
     {
       id: 'root',
-      type: 'tree',
-      position: { x: 0, y: totalH / 2 - ROOT_H / 2 },
-      width: ROOT_W,
+      position: { x: 0, y: totalHeight / 2 - ROOT_H / 2 },
+      width: rootWidth,
       height: ROOT_H,
       data: {
         kind: 'root',
         title: ROOT.title,
         subtitle: ROOT.subtitle,
-        dimmed: dim('root'),
         active: active('root'),
+        dimmed: dim('root'),
+        depth: 0,
       },
     },
   ];
-  const edges: Edge[] = [];
+  const edges: MindMapEdge[] = [];
 
-  let cursorY = 0;
-  blocks.forEach(({ branch, isExpanded, height }, branchIndex) => {
-    const centerY = cursorY + height / 2;
-    nodes.push({
-      id: branch.id,
-      type: 'tree',
-      position: { x: branchX, y: centerY - BRANCH_H / 2 },
-      width: branchWidth(branch.title),
-      height: BRANCH_H,
+  const place = (item: LayoutItem, depth: number, top: number, parentId: string) => {
+    const ownHeight = item.kind === 'branch' ? BRANCH_H : LEAF_H;
+    const height = subtreeHeight(item);
+    const y = top + (height - ownHeight) / 2;
+    const node: MindMapNode = {
+      id: item.id,
+      position: { x: xByDepth.get(depth) ?? depth * COLUMN_GAP, y },
+      width: widthOf(item),
+      height: ownHeight,
       data: {
-        kind: 'branch',
-        title: branch.title,
-        subtitle: branch.subtitle,
-        expanded: isExpanded,
-        leafCount: branch.leaves.length,
-        dimmed: dim(branch.id),
-        active: active(branch.id),
+        kind: item.kind,
+        title: item.title,
+        subtitle: item.subtitle,
+        expanded: item.kind === 'branch' ? expandedSet.has(item.id) : undefined,
+        leafCount: item.kind === 'branch' ? item.children.length : undefined,
+        status: item.kind === 'leaf' ? status[item.id] ?? 'pending' : undefined,
+        active: active(item.id),
+        dimmed: dim(item.id),
+        depth,
       },
-    });
+    };
+    nodes.push(node);
     edges.push({
-      id: `root-${branch.id}`,
-      source: 'root',
-      target: branch.id,
-      type: 'flow',
-      data: { level: 0, active: active(branch.id), dimmed: dim(branch.id), dy: (branchIndex - 3) * 2.4 },
+      id: parentId + '-' + item.id,
+      source: parentId,
+      target: item.id,
+      data: { active: active(item.id), dimmed: dim(item.id), level: depth },
     });
-    if (isExpanded) {
-      branch.leaves.forEach((leaf, leafIndex) => {
-        const leafCenterY =
-          centerY + (leafIndex - (branch.leaves.length - 1) / 2) * LEAF_SLOT;
-        nodes.push({
-          id: leaf.id,
-          type: 'tree',
-          position: { x: leafX, y: leafCenterY - LEAF_H / 2 },
-          width: leafWidth(leaf.title),
-          height: LEAF_H,
-          selected: selectedId === leaf.id,
-          data: {
-            kind: 'leaf',
-            title: leaf.title,
-            subtitle: leaf.signal,
-            status: status[leaf.id] ?? 'pending',
-            dimmed: dim(leaf.id),
-            active: active(leaf.id),
-          },
-        });
-        edges.push({
-          id: `${branch.id}-${leaf.id}`,
-          source: branch.id,
-          target: leaf.id,
-          type: 'flow',
-          data: { level: 1, active: active(leaf.id), dimmed: dim(leaf.id), dy: (leafIndex - (branch.leaves.length - 1) / 2) * 2 },
-        });
-      });
-    }
-    cursorY += height + BLOCK_GAP;
-  });
 
+    if (!item.children.length || !expandedSet.has(item.id)) return;
+    const childrenHeight =
+      item.children.reduce((sum, child) => sum + subtreeHeight(child), 0) +
+      CHILD_GAP * (item.children.length - 1);
+    let childTop = top + (height - childrenHeight) / 2;
+    for (const child of item.children) {
+      place(child, depth + 1, childTop, item.id);
+      childTop += subtreeHeight(child) + CHILD_GAP;
+    }
+  };
+
+  let cursor = 0;
+  for (const item of roots) {
+    place(item, 1, cursor, 'root');
+    cursor += subtreeHeight(item) + ROOT_GAP;
+  }
   return { nodes, edges };
 }
 
@@ -188,20 +244,18 @@ function DecisionTreeCanvas() {
 
   const [hoverId, setHoverIdState] = useState<string | null>(null);
   const hoverTimer = useRef<number | null>(null);
-  // Hover intent: brief delays both ways so sweeping across gaps between
-  // nodes does not toggle the whole tree's dimming on/off (flicker).
   const setHoverId = useCallback((id: string | null, immediate = false) => {
     if (hoverTimer.current) window.clearTimeout(hoverTimer.current);
     if (immediate) {
       setHoverIdState(id);
       return;
     }
-    hoverTimer.current = window.setTimeout(
-      () => setHoverIdState(id),
-      id ? 45 : 140,
-    );
+    hoverTimer.current = window.setTimeout(() => setHoverIdState(id), id ? 45 : 140);
   }, []);
-  useEffect(() => () => { if (hoverTimer.current) window.clearTimeout(hoverTimer.current); }, []);
+  useEffect(() => () => {
+    if (hoverTimer.current) window.clearTimeout(hoverTimer.current);
+  }, []);
+
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [targetOpen, setTargetOpen] = useState(false);
@@ -209,7 +263,11 @@ function DecisionTreeCanvas() {
   const flow = useMindMap();
   const pendingFit = useRef(false);
   const pendingFocus = useRef<string | null>(null);
-  const graph = useMemo(() => buildGraph(expanded, status, hoverId, selectedId), [expanded, status, hoverId, selectedId]);
+
+  const graph = useMemo(
+    () => buildGraph(expanded, status, hoverId, selectedId),
+    [expanded, status, hoverId, selectedId],
+  );
   const nodes = graph.nodes;
 
   const fitAll = useCallback(() => {
@@ -220,27 +278,23 @@ function DecisionTreeCanvas() {
     (id: string, zoom = 1.1, xOffset = 0) => {
       const node = flow.getNode(id);
       if (!node) return;
-      const width = node.measured?.width ?? node.width ?? 200;
-      const height = node.measured?.height ?? node.height ?? 40;
-      flow.setCenter(node.position.x + width / 2 + xOffset, node.position.y + height / 2, {
-        zoom,
-        duration: 280,
-      });
+      flow.setCenter(
+        node.position.x + node.width / 2 + xOffset,
+        node.position.y + node.height / 2,
+        { zoom, duration: 280 },
+      );
     },
     [flow],
   );
 
-  const openLeaf = useCallback(
-    (leafId: string) => {
-      const found = findLeaf(leafId);
-      if (!found) return;
-      expandBranch(found.branch.id);
-      setHoverId(null, true);
-      setSelectedId(leafId);
-      pendingFocus.current = leafId;
-    },
-    [expandBranch],
-  );
+  const openLeaf = useCallback((leafId: string) => {
+    const found = findLeaf(leafId);
+    if (!found) return;
+    found.ancestorIds.forEach((id) => expandBranch(id));
+    setHoverId(null, true);
+    setSelectedId(leafId);
+    pendingFocus.current = leafId;
+  }, [expandBranch, setHoverId]);
 
   useEffect(() => {
     const stored = window.localStorage.getItem('theme');
@@ -252,7 +306,9 @@ function DecisionTreeCanvas() {
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement;
-      const typing = target.isContentEditable || ['INPUT', 'TEXTAREA', 'BUTTON'].includes(target.tagName);
+      const typing =
+        target.isContentEditable ||
+        ['INPUT', 'TEXTAREA', 'BUTTON'].includes(target.tagName);
       if (paletteOpen && event.key !== 'Escape' && !event.metaKey && !event.ctrlKey) return;
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault();
@@ -284,7 +340,7 @@ function DecisionTreeCanvas() {
         const next = visible[(current + delta + visible.length) % visible.length];
         if (findLeaf(next)) setSelectedId(next);
         focusNode(next, Math.max(flow.getZoom(), 0.95));
-      } else if (event.key === 'Enter' && hoverId && WEB_TREE.some((b) => b.id === hoverId)) {
+      } else if (event.key === 'Enter' && hoverId && nodes.some((node) => node.id === hoverId && node.data.kind === 'branch')) {
         pendingFocus.current = hoverId;
         toggleBranch(hoverId);
       }
@@ -294,24 +350,35 @@ function DecisionTreeCanvas() {
   }, [flow, focusNode, hoverId, nodes, paletteOpen, proxy, selectedId, setStatus, toggleBranch, vars]);
 
   useEffect(() => {
-    if (pendingFit.current) { pendingFit.current = false; fitAll(); }
+    if (pendingFit.current) {
+      pendingFit.current = false;
+      fitAll();
+    }
     const id = pendingFocus.current;
     if (!id) return;
     pendingFocus.current = null;
-    const branch = WEB_TREE.find(item => item.id === id);
-    if (branch && expanded.includes(id)) {
-      flow.fitView({ nodes: [id, ...branch.leaves.map(leaf => leaf.id)].map(id => ({ id })), duration: 280, padding: 0.18, maxZoom: 1.15 });
-    } else if (branch) {
-      fitAll();
+    const node = nodes.find((item) => item.id === id);
+    if (!node) return;
+    if (node.data.kind === 'branch' && node.data.expanded) {
+      flow.fitView({
+        nodes: [id, ...descendantsOf(id, graph.edges)].map((nodeId) => ({ id: nodeId })),
+        duration: 280,
+        padding: 0.18,
+        maxZoom: 1.15,
+      });
     } else {
-      focusNode(id, flow.getZoom());
+      focusNode(id, Math.max(flow.getZoom(), 0.95));
     }
-  }, [nodes, expanded, selectedId, flow, focusNode]);
+  }, [nodes, graph.edges, expanded, flow, focusNode, fitAll]);
 
   const selected = selectedId ? findLeaf(selectedId) : null;
+  const terminalLeaves = useMemo(
+    () => WEB_TREE.map((branch) => ({ branch, leaves: getTerminalLeaves(branch.leaves) })),
+    [],
+  );
 
   return (
-    <div className={`dt-root ${dark ? 'dt-theme-dark' : ''} ${selected ? 'dt-has-drawer' : ''}`}>
+    <div className={'dt-root ' + (dark ? 'dt-theme-dark' : '') + (selected ? ' dt-has-drawer' : '')}>
       <MindMapCanvas
         nodes={nodes}
         edges={graph.edges}
@@ -319,18 +386,20 @@ function DecisionTreeCanvas() {
         onNodeMouseEnter={(_, node) => setHoverId(node.id)}
         onNodeMouseLeave={() => setHoverId(null)}
         onNodeClick={(_, node) => {
-          if (WEB_TREE.some(branch => branch.id === node.id)) {
+          if (node.data.kind === 'branch') {
             pendingFocus.current = node.id;
-            const branch = WEB_TREE.find(item => item.id === node.id);
-            if (branch?.leaves.some(leaf => leaf.id === selectedId)) setSelectedId(null);
+            if (selected?.ancestorIds.includes(node.id)) setSelectedId(null);
             toggleBranch(node.id);
-          } else if (node.id !== 'root') {
+          } else if (node.data.kind === 'leaf') {
             setHoverId(null, true);
             setSelectedId(node.id);
             pendingFocus.current = node.id;
           }
         }}
-        onPaneClick={() => { setSelectedId(null); setTargetOpen(false); }}
+        onPaneClick={() => {
+          setSelectedId(null);
+          setTargetOpen(false);
+        }}
       />
 
       <header className="dt-topbar" onMouseEnter={() => setHoverId(null, true)}>
@@ -411,11 +480,11 @@ function DecisionTreeCanvas() {
       )}
 
       <div className="dt-controls" onMouseEnter={() => setHoverId(null, true)}>
-        <button type="button" aria-label="缩小" onClick={() => flow.zoomOut({ duration: 200 })}>
+        <button type="button" aria-label="缩小" onClick={() => flow.zoomOut({ duration: 180 })}>
           <Minus size={14} />
         </button>
         <ZoomLabel />
-        <button type="button" aria-label="放大" onClick={() => flow.zoomIn({ duration: 200 })}>
+        <button type="button" aria-label="放大" onClick={() => flow.zoomIn({ duration: 180 })}>
           <Plus size={14} />
         </button>
         <span className="dt-controls-sep" />
@@ -439,29 +508,23 @@ function DecisionTreeCanvas() {
         >
           收起
         </button>
-        <button
-          type="button"
-          onClick={() => {
-            fitAll();
-          }}
-        >
-          重置
-        </button>
+        <button type="button" onClick={fitAll}>重置</button>
       </div>
 
       {selected && (
         <div onMouseEnter={() => setHoverId(null, true)}>
-        <DecisionDrawer
-          branch={selected.branch}
-          leaf={selected.leaf}
-          status={status[selected.leaf.id] ?? 'pending'}
-          clue={clues[selected.leaf.id] ?? ''}
-          vars={vars}
-          proxy={proxy}
-          onClose={() => setSelectedId(null)}
-          onStatus={(value) => setStatus(selected.leaf.id, value)}
-          onClue={(value) => setClue(selected.leaf.id, value)}
-        />
+          <DecisionDrawer
+            branch={selected.branch}
+            leaf={selected.leaf}
+            path={selected.path}
+            status={status[selected.leaf.id] ?? 'pending'}
+            clue={clues[selected.leaf.id] ?? ''}
+            vars={vars}
+            proxy={proxy}
+            onClose={() => setSelectedId(null)}
+            onStatus={(value) => setStatus(selected.leaf.id, value)}
+            onClue={(value) => setClue(selected.leaf.id, value)}
+          />
         </div>
       )}
 
@@ -479,12 +542,12 @@ function DecisionTreeCanvas() {
         <Command.Input placeholder="搜技巧、特征或别名，如 sqli、403、JWT…" autoFocus />
         <Command.List>
           <Command.Empty>没有匹配的检查项</Command.Empty>
-          {WEB_TREE.map((branch) => (
+          {terminalLeaves.map(({ branch, leaves }) => (
             <Command.Group key={branch.id} heading={branch.title}>
-              {branch.leaves.map((leaf) => (
+              {leaves.map((leaf) => (
                 <Command.Item
                   key={leaf.id}
-                  value={`${leaf.title} ${leaf.signal} ${leaf.aliases.join(' ')}`}
+                  value={leaf.title + ' ' + leaf.signal + ' ' + leaf.aliases.join(' ')}
                   onSelect={() => {
                     setPaletteOpen(false);
                     openLeaf(leaf.id);
